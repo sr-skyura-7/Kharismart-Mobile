@@ -5,6 +5,10 @@ sealed class Screen(val route: String) {
     object Dashboard : Screen("dashboard_screen")
     object Pos : Screen("pos_screen")
     object Inventory : Screen("inventory_screen")
+    object AddProduct : Screen("add_product_screen")
+    object EditProduct : Screen("edit_product_screen/{productId}") {
+        fun createRoute(productId: Long) = "edit_product_screen/$productId"
+    }
     object Finance : Screen("finance_screen")
     object DebtLedger : Screen("debt_ledger_screen")
     object History : Screen("history_screen")

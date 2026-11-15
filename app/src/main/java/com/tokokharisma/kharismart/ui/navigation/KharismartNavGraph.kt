@@ -6,12 +6,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.tokokharisma.kharismart.KharismartApp
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.screens.home.MainPlaceholderScreen
+import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductScreen
+import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductViewModel
+import com.tokokharisma.kharismart.ui.screens.inventory.InventoryScreen
+import com.tokokharisma.kharismart.ui.screens.inventory.InventoryViewModel
 import com.tokokharisma.kharismart.ui.screens.lock.LockScreen
 import com.tokokharisma.kharismart.ui.screens.lock.LockViewModel
 
@@ -21,6 +32,8 @@ fun KharismartNavGraph(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
+    val context = LocalContext.current
+    val app = context.applicationContext as KharismartApp
     var currentUser by remember { mutableStateOf<User?>(null) }
 
     NavHost(
@@ -50,9 +63,66 @@ fun KharismartNavGraph(
                         navController.navigate(Screen.Lock.route) {
                             popUpTo(Screen.Dashboard.route) { inclusive = true }
                         }
+                    },
+                    onNavigateToInventory = {
+                        navController.navigate(Screen.Inventory.route)
                     }
                 )
             }
+        }
+
+        composable(Screen.Inventory.route) {
+            val inventoryViewModel: InventoryViewModel = viewModel {
+                InventoryViewModel(app.inventoryRepository)
+            }
+            InventoryScreen(
+                viewModel = inventoryViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToAddProduct = { navController.navigate(Screen.AddProduct.route) },
+                onNavigateToEditProduct = { productId ->
+                    navController.navigate(Screen.EditProduct.createRoute(productId))
+                }
+            )
+        }
+
+        composable(Screen.AddProduct.route) {
+            val addEditViewModel: AddEditProductViewModel = viewModel {
+                AddEditProductViewModel(app.inventoryRepository, productId = null)
+            }
+            AddEditProductScreen(
+                viewModel = addEditViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.EditProduct.route,
+            arguments = listOf(
+                navArgument("productId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val productId = backStackEntry.arguments?.getLong("productId") ?: 0L
+            val addEditViewModel: AddEditProductViewModel = viewModel(
+                key = "edit_product_$productId",
+                factory = object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                        return AddEditProductViewModel(app.inventoryRepository, productId = productId) as T
+                    }
+                }
+            )
+            val inventoryViewModel: InventoryViewModel = viewModel {
+                InventoryViewModel(app.inventoryRepository)
+            }
+            AddEditProductScreen(
+                viewModel = addEditViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onDeleteProduct = { id ->
+                    inventoryViewModel.deleteOrDeactivateProduct(id) {
+                        navController.popBackStack()
+                    }
+                }
+            )
         }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Button
@@ -51,6 +52,7 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 fun MainPlaceholderScreen(
     user: User,
     onLockApp: () -> Unit,
+    onNavigateToInventory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -122,7 +124,7 @@ fun MainPlaceholderScreen(
                 }
             }
 
-            // Welcome Card & Stage 1 Success Info
+            // Welcome Card & Features Info
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -174,7 +176,7 @@ fun MainPlaceholderScreen(
                     Spacer(modifier = Modifier.height(18.dp))
 
                     Text(
-                        text = "Stage 1 (Foundation Initialization & Security) berhasil diselesaikan! Fitur PIN Security, PBKDF2 Hashing, dan Lockout telah aktif.",
+                        text = "Stage 2: Manajemen Inventaris & Media telah aktif! Anda dapat mengelola produk, kategori, foto, restock, dan stock opname.",
                         fontSize = 14.sp,
                         color = TextSecondary,
                         lineHeight = 20.sp,
@@ -183,24 +185,52 @@ fun MainPlaceholderScreen(
                 }
             }
 
-            // Footer Lock Action
-            Button(
-                onClick = onLockApp,
+            // Action Buttons
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
-                shape = RoundedCornerShape(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Kunci Layar (Kembali ke Lock Screen)",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
+                // Button to open Inventory Screen
+                Button(
+                    onClick = onNavigateToInventory,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Inventory,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Kelola Inventaris & Stok Barang",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
+                }
+
+                // Footer Lock Action
+                OutlinedButton(
+                    onClick = onLockApp,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = null,
+                        tint = TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Kunci Layar (Kembali ke Lock Screen)",
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = TextPrimary
+                    )
+                }
             }
         }
     }

@@ -1,0 +1,225 @@
+package com.tokokharisma.kharismart.ui.screens.inventory
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tokokharisma.kharismart.domain.model.Category
+import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.domain.repository.InventoryRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+private data class FilterState(
+    val query: String = "",
+    val categoryId: Long? = null,
+    val lowStockOnly: Boolean = false
+)
+
+private data class DialogState(
+    val selectedProduct: Product? = null,
+    val showRestock: Boolean = false,
+    val showOpname: Boolean = false,
+    val showCategory: Boolean = false,
+    val message: String? = null,
+    val errorMessage: String? = null
+)
+
+class InventoryViewModel(
+    private val inventoryRepository: InventoryRepository
+) : ViewModel() {
+
+    private val _filterState = MutableStateFlow(FilterState())
+    private val _dialogState = MutableStateFlow(DialogState())
+
+    val uiState: StateFlow<InventoryUiState> = combine(
+        inventoryRepository.getActiveProducts(),
+        inventoryRepository.getCategories(),
+        _filterState,
+        _dialogState
+    ) { products: List<Product>, categories: List<Category>, filter: FilterState, dialogState: DialogState ->
+        var filtered = products
+
+        // Filter pencarian (Nama atau Barcode)
+        if (filter.query.isNotBlank()) {
+            val q = filter.query.trim().lowercase()
+            filtered = filtered.filter {
+                it.name.lowercase().contains(q) || (it.barcode != null && it.barcode.contains(q))
+            }
+        }
+
+        // Filter Kategori
+        if (filter.categoryId != null) {
+            filtered = filtered.filter { it.categoryId == filter.categoryId }
+        }
+
+        // Filter Stok Menipis
+        if (filter.lowStockOnly) {
+            filtered = filtered.filter { it.stock <= it.minStock }
+        }
+
+        InventoryUiState(
+            isLoading = false,
+            products = filtered,
+            categories = categories,
+            selectedCategoryId = filter.categoryId,
+            searchQuery = filter.query,
+            filterLowStockOnly = filter.lowStockOnly,
+            selectedProductForAction = dialogState.selectedProduct,
+            showRestockDialog = dialogState.showRestock,
+            showOpnameDialog = dialogState.showOpname,
+            showCategoryDialog = dialogState.showCategory,
+            message = dialogState.message,
+            errorMessage = dialogState.errorMessage
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = InventoryUiState()
+    )
+
+    fun onSearchQueryChanged(query: String) {
+        _filterState.update { it.copy(query = query) }
+    }
+
+    fun selectCategory(categoryId: Long?) {
+        _filterState.update { it.copy(categoryId = categoryId) }
+    }
+
+    fun toggleLowStockFilter() {
+        _filterState.update { it.copy(lowStockOnly = !it.lowStockOnly) }
+    }
+
+    fun openRestockDialog(product: Product) {
+        _dialogState.update {
+            it.copy(
+                selectedProduct = product,
+                showRestock = true,
+                errorMessage = null,
+                message = null
+            )
+        }
+    }
+
+    fun closeRestockDialog() {
+        _dialogState.update { it.copy(showRestock = false, selectedProduct = null) }
+    }
+
+    fun openOpnameDialog(product: Product) {
+        _dialogState.update {
+            it.copy(
+                selectedProduct = product,
+                showOpname = true,
+                errorMessage = null,
+                message = null
+            )
+        }
+    }
+
+    fun closeOpnameDialog() {
+        _dialogState.update { it.copy(showOpname = false, selectedProduct = null) }
+    }
+
+    fun openCategoryDialog() {
+        _dialogState.update {
+            it.copy(
+                showCategory = true,
+                errorMessage = null,
+                message = null
+            )
+        }
+    }
+
+    fun closeCategoryDialog() {
+        _dialogState.update { it.copy(showCategory = false) }
+    }
+
+    fun submitRestock(productId: Long, quantity: Int, newCostPrice: Long?, notes: String?) {
+        viewModelScope.launch {
+            val result = inventoryRepository.restockProduct(productId, quantity, newCostPrice, notes)
+            result.onSuccess {
+                _dialogState.update {
+                    it.copy(
+                        showRestock = false,
+                        selectedProduct = null,
+                        message = "Restock berhasil ditambahkan",
+                        errorMessage = null
+                    )
+                }
+            }.onFailure { err ->
+                _dialogState.update {
+                    it.copy(errorMessage = err.message ?: "Restock gagal")
+                }
+            }
+        }
+    }
+
+    fun submitStockOpname(productId: Long, actualStock: Int, reason: String) {
+        viewModelScope.launch {
+            val result = inventoryRepository.adjustStockOpname(productId, actualStock, reason)
+            result.onSuccess {
+                _dialogState.update {
+                    it.copy(
+                        showOpname = false,
+                        selectedProduct = null,
+                        message = "Penyesuaian stok opname berhasil disimpan",
+                        errorMessage = null
+                    )
+                }
+            }.onFailure { err ->
+                _dialogState.update {
+                    it.copy(errorMessage = err.message ?: "Stok opname gagal")
+                }
+            }
+        }
+    }
+
+    fun addCategory(name: String) {
+        viewModelScope.launch {
+            val result = inventoryRepository.addCategory(name)
+            result.onSuccess {
+                _dialogState.update { it.copy(message = "Kategori berhasil dibuat", errorMessage = null) }
+            }.onFailure { err ->
+                _dialogState.update { it.copy(errorMessage = err.message ?: "Gagal menambah kategori") }
+            }
+        }
+    }
+
+    fun deleteCategory(categoryId: Long) {
+        viewModelScope.launch {
+            val result = inventoryRepository.deleteCategory(categoryId)
+            result.onSuccess {
+                if (_filterState.value.categoryId == categoryId) {
+                    _filterState.update { it.copy(categoryId = null) }
+                }
+                _dialogState.update { it.copy(message = "Kategori berhasil dihapus", errorMessage = null) }
+            }.onFailure { err ->
+                _dialogState.update { it.copy(errorMessage = err.message ?: "Gagal menghapus kategori") }
+            }
+        }
+    }
+
+    fun deleteOrDeactivateProduct(productId: Long, onComplete: () -> Unit) {
+        viewModelScope.launch {
+            val result = inventoryRepository.deleteOrDeactivateProduct(productId)
+            result.onSuccess { wasDeactivated ->
+                val msg = if (wasDeactivated) {
+                    "Produk dinonaktifkan (disimpan dalam riwayat karena pernah terjual)"
+                } else {
+                    "Produk berhasil dihapus"
+                }
+                _dialogState.update { it.copy(message = msg, errorMessage = null) }
+                onComplete()
+            }.onFailure { err ->
+                _dialogState.update { it.copy(errorMessage = err.message ?: "Gagal menghapus produk") }
+            }
+        }
+    }
+
+    fun clearFeedbackMessage() {
+        _dialogState.update { it.copy(message = null, errorMessage = null) }
+    }
+}

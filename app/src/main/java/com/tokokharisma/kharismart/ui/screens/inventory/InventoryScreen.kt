@@ -1,0 +1,550 @@
+package com.tokokharisma.kharismart.ui.screens.inventory
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.ui.components.StockStatusPill
+import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.CategoryManageDialog
+import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.RestockDialog
+import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.StockOpnameDialog
+import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
+import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
+import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
+import com.tokokharisma.kharismart.ui.theme.StatusWarning
+import com.tokokharisma.kharismart.ui.theme.StatusWarningContainer
+import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.TextPrimary
+import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.toRupiah
+import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InventoryScreen(
+    viewModel: InventoryViewModel,
+    onNavigateBack: () -> Unit,
+    onNavigateToAddProduct: () -> Unit,
+    onNavigateToEditProduct: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.message) {
+        uiState.message?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearFeedbackMessage()
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearFeedbackMessage()
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = BackgroundWhite,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Manajemen Inventaris",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 19.sp,
+                        color = TextPrimary
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = TextPrimary
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { viewModel.openCategoryDialog() }) {
+                        Icon(
+                            imageVector = Icons.Default.Category,
+                            contentDescription = "Kelola Kategori",
+                            tint = OceanBluePrimary
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onNavigateToAddProduct,
+                containerColor = OceanBluePrimary,
+                contentColor = Color.White,
+                shape = CircleShape
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Tambah Produk",
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            // Search Input Field
+            OutlinedTextField(
+                value = uiState.searchQuery,
+                onValueChange = { viewModel.onSearchQueryChanged(it) },
+                placeholder = { Text("Cari produk atau barcode...") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = TextSecondary
+                    )
+                },
+                trailingIcon = {
+                    if (uiState.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                            Icon(
+                                imageVector = Icons.Default.Clear,
+                                contentDescription = "Hapus",
+                                tint = TextSecondary
+                            )
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = OceanBluePrimary,
+                    unfocusedBorderColor = BorderStroke,
+                    focusedContainerColor = BackgroundOffWhite,
+                    unfocusedContainerColor = BackgroundOffWhite
+                )
+            )
+
+            // Category & Low Stock Filter Row
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // "Semua" Chip
+                item {
+                    FilterChip(
+                        selected = uiState.selectedCategoryId == null && !uiState.filterLowStockOnly,
+                        onClick = {
+                            viewModel.selectCategory(null)
+                            if (uiState.filterLowStockOnly) viewModel.toggleLowStockFilter()
+                        },
+                        label = { Text("Semua") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = SkyBlueContainer,
+                            selectedLabelColor = OceanBluePrimary
+                        )
+                    )
+                }
+
+                // "Stok Menipis" Warning Filter
+                item {
+                    FilterChip(
+                        selected = uiState.filterLowStockOnly,
+                        onClick = { viewModel.toggleLowStockFilter() },
+                        label = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = if (uiState.filterLowStockOnly) StatusWarning else TextSecondary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Menipis / Habis")
+                            }
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = StatusWarningContainer,
+                            selectedLabelColor = StatusWarning
+                        )
+                    )
+                }
+
+                // Dynamic Categories
+                items(uiState.categories) { category ->
+                    FilterChip(
+                        selected = uiState.selectedCategoryId == category.categoryId && !uiState.filterLowStockOnly,
+                        onClick = { viewModel.selectCategory(category.categoryId) },
+                        label = { Text(category.name) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = SkyBlueContainer,
+                            selectedLabelColor = OceanBluePrimary
+                        )
+                    )
+                }
+            }
+
+            // Product List
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                when {
+                    uiState.isLoading -> {
+                        CircularProgressIndicator(
+                            color = OceanBluePrimary,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .align(Alignment.Center)
+                        )
+                    }
+
+                    uiState.products.isEmpty() -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Inventory,
+                                contentDescription = null,
+                                tint = TextSecondary,
+                                modifier = Modifier.size(56.dp)
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "Tidak ada produk ditemukan",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Tekan tombol + di bawah untuk menambah produk baru",
+                                fontSize = 13.sp,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items(
+                                items = uiState.products,
+                                key = { it.productId }
+                            ) { product ->
+                                ProductListItem(
+                                    product = product,
+                                    onEdit = { onNavigateToEditProduct(product.productId) },
+                                    onRestock = { viewModel.openRestockDialog(product) },
+                                    onOpname = { viewModel.openOpnameDialog(product) }
+                                )
+                            }
+                            item {
+                                Spacer(modifier = Modifier.height(80.dp)) // padding for FAB
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Restock Dialog
+    if (uiState.showRestockDialog && uiState.selectedProductForAction != null) {
+        RestockDialog(
+            product = uiState.selectedProductForAction!!,
+            onDismiss = { viewModel.closeRestockDialog() },
+            onSubmit = { qty, newCost, notes ->
+                viewModel.submitRestock(uiState.selectedProductForAction!!.productId, qty, newCost, notes)
+            }
+        )
+    }
+
+    // Stock Opname Dialog
+    if (uiState.showOpnameDialog && uiState.selectedProductForAction != null) {
+        StockOpnameDialog(
+            product = uiState.selectedProductForAction!!,
+            onDismiss = { viewModel.closeOpnameDialog() },
+            onSubmit = { actualStock, reason ->
+                viewModel.submitStockOpname(uiState.selectedProductForAction!!.productId, actualStock, reason)
+            }
+        )
+    }
+
+    // Category Manage Dialog
+    if (uiState.showCategoryDialog) {
+        CategoryManageDialog(
+            categories = uiState.categories,
+            onDismiss = { viewModel.closeCategoryDialog() },
+            onAddCategory = { viewModel.addCategory(it) },
+            onDeleteCategory = { viewModel.deleteCategory(it) },
+            errorMessage = uiState.errorMessage
+        )
+    }
+}
+
+@Composable
+private fun ProductListItem(
+    product: Product,
+    onEdit: () -> Unit,
+    onRestock: () -> Unit,
+    onOpname: () -> Unit
+) {
+    val context = LocalContext.current
+    val photoFile = remember(product.photo) {
+        ImageStorageHelper.getPhotoFile(context, product.photo)
+    }
+    var showMenu by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onEdit),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Product Image Thumbnail
+            Box(
+                modifier = Modifier
+                    .size(68.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(SurfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photoFile != null) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(photoFile)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = product.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Image,
+                        contentDescription = null,
+                        tint = TextSecondary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Details
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Text(
+                        text = product.name,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StockStatusPill(
+                        stock = product.stock,
+                        minStock = product.minStock
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = product.categoryName,
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                    if (product.barcode != null) {
+                        Text(text = "•", fontSize = 12.sp, color = TextSecondary)
+                        Icon(
+                            imageVector = Icons.Default.QrCode,
+                            contentDescription = null,
+                            tint = TextSecondary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = product.barcode,
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = product.price.toRupiah(),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OceanBluePrimary
+                        )
+                        Text(
+                            text = "Modal: ${product.costPrice.toRupiah()}",
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                    }
+
+                    // Context Menu for Quick Restock / Opname
+                    Box {
+                        IconButton(
+                            onClick = { showMenu = true },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Opsi",
+                                tint = TextSecondary
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Restock Masuk") },
+                                onClick = {
+                                    showMenu = false
+                                    onRestock()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Stock Opname") },
+                                onClick = {
+                                    showMenu = false
+                                    onOpname()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Edit Produk") },
+                                onClick = {
+                                    showMenu = false
+                                    onEdit()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
