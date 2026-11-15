@@ -178,24 +178,17 @@ fun AddFinanceDialog(
                 ) {
                     categories.forEach { cat ->
                         val isSelected = categoryInput == cat
+                        val activeColor = if (selectedTypeIndex == 0) StatusDanger else StatusSafe
                         Surface(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { categoryInput = cat }
-                                .background(
-                                    if (isSelected) {
-                                        if (selectedTypeIndex == 0) StatusDanger else StatusSafe
-                                    } else {
-                                        SurfaceVariant
-                                    }
-                                ),
-                            shape = RoundedCornerShape(8.dp)
+                            onClick = { categoryInput = cat },
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSelected) activeColor else SurfaceVariant,
+                            contentColor = if (isSelected) Color.White else TextPrimary
                         ) {
                             Text(
                                 text = cat,
                                 fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) Color.White else TextPrimary,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }

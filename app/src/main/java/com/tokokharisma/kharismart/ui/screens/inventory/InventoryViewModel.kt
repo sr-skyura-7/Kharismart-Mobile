@@ -86,11 +86,23 @@ class InventoryViewModel(
     }
 
     fun selectCategory(categoryId: Long?) {
-        _filterState.update { it.copy(categoryId = categoryId) }
+        _filterState.update { current ->
+            val newCat = if (current.categoryId == categoryId) null else categoryId
+            current.copy(
+                categoryId = newCat,
+                lowStockOnly = false
+            )
+        }
     }
 
     fun toggleLowStockFilter() {
-        _filterState.update { it.copy(lowStockOnly = !it.lowStockOnly) }
+        _filterState.update { current ->
+            val newLowStock = !current.lowStockOnly
+            current.copy(
+                lowStockOnly = newLowStock,
+                categoryId = if (newLowStock) null else current.categoryId
+            )
+        }
     }
 
     fun openRestockDialog(product: Product) {

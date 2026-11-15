@@ -511,19 +511,17 @@ fun CheckoutDialog(
                                     val dateStr = getFutureDateFormatted(days)
                                     val isSelected = dueDate == dateStr
                                     Surface(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .clickable {
-                                                dueDate = if (isSelected) "" else dateStr
-                                            }
-                                            .background(if (isSelected) OceanBluePrimary else SurfaceVariant),
-                                        shape = RoundedCornerShape(8.dp)
+                                        onClick = {
+                                            dueDate = if (isSelected) "" else dateStr
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (isSelected) OceanBluePrimary else SurfaceVariant,
+                                        contentColor = if (isSelected) Color.White else TextPrimary
                                     ) {
                                         Text(
                                             text = label,
                                             fontSize = 12.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) Color.White else TextPrimary,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
                                     }
@@ -624,17 +622,15 @@ private fun QuickChip(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .background(SkyBlueContainer),
-        shape = RoundedCornerShape(8.dp)
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = SkyBlueContainer,
+        contentColor = OceanBluePrimary
     ) {
         Text(
             text = label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-            color = OceanBluePrimary,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         )
     }

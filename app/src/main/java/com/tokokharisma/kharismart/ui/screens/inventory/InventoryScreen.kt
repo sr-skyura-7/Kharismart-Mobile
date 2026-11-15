@@ -211,60 +211,38 @@ fun InventoryScreen(
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // "Semua" Chip
                 item {
-                    FilterChip(
-                        selected = uiState.selectedCategoryId == null && !uiState.filterLowStockOnly,
-                        onClick = {
-                            viewModel.selectCategory(null)
-                            if (uiState.filterLowStockOnly) viewModel.toggleLowStockFilter()
-                        },
-                        label = { Text("Semua") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SkyBlueContainer,
-                            selectedLabelColor = OceanBluePrimary
-                        )
+                    val isAllSelected = uiState.selectedCategoryId == null && !uiState.filterLowStockOnly
+                    InventoryFilterChip(
+                        label = "Semua",
+                        isSelected = isAllSelected,
+                        onClick = { viewModel.selectCategory(null) }
                     )
                 }
 
                 // "Stok Menipis" Warning Filter
                 item {
-                    FilterChip(
-                        selected = uiState.filterLowStockOnly,
-                        onClick = { viewModel.toggleLowStockFilter() },
-                        label = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Warning,
-                                    contentDescription = null,
-                                    tint = if (uiState.filterLowStockOnly) StatusWarning else TextSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Menipis / Habis")
-                            }
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = StatusWarningContainer,
-                            selectedLabelColor = StatusWarning
-                        )
+                    InventoryFilterChip(
+                        label = "Menipis / Habis",
+                        isSelected = uiState.filterLowStockOnly,
+                        icon = Icons.Default.Warning,
+                        activeColor = StatusWarning,
+                        onClick = { viewModel.toggleLowStockFilter() }
                     )
                 }
 
                 // Dynamic Categories
-                items(uiState.categories) { category ->
-                    FilterChip(
-                        selected = uiState.selectedCategoryId == category.categoryId && !uiState.filterLowStockOnly,
-                        onClick = { viewModel.selectCategory(category.categoryId) },
-                        label = { Text(category.name) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SkyBlueContainer,
-                            selectedLabelColor = OceanBluePrimary
-                        )
+                items(uiState.categories, key = { it.categoryId }) { category ->
+                    val isSelected = uiState.selectedCategoryId == category.categoryId && !uiState.filterLowStockOnly
+                    InventoryFilterChip(
+                        label = category.name,
+                        isSelected = isSelected,
+                        onClick = { viewModel.selectCategory(category.categoryId) }
                     )
                 }
             }
@@ -545,6 +523,42 @@ private fun ProductListItem(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun InventoryFilterChip(
+    label: String,
+    isSelected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    activeColor: Color = OceanBluePrimary,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (isSelected) activeColor else SurfaceVariant,
+        contentColor = if (isSelected) Color.White else TextPrimary
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (isSelected) Color.White else TextSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+            )
         }
     }
 }

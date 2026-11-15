@@ -99,18 +99,16 @@ fun DiscountDialog(
                     listOf(5, 10, 15, 20).forEach { percent ->
                         val amount = (subtotal * percent) / 100
                         Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { discountInput = amount.toString() }
-                                .background(SkyBlueContainer),
-                            shape = RoundedCornerShape(8.dp)
+                            onClick = { discountInput = amount.toString() },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp),
+                            color = SkyBlueContainer,
+                            contentColor = OceanBluePrimary
                         ) {
                             Text(
                                 text = "$percent%",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = OceanBluePrimary,
                                 modifier = Modifier
                                     .padding(vertical = 8.dp)
                                     .fillMaxWidth(),

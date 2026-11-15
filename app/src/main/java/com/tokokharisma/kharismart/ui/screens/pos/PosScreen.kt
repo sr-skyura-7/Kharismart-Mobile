@@ -560,17 +560,15 @@ private fun CategoryChip(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .background(if (isSelected) OceanBluePrimary else SurfaceVariant),
-        shape = RoundedCornerShape(10.dp)
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (isSelected) OceanBluePrimary else SurfaceVariant,
+        contentColor = if (isSelected) Color.White else TextPrimary
     ) {
         Text(
             text = name,
             fontSize = 13.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = if (isSelected) Color.White else TextPrimary,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
         )
     }

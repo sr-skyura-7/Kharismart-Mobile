@@ -108,17 +108,15 @@ fun EditTargetDialog(
                 ) {
                     listOf(5_000_000L, 10_000_000L, 15_000_000L, 25_000_000L, 50_000_000L).forEach { amount ->
                         Surface(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { targetInput = amount.toString() }
-                                .background(SkyBlueContainer),
-                            shape = RoundedCornerShape(8.dp)
+                            onClick = { targetInput = amount.toString() },
+                            shape = RoundedCornerShape(8.dp),
+                            color = SkyBlueContainer,
+                            contentColor = OceanBluePrimary
                         ) {
                             Text(
                                 text = amount.toRupiah(),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = OceanBluePrimary,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
