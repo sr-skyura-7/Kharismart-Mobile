@@ -70,6 +70,7 @@ class KharismartApp : Application() {
         dashboardRepository = DashboardRepositoryImpl(
             transactionDao = database.transactionDao(),
             debtDao = database.debtDao(),
+            debtPaymentDao = database.debtPaymentDao(),
             financeDao = database.financeDao(),
             stockMovementDao = database.stockMovementDao(),
             productDao = database.productDao(),

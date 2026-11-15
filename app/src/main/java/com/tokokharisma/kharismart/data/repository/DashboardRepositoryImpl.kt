@@ -1,6 +1,7 @@
 package com.tokokharisma.kharismart.data.repository
 
 import com.tokokharisma.kharismart.data.local.dao.DebtDao
+import com.tokokharisma.kharismart.data.local.dao.DebtPaymentDao
 import com.tokokharisma.kharismart.data.local.dao.FinanceDao
 import com.tokokharisma.kharismart.data.local.dao.ProductDao
 import com.tokokharisma.kharismart.data.local.dao.StockMovementDao
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.map
 class DashboardRepositoryImpl(
     private val transactionDao: TransactionDao,
     private val debtDao: DebtDao,
+    private val debtPaymentDao: DebtPaymentDao,
     private val financeDao: FinanceDao,
     private val stockMovementDao: StockMovementDao,
     private val productDao: ProductDao,
@@ -52,7 +54,7 @@ class DashboardRepositoryImpl(
 
         val cashFlowFlow: Flow<CashFlowStats> = combine(
             debtDao.getTotalRemainingReceivables(),
-            debtDao.getTotalDebtPaymentsCollected(),
+            debtPaymentDao.getTotalPayments(),
             financeDao.getTotalIncome(),
             financeDao.getTotalExpense(),
             stockMovementDao.getTotalRestockCost()

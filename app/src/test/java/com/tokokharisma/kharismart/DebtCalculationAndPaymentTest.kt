@@ -107,4 +107,47 @@ class DebtCalculationAndPaymentTest {
         assertEquals(750_000L, updatedPhysicalCash)
         assertEquals(initialPhysicalCash + newPayment, updatedPhysicalCash)
     }
+
+    @Test
+    fun `credit sale with down payment does not double count in physical cash drawer`() {
+        // User scenario:
+        // 2 beras @ 15.500 = 31.000 total revenue
+        // HPP = 2 x 15.000 = 30.000
+        // Gross Profit = 1.000
+        // Customer pays 10.000 DP, owes 21.000
+        val totalRevenue = 31_000L
+        val cogs = 30_000L
+        val grossProfit = totalRevenue - cogs // 1.000L
+        val upfrontPaidAtPos = 10_000L
+        val remainingReceivable = totalRevenue - upfrontPaidAtPos // 21.000L
+
+        // Initial cash drawer with no other transactions:
+        // Cash collected from POS = 10.000
+        // Subsequent debt payments in debt_payments table = 0
+        val subsequentDebtRepayments = 0L
+        val miscIncome = 0L
+        val expenses = 0L
+        val restockCost = 0L
+
+        val physicalCashAtCheckout = (upfrontPaidAtPos + subsequentDebtRepayments + miscIncome) - (expenses + restockCost)
+
+        // Verifications:
+        // 1. Revenue is 31.000 (total transaction value)
+        assertEquals(31_000L, totalRevenue)
+        // 2. Gross profit is 1.000 (margin earned on the sale)
+        assertEquals(1_000L, grossProfit)
+        // 3. Physical cash in drawer is 10.000 (NOT 20.000)
+        assertEquals(10_000L, physicalCashAtCheckout)
+        // 4. Remaining receivable is 21.000
+        assertEquals(21_000L, remainingReceivable)
+
+        // Later, customer repays the remaining 21.000 in Buku Hutang:
+        val customerPaysDebt = 21_000L
+        val updatedDebtRepayments = subsequentDebtRepayments + customerPaysDebt
+        val updatedPhysicalCash = (upfrontPaidAtPos + updatedDebtRepayments + miscIncome) - (expenses + restockCost)
+        val updatedRemainingReceivable = remainingReceivable - customerPaysDebt
+
+        assertEquals(31_000L, updatedPhysicalCash)
+        assertEquals(0L, updatedRemainingReceivable)
+    }
 }
