@@ -302,6 +302,45 @@ class SaleRepositoryImpl(
         }
     }
 
+    override fun getTransactionsByDateRange(startDate: String, endDate: String): Flow<List<TransactionRecord>> {
+        return transactionDao.getTransactionsByDateRange(startDate, endDate).map { list ->
+            list.map { it.toDomain() }
+        }
+    }
+
+    override fun searchTransactions(
+        query: String,
+        datePrefix: String?,
+        startDate: String?,
+        endDate: String?
+    ): Flow<List<TransactionRecord>> {
+        val cleanQuery = query.trim()
+        val flow = when {
+            startDate != null && endDate != null -> {
+                if (cleanQuery.isBlank()) {
+                    transactionDao.getTransactionsByDateRange(startDate, endDate)
+                } else {
+                    transactionDao.searchTransactionsByDateRange(startDate, endDate, cleanQuery)
+                }
+            }
+            datePrefix != null -> {
+                if (cleanQuery.isBlank()) {
+                    transactionDao.getTransactionsByDatePrefix(datePrefix)
+                } else {
+                    transactionDao.searchTransactionsByDatePrefix(datePrefix, cleanQuery)
+                }
+            }
+            else -> {
+                if (cleanQuery.isBlank()) {
+                    transactionDao.getAllTransactions()
+                } else {
+                    transactionDao.searchTransactions(cleanQuery)
+                }
+            }
+        }
+        return flow.map { list -> list.map { it.toDomain() } }
+    }
+
     override fun getTransactionById(txId: Long): Flow<TransactionRecord?> {
         return transactionDao.getTransactionById(txId).map { it?.toDomain() }
     }

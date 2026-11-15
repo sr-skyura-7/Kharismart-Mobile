@@ -28,3 +28,20 @@ fun Date.toReceiptDatePrefix(): String {
     val sdf = SimpleDateFormat("yyyyMMdd", indonesiaLocale)
     return sdf.format(this)
 }
+
+fun String.toFormattedDate(): String {
+    return try {
+        val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", indonesiaLocale)
+        val date = isoFormat.parse(this) ?: return this
+        val outputFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", indonesiaLocale)
+        outputFormat.format(date)
+    } catch (_: Exception) {
+        try {
+            val simpleIso = SimpleDateFormat("yyyy-MM-dd", indonesiaLocale)
+            val date = simpleIso.parse(this) ?: return this
+            SimpleDateFormat("dd MMM yyyy", indonesiaLocale).format(date)
+        } catch (_: Exception) {
+            this
+        }
+    }
+}

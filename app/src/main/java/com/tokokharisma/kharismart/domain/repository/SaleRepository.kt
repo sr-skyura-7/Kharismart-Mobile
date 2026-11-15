@@ -65,6 +65,21 @@ interface SaleRepository {
     fun getTodayTransactions(): Flow<List<TransactionRecord>>
 
     /**
+     * Retrieve transactions within a specific date range (inclusive).
+     */
+    fun getTransactionsByDateRange(startDate: String, endDate: String): Flow<List<TransactionRecord>>
+
+    /**
+     * Search transactions by receipt number or notes, with optional date filters.
+     */
+    fun searchTransactions(
+        query: String,
+        datePrefix: String? = null,
+        startDate: String? = null,
+        endDate: String? = null
+    ): Flow<List<TransactionRecord>>
+
+    /**
      * Observe a specific transaction by ID.
      */
     fun getTransactionById(txId: Long): Flow<TransactionRecord?>

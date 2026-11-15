@@ -10,6 +10,16 @@ data class Debt(
     val createdAt: String,
     val dueDate: String? = null
 ) {
-    val remainingAmount: Long get() = totalAmount - paidAmount
-    val isPaid: Boolean get() = status == "paid" || remainingAmount <= 0
+    val remainingAmount: Long get() = (totalAmount - paidAmount).coerceAtLeast(0L)
+    val isPaid: Boolean get() = status == "paid" || remainingAmount <= 0L
+    val isFromPos: Boolean get() = transactionId != null
 }
+
+data class DebtPayment(
+    val paymentId: Long = 0,
+    val debtId: Long,
+    val amount: Long,
+    val method: String, // "cash" or "qris"
+    val date: String,
+    val notes: String? = null
+)

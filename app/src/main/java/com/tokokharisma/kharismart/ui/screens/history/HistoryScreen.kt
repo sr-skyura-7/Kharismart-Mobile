@@ -1,0 +1,418 @@
+package com.tokokharisma.kharismart.ui.screens.history
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tokokharisma.kharismart.domain.model.Role
+import com.tokokharisma.kharismart.domain.model.TransactionRecord
+import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.ReceiptDetailsDialog
+import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
+import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
+import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
+import com.tokokharisma.kharismart.ui.theme.StatusDanger
+import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.ui.theme.StatusWarning
+import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.TextPrimary
+import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.toFormattedDate
+import com.tokokharisma.kharismart.utils.ext.toRupiah
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistoryScreen(
+    viewModel: HistoryViewModel,
+    currentUser: User,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = BackgroundWhite,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = if (currentUser.role == Role.CASHIER) "Riwayat Transaksi Hari Ini" else "Riwayat Penjualan & Transaksi",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = if (currentUser.role == Role.CASHIER) "Mode Kasir • Pembatasan akses harian" else "Mode Admin • Semua periode",
+                            fontSize = 12.sp,
+                            color = if (currentUser.role == Role.CASHIER) OceanBluePrimary else TextSecondary
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = TextPrimary
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp)
+        ) {
+            // 1. Summary Header Card
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Card(
+                    modifier = Modifier.weight(1f),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BorderStroke)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text("Jumlah Transaksi", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${uiState.totalCount} Struk",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                    }
+                }
+
+                Card(
+                    modifier = Modifier.weight(1.2f),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BorderStroke)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text("Total Omset Periode", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = uiState.totalRevenue.toRupiah(),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OceanBluePrimary
+                        )
+                    }
+                }
+            }
+
+            // 2. Search Field
+            OutlinedTextField(
+                value = uiState.searchQuery,
+                onValueChange = { viewModel.onSearchQueryChange(it) },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Cari nomor struk (TRX-...) atau catatan...", fontSize = 13.sp, color = TextSecondary) },
+                leadingIcon = {
+                    Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = TextSecondary)
+                },
+                trailingIcon = {
+                    if (uiState.searchQuery.isNotBlank()) {
+                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
+                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Hapus pencarian", tint = TextSecondary)
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = OceanBluePrimary,
+                    unfocusedBorderColor = BorderStroke
+                )
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // 3. Period Filter Chips (Admin only per PRD 3.6)
+            if (currentUser.role == Role.ADMIN) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HistoryPeriod.values().forEach { period ->
+                        val isSelected = uiState.selectedPeriod == period
+                        Surface(
+                            onClick = { viewModel.onPeriodChange(period) },
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isSelected) OceanBluePrimary else SurfaceVariant,
+                            contentColor = if (isSelected) Color.White else TextPrimary,
+                            border = BorderStroke(1.dp, if (isSelected) OceanBluePrimary else BorderStroke)
+                        ) {
+                            Text(
+                                text = period.label,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Informational banner for Cashier
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(SkyBlueContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = OceanBlueDark, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Akun Kasir hanya dapat melihat riwayat struk penjualan hari ini.",
+                        fontSize = 11.sp,
+                        color = OceanBlueDark,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // 4. Transaction List
+            if (uiState.transactions.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Default.Receipt,
+                            contentDescription = null,
+                            tint = TextSecondary.copy(alpha = 0.5f),
+                            modifier = Modifier.size(54.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = if (uiState.searchQuery.isNotBlank()) "Tidak ada transaksi yang cocok" else "Belum ada transaksi di periode ini",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(uiState.transactions, key = { it.transactionId }) { transaction ->
+                        TransactionCardItem(
+                            transaction = transaction,
+                            onClick = { viewModel.selectTransaction(transaction) }
+                        )
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(30.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    // Receipt Dialog with "SALINAN STRUK / REPRINT" per PRD 3.6
+    uiState.selectedTransaction?.let { tx ->
+        ReceiptDetailsDialog(
+            transaction = tx,
+            onDismiss = { viewModel.clearSelectedTransaction() }
+        )
+    }
+}
+
+@Composable
+private fun TransactionCardItem(
+    transaction: TransactionRecord,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = BorderStroke(1.dp, BorderStroke)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            // Header Row: Receipt No + Timestamp
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(SkyBlueContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                            contentDescription = null,
+                            tint = OceanBluePrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = transaction.receiptNo,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = transaction.date.toFormattedDate(),
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                // Payment Method Badge
+                val (methodBg, methodColor, methodText) = when (transaction.method.lowercase()) {
+                    "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafe, "TUNAI")
+                    "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
+                    "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarning, "KREDIT")
+                    else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
+                }
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = methodBg,
+                    contentColor = methodColor
+                ) {
+                    Text(
+                        text = methodText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Body Row: Items summary, Cashier, and Total
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(SurfaceVariant)
+                    .padding(10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    val totalQty = transaction.items.sumOf { it.quantity }
+                    Text(
+                        text = "$totalQty barang • ${transaction.items.size} jenis",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Kasir: ${transaction.cashierName.ifBlank { "Staff" }}",
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Total Belanja", fontSize = 10.sp, color = TextSecondary)
+                    Text(
+                        text = transaction.total.toRupiah(),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = OceanBluePrimary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Footer action
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                OutlinedButton(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, OceanBluePrimary),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text("Lihat & Cetak Struk", fontSize = 11.sp, color = OceanBluePrimary, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}

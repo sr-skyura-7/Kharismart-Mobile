@@ -20,8 +20,12 @@ import com.tokokharisma.kharismart.KharismartApp
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardScreen
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardViewModel
+import com.tokokharisma.kharismart.ui.screens.debts.DebtLedgerScreen
+import com.tokokharisma.kharismart.ui.screens.debts.DebtViewModel
 import com.tokokharisma.kharismart.ui.screens.finance.FinanceScreen
 import com.tokokharisma.kharismart.ui.screens.finance.FinanceViewModel
+import com.tokokharisma.kharismart.ui.screens.history.HistoryScreen
+import com.tokokharisma.kharismart.ui.screens.history.HistoryViewModel
 import com.tokokharisma.kharismart.ui.screens.home.MainPlaceholderScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductViewModel
@@ -75,6 +79,12 @@ fun KharismartNavGraph(
                     },
                     onNavigateToInventory = {
                         navController.navigate(Screen.Inventory.route)
+                    },
+                    onNavigateToDebtLedger = {
+                        navController.navigate(Screen.DebtLedger.route)
+                    },
+                    onNavigateToHistory = {
+                        navController.navigate(Screen.History.route)
                     },
                     onLockApp = {
                         lockViewModel.clearAuthenticatedUser()
@@ -165,6 +175,36 @@ fun KharismartNavGraph(
                     }
                 }
             )
+        }
+
+        composable(Screen.DebtLedger.route) {
+            currentUser?.let { user ->
+                val debtViewModel: DebtViewModel = viewModel {
+                    DebtViewModel(app.debtRepository)
+                }
+                DebtLedgerScreen(
+                    viewModel = debtViewModel,
+                    saleRepository = app.saleRepository,
+                    currentUser = user,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+        }
+
+        composable(Screen.History.route) {
+            currentUser?.let { user ->
+                val historyViewModel: HistoryViewModel = viewModel {
+                    HistoryViewModel(
+                        saleRepository = app.saleRepository,
+                        currentUser = user
+                    )
+                }
+                HistoryScreen(
+                    viewModel = historyViewModel,
+                    currentUser = user,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
         }
     }
 }

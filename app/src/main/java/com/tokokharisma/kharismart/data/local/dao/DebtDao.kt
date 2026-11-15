@@ -29,12 +29,24 @@ interface DebtDao {
     @Query("SELECT * FROM debts WHERE status = :status ORDER BY debt_id DESC")
     fun getDebtsByStatus(status: String): Flow<List<DebtEntity>>
 
+    @Query("SELECT * FROM debts WHERE customer_name LIKE '%' || :query || '%' ORDER BY debt_id DESC")
+    fun searchDebts(query: String): Flow<List<DebtEntity>>
+
+    @Query("SELECT * FROM debts WHERE status = :status AND customer_name LIKE '%' || :query || '%' ORDER BY debt_id DESC")
+    fun searchDebtsByStatus(status: String, query: String): Flow<List<DebtEntity>>
+
     @Query("UPDATE debts SET paid_amount = :paidAmount, status = :status WHERE debt_id = :debtId")
     suspend fun updateDebtPayment(debtId: Long, paidAmount: Long, status: String): Int
+
+    @Query("DELETE FROM debts WHERE debt_id = :debtId AND transaction_id IS NULL")
+    suspend fun deleteManualDebt(debtId: Long): Int
 
     @Query("SELECT SUM(total_amount - paid_amount) FROM debts WHERE status = 'unpaid'")
     fun getTotalRemainingReceivables(): Flow<Long?>
 
     @Query("SELECT SUM(paid_amount) FROM debts")
     fun getTotalDebtPaymentsCollected(): Flow<Long?>
+
+    @Query("SELECT SUM(total_amount) FROM debts")
+    fun getTotalDebtAmount(): Flow<Long?>
 }

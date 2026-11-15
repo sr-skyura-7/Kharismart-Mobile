@@ -3,11 +3,13 @@ package com.tokokharisma.kharismart
 import android.app.Application
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
 import com.tokokharisma.kharismart.data.repository.DashboardRepositoryImpl
+import com.tokokharisma.kharismart.data.repository.DebtRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.FinanceRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.InventoryRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.SaleRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.UserRepositoryImpl
 import com.tokokharisma.kharismart.domain.repository.DashboardRepository
+import com.tokokharisma.kharismart.domain.repository.DebtRepository
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
 import com.tokokharisma.kharismart.domain.repository.SaleRepository
@@ -26,6 +28,9 @@ class KharismartApp : Application() {
         private set
 
     lateinit var saleRepository: SaleRepository
+        private set
+
+    lateinit var debtRepository: DebtRepository
         private set
 
     lateinit var financeRepository: FinanceRepository
@@ -55,6 +60,11 @@ class KharismartApp : Application() {
             transactionDao = database.transactionDao(),
             stockMovementDao = database.stockMovementDao(),
             debtDao = database.debtDao()
+        )
+        debtRepository = DebtRepositoryImpl(
+            database = database,
+            debtDao = database.debtDao(),
+            debtPaymentDao = database.debtPaymentDao()
         )
         financeRepository = FinanceRepositoryImpl(database.financeDao())
         dashboardRepository = DashboardRepositoryImpl(

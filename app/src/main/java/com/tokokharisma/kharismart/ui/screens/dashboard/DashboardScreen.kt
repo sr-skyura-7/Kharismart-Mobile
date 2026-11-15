@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
@@ -94,6 +95,8 @@ fun DashboardScreen(
     onNavigateToPos: () -> Unit,
     onNavigateToFinance: () -> Unit,
     onNavigateToInventory: () -> Unit,
+    onNavigateToDebtLedger: () -> Unit,
+    onNavigateToHistory: () -> Unit,
     onLockApp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -231,9 +234,10 @@ fun DashboardScreen(
                     MetricCard(
                         title = "Total Piutang",
                         amount = overview.totalReceivables.toRupiah(),
-                        subtitle = "Belum lunas",
+                        subtitle = "Belum lunas (Kelola)",
                         icon = Icons.AutoMirrored.Filled.ReceiptLong,
                         iconTint = if (overview.totalReceivables > 0) StatusWarning else StatusSafe,
+                        onClick = onNavigateToDebtLedger,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -280,6 +284,33 @@ fun DashboardScreen(
                         containerColor = SurfaceVariant,
                         contentColor = TextPrimary,
                         onClick = onNavigateToInventory,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ActionShortcutCard(
+                        title = "Buku Hutang",
+                        subtitle = "Piutang pelanggan",
+                        icon = Icons.Default.Payments,
+                        containerColor = SkyBlueContainer,
+                        contentColor = OceanBluePrimary,
+                        onClick = onNavigateToDebtLedger,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    ActionShortcutCard(
+                        title = "Riwayat Struk",
+                        subtitle = "Riwayat transaksi",
+                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                        containerColor = SurfaceVariant,
+                        contentColor = TextPrimary,
+                        onClick = onNavigateToHistory,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -591,10 +622,11 @@ private fun MetricCard(
     subtitle: String,
     icon: ImageVector,
     iconTint: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
 ) {
     Card(
-        modifier = modifier,
+        modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))

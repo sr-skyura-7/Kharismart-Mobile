@@ -46,6 +46,18 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE date >= :startDate AND date <= :endDate ORDER BY transaction_id DESC")
     fun getTransactionsByDateRange(startDate: String, endDate: String): Flow<List<TransactionWithDetails>>
 
+    @Transaction
+    @Query("SELECT * FROM transactions WHERE receipt_no LIKE '%' || :query || '%' OR notes LIKE '%' || :query || '%' ORDER BY transaction_id DESC")
+    fun searchTransactions(query: String): Flow<List<TransactionWithDetails>>
+
+    @Transaction
+    @Query("SELECT * FROM transactions WHERE date LIKE :datePrefix || '%' AND (receipt_no LIKE '%' || :query || '%' OR notes LIKE '%' || :query || '%') ORDER BY transaction_id DESC")
+    fun searchTransactionsByDatePrefix(datePrefix: String, query: String): Flow<List<TransactionWithDetails>>
+
+    @Transaction
+    @Query("SELECT * FROM transactions WHERE date >= :startDate AND date <= :endDate AND (receipt_no LIKE '%' || :query || '%' OR notes LIKE '%' || :query || '%') ORDER BY transaction_id DESC")
+    fun searchTransactionsByDateRange(startDate: String, endDate: String, query: String): Flow<List<TransactionWithDetails>>
+
     @Query("SELECT SUM(total) FROM transactions")
     fun getTotalRevenue(): Flow<Long?>
 
