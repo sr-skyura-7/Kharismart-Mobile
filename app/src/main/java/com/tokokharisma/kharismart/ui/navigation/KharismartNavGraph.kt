@@ -25,6 +25,8 @@ import com.tokokharisma.kharismart.ui.screens.inventory.InventoryScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.InventoryViewModel
 import com.tokokharisma.kharismart.ui.screens.lock.LockScreen
 import com.tokokharisma.kharismart.ui.screens.lock.LockViewModel
+import com.tokokharisma.kharismart.ui.screens.pos.PosScreen
+import com.tokokharisma.kharismart.ui.screens.pos.PosViewModel
 
 @Composable
 fun KharismartNavGraph(
@@ -66,7 +68,26 @@ fun KharismartNavGraph(
                     },
                     onNavigateToInventory = {
                         navController.navigate(Screen.Inventory.route)
+                    },
+                    onNavigateToPos = {
+                        navController.navigate(Screen.Pos.route)
                     }
+                )
+            }
+        }
+
+        composable(Screen.Pos.route) {
+            currentUser?.let { user ->
+                val posViewModel: PosViewModel = viewModel {
+                    PosViewModel(
+                        saleRepository = app.saleRepository,
+                        inventoryRepository = app.inventoryRepository
+                    )
+                }
+                PosScreen(
+                    viewModel = posViewModel,
+                    currentUser = user,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }

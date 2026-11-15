@@ -68,6 +68,9 @@ interface ProductDao {
     @Query("UPDATE products SET stock = stock + :quantity, cost_price = :newCostPrice WHERE product_id = :productId")
     suspend fun restockWithNewCostPrice(productId: Long, quantity: Int, newCostPrice: Long): Int
 
+    @Query("UPDATE products SET stock = stock - :quantity WHERE product_id = :productId AND stock >= :quantity")
+    suspend fun deductStockAtomic(productId: Long, quantity: Int): Int
+
     @Query("UPDATE products SET status = 0 WHERE product_id = :productId")
     suspend fun softDeleteProduct(productId: Long): Int
 

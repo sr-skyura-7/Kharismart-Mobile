@@ -23,3 +23,8 @@ fun Date.toHumanReceiptDate(): String {
     val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", indonesiaLocale)
     return sdf.format(this)
 }
+
+fun Date.toReceiptDatePrefix(): String {
+    val sdf = SimpleDateFormat("yyyyMMdd", indonesiaLocale)
+    return sdf.format(this)
+}

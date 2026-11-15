@@ -1,0 +1,76 @@
+package com.tokokharisma.kharismart.domain.repository
+
+import com.tokokharisma.kharismart.domain.model.CartItem
+import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.domain.model.TransactionRecord
+import kotlinx.coroutines.flow.Flow
+
+interface SaleRepository {
+
+    /**
+     * Active products available for sale in the POS catalog.
+     */
+    fun getActiveProducts(): Flow<List<Product>>
+
+    /**
+     * Search products by name or barcode.
+     */
+    fun searchProducts(query: String): Flow<List<Product>>
+
+    /**
+     * Filter active products by category.
+     */
+    fun getProductsByCategory(categoryId: Long): Flow<List<Product>>
+
+    /**
+     * Lookup active product directly by exact barcode match.
+     */
+    suspend fun getProductByBarcode(barcode: String): Product?
+
+    /**
+     * Atomic POS checkout transaction.
+     * All operations (receipt_no generation, transaction insert, items insert,
+     * atomic stock deduction, stock movement logs, and debt recording)
+     * are executed inside a single Room database transaction.
+     *
+     * @param userId The ID of the authenticated staff/cashier completing the sale.
+     * @param method Payment method: "cash", "qris", or "credit".
+     * @param cartItems List of items in the cart with their quantities and optional custom prices.
+     * @param discount Grand total discount amount in Rupiah.
+     * @param paidAmount Amount paid in cash/upfront. Required for cash; optional DP for credit.
+     * @param customerName Customer name, mandatory if method is "credit".
+     * @param dueDate Optional credit due date.
+     * @param notes Optional transaction notes.
+     * @return Result containing the recorded [TransactionRecord] or an error.
+     */
+    suspend fun checkout(
+        userId: Long,
+        method: String,
+        cartItems: List<CartItem>,
+        discount: Long = 0L,
+        paidAmount: Long = 0L,
+        customerName: String? = null,
+        dueDate: String? = null,
+        notes: String? = null
+    ): Result<TransactionRecord>
+
+    /**
+     * Retrieve all transaction records sorted by newest first.
+     */
+    fun getAllTransactions(): Flow<List<TransactionRecord>>
+
+    /**
+     * Retrieve today's transactions for the cashier view.
+     */
+    fun getTodayTransactions(): Flow<List<TransactionRecord>>
+
+    /**
+     * Observe a specific transaction by ID.
+     */
+    fun getTransactionById(txId: Long): Flow<TransactionRecord?>
+
+    /**
+     * Fetch a transaction directly by ID.
+     */
+    suspend fun getTransactionByIdDirect(txId: Long): TransactionRecord?
+}

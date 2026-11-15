@@ -1,0 +1,1035 @@
+package com.tokokharisma.kharismart.ui.screens.pos
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddShoppingCart
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.tokokharisma.kharismart.domain.model.CartItem
+import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.StockStatusPill
+import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CameraScannerDialog
+import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CheckoutDialog
+import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CheckoutSuccessDialog
+import com.tokokharisma.kharismart.ui.screens.pos.dialogs.DiscountDialog
+import com.tokokharisma.kharismart.ui.screens.pos.dialogs.PriceOverrideDialog
+import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
+import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
+import com.tokokharisma.kharismart.ui.theme.StatusDanger
+import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.ui.theme.StatusWarning
+import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.TextPrimary
+import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.hardware.HardwareBarcodeScannerListener
+import com.tokokharisma.kharismart.utils.ext.toRupiah
+import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PosScreen(
+    viewModel: PosViewModel,
+    currentUser: User,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var isPhoneCartSheetOpen by remember { mutableStateOf(false) }
+
+    // Display feedback messages
+    LaunchedEffect(uiState.userMessage) {
+        uiState.userMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearMessages()
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearMessages()
+        }
+    }
+
+    HardwareBarcodeScannerListener(
+        onBarcodeScanned = { barcode ->
+            viewModel.onBarcodeScanned(barcode)
+        }
+    ) {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            containerColor = BackgroundWhite,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "Kasir & POS",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Kasir: ${currentUser.name} • Toko Kharisma",
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Kembali",
+                                tint = TextPrimary
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { viewModel.openCameraScanner() }) {
+                            Icon(
+                                imageVector = Icons.Default.QrCodeScanner,
+                                contentDescription = "Pindai Barcode Kamera",
+                                tint = OceanBluePrimary
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { innerPadding ->
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                val isWideScreen = maxWidth >= 720.dp
+
+                if (isWideScreen) {
+                    // Two-column side-by-side layout (Tablet/Landscape)
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        // Left 60%: Catalog
+                        Box(
+                            modifier = Modifier
+                                .weight(6f)
+                                .fillMaxHeight()
+                        ) {
+                            CatalogSection(
+                                uiState = uiState,
+                                onSearchQueryChanged = { viewModel.onSearchQueryChanged(it) },
+                                onCategorySelected = { viewModel.onCategorySelected(it) },
+                                onAddToCart = { viewModel.addToCart(it) },
+                                onOpenScanner = { viewModel.openCameraScanner() }
+                            )
+                        }
+
+                        // Divider
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(BorderStroke)
+                        )
+
+                        // Right 40%: Cart Panel
+                        Box(
+                            modifier = Modifier
+                                .weight(4f)
+                                .fillMaxHeight()
+                                .background(SurfaceVariant.copy(alpha = 0.35f))
+                        ) {
+                            CartPanel(
+                                uiState = uiState,
+                                onUpdateQuantity = { id, delta -> viewModel.updateQuantity(id, delta) },
+                                onRemoveItem = { id -> viewModel.removeFromCart(id) },
+                                onClearCart = { viewModel.clearCart() },
+                                onOpenDiscount = { viewModel.openDiscountDialog() },
+                                onOpenOverridePrice = { item -> viewModel.openPriceOverrideDialog(item) },
+                                onOpenCheckout = { viewModel.openCheckoutDialog() }
+                            )
+                        }
+                    }
+                } else {
+                    // Single-column layout (Phone/Portrait)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        CatalogSection(
+                            uiState = uiState,
+                            onSearchQueryChanged = { viewModel.onSearchQueryChanged(it) },
+                            onCategorySelected = { viewModel.onCategorySelected(it) },
+                            onAddToCart = { viewModel.addToCart(it) },
+                            onOpenScanner = { viewModel.openCameraScanner() }
+                        )
+
+                        // Floating Persistent Bottom Cart Bar
+                        AnimatedVisibility(
+                            visible = uiState.cartItems.isNotEmpty(),
+                            enter = slideInVertically(initialOffsetY = { it }),
+                            exit = slideOutVertically(targetOffsetY = { it }),
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable { isPhoneCartSheetOpen = true },
+                                color = OceanBluePrimary,
+                                shadowElevation = 8.dp
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        BadgedBox(
+                                            badge = {
+                                                Badge(
+                                                    containerColor = Color.White,
+                                                    contentColor = OceanBluePrimary
+                                                ) {
+                                                    Text(
+                                                        text = uiState.totalItemsCount.toString(),
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.ShoppingCart,
+                                                contentDescription = null,
+                                                tint = Color.White
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column {
+                                            Text(
+                                                text = "Total Belanja",
+                                                fontSize = 11.sp,
+                                                color = Color.White.copy(alpha = 0.8f)
+                                            )
+                                            Text(
+                                                text = uiState.finalTotal.toRupiah(),
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                            )
+                                        }
+                                    }
+
+                                    Button(
+                                        onClick = { viewModel.openCheckoutDialog() },
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color.White,
+                                            contentColor = OceanBluePrimary
+                                        )
+                                    ) {
+                                        Text(
+                                            text = "Bayar",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Phone Cart BottomSheet
+                    if (isPhoneCartSheetOpen) {
+                        ModalBottomSheet(
+                            onDismissRequest = { isPhoneCartSheetOpen = false },
+                            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                            containerColor = BackgroundWhite
+                        ) {
+                            CartPanel(
+                                uiState = uiState,
+                                onUpdateQuantity = { id, delta -> viewModel.updateQuantity(id, delta) },
+                                onRemoveItem = { id -> viewModel.removeFromCart(id) },
+                                onClearCart = { viewModel.clearCart() },
+                                onOpenDiscount = { viewModel.openDiscountDialog() },
+                                onOpenOverridePrice = { item -> viewModel.openPriceOverrideDialog(item) },
+                                onOpenCheckout = {
+                                    isPhoneCartSheetOpen = false
+                                    viewModel.openCheckoutDialog()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // --- Dialogs ---
+
+    if (uiState.isCheckoutDialogOpen) {
+        CheckoutDialog(
+            totalAmount = uiState.finalTotal,
+            isLoading = uiState.isLoading,
+            onDismiss = { viewModel.dismissCheckoutDialog() },
+            onConfirmCheckout = { method, paidAmount, customerName, dueDate, notes ->
+                viewModel.checkout(
+                    userId = currentUser.userId,
+                    method = method,
+                    paidAmount = paidAmount,
+                    customerName = customerName,
+                    dueDate = dueDate,
+                    notes = notes
+                )
+            }
+        )
+    }
+
+    if (uiState.isDiscountDialogOpen) {
+        DiscountDialog(
+            subtotal = uiState.subtotal,
+            currentDiscount = uiState.discount,
+            onDismiss = { viewModel.dismissDiscountDialog() },
+            onApplyDiscount = { viewModel.applyDiscount(it) }
+        )
+    }
+
+    uiState.itemForPriceOverride?.let { item ->
+        if (uiState.isPriceOverrideDialogOpen) {
+            PriceOverrideDialog(
+                item = item,
+                onDismiss = { viewModel.dismissPriceOverrideDialog() },
+                onApplyNewPrice = { newPrice ->
+                    viewModel.overrideItemPrice(item.product.productId, newPrice)
+                }
+            )
+        }
+    }
+
+    if (uiState.isCameraScannerOpen) {
+        CameraScannerDialog(
+            onDismiss = { viewModel.dismissCameraScanner() },
+            onBarcodeScanned = { barcode ->
+                viewModel.onBarcodeScanned(barcode)
+            }
+        )
+    }
+
+    uiState.lastTransaction?.let { tx ->
+        if (uiState.isSuccessDialogOpen) {
+            CheckoutSuccessDialog(
+                transaction = tx,
+                onNewTransaction = { viewModel.dismissSuccessDialog() },
+                onPrintReceipt = null // Printer handled in Stage 6
+            )
+        }
+    }
+}
+
+// --- Catalog Section ---
+
+@Composable
+private fun CatalogSection(
+    uiState: PosUiState,
+    onSearchQueryChanged: (String) -> Unit,
+    onCategorySelected: (Long?) -> Unit,
+    onAddToCart: (Product) -> Unit,
+    onOpenScanner: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        // Search & Scanner Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = uiState.searchQuery,
+                onValueChange = onSearchQueryChanged,
+                placeholder = { Text("Cari barang atau scan barcode...") },
+                leadingIcon = {
+                    Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = TextSecondary)
+                },
+                trailingIcon = {
+                    if (uiState.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { onSearchQueryChanged("") }) {
+                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Hapus", tint = TextSecondary)
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.weight(1f),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = OceanBluePrimary,
+                    unfocusedBorderColor = BorderStroke
+                )
+            )
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            IconButton(
+                onClick = onOpenScanner,
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(SkyBlueContainer)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.QrCodeScanner,
+                    contentDescription = "Pindai Barcode",
+                    tint = OceanBluePrimary,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Category Filter Chips
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            item {
+                CategoryChip(
+                    name = "Semua",
+                    isSelected = uiState.selectedCategoryId == null,
+                    onClick = { onCategorySelected(null) }
+                )
+            }
+            items(uiState.categories, key = { it.categoryId }) { cat ->
+                CategoryChip(
+                    name = cat.name,
+                    isSelected = uiState.selectedCategoryId == cat.categoryId,
+                    onClick = { onCategorySelected(cat.categoryId) }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Products Grid
+        if (uiState.products.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Default.Inventory,
+                        contentDescription = null,
+                        tint = TextSecondary,
+                        modifier = Modifier.size(52.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Tidak ada produk",
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Cari kata kunci lain atau pilih kategori lain",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                }
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 150.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 80.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(uiState.products, key = { it.productId }) { product ->
+                    ProductPosCard(
+                        product = product,
+                        onAddToCart = { onAddToCart(product) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryChip(
+    name: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .background(if (isSelected) OceanBluePrimary else SurfaceVariant),
+        shape = RoundedCornerShape(10.dp)
+    ) {
+        Text(
+            text = name,
+            fontSize = 13.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+            color = if (isSelected) Color.White else TextPrimary,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun ProductPosCard(
+    product: Product,
+    onAddToCart: () -> Unit
+) {
+    val context = LocalContext.current
+    val photoFile = remember(product.photo) {
+        ImageStorageHelper.getPhotoFile(context, product.photo)
+    }
+    val isOutOfStock = product.stock <= 0
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = !isOutOfStock, onClick = onAddToCart),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isOutOfStock) SurfaceVariant.copy(alpha = 0.5f) else BackgroundWhite
+        ),
+        border = CardDefaults.outlinedCardBorder().copy(
+            brush = androidx.compose.ui.graphics.SolidColor(BorderStroke)
+        )
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            // Product Image Thumbnail
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(95.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(SurfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photoFile != null && photoFile.exists()) {
+                    AsyncImage(
+                        model = photoFile,
+                        contentDescription = product.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Image,
+                        contentDescription = null,
+                        tint = TextSecondary.copy(alpha = 0.4f),
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+
+                // Add indicator or Habis overlay
+                if (isOutOfStock) {
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.6f),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "STOK HABIS",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Product Name
+            Text(
+                text = product.name,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = if (isOutOfStock) TextSecondary else TextPrimary
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Stock Pill
+            StockStatusPill(stock = product.stock, minStock = product.minStock)
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Price & Quick Add Button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = product.price.toRupiah(),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = if (isOutOfStock) TextSecondary else OceanBluePrimary
+                )
+
+                IconButton(
+                    onClick = onAddToCart,
+                    enabled = !isOutOfStock,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(if (isOutOfStock) SurfaceVariant else SkyBlueContainer)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Tambah",
+                        tint = if (isOutOfStock) TextSecondary else OceanBluePrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- Cart Panel ---
+
+@Composable
+private fun CartPanel(
+    uiState: PosUiState,
+    onUpdateQuantity: (productId: Long, delta: Int) -> Unit,
+    onRemoveItem: (productId: Long) -> Unit,
+    onClearCart: () -> Unit,
+    onOpenDiscount: () -> Unit,
+    onOpenOverridePrice: (CartItem) -> Unit,
+    onOpenCheckout: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        // Cart Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.ShoppingCart,
+                    contentDescription = null,
+                    tint = OceanBluePrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Keranjang (${uiState.totalItemsCount})",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
+
+            if (uiState.cartItems.isNotEmpty()) {
+                TextButton(onClick = onClearCart) {
+                    Text("Kosongkan", color = StatusDanger, fontSize = 12.sp)
+                }
+            }
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = BorderStroke)
+
+        // Cart Item List
+        if (uiState.cartItems.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Default.AddShoppingCart,
+                        contentDescription = null,
+                        tint = TextSecondary.copy(alpha = 0.5f),
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Keranjang masih kosong",
+                        fontSize = 14.sp,
+                        color = TextSecondary
+                    )
+                    Text(
+                        text = "Pilih barang dari katalog atau scan barcode",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(uiState.cartItems, key = { it.product.productId }) { cartItem ->
+                    CartItemRow(
+                        item = cartItem,
+                        onUpdateQuantity = { delta -> onUpdateQuantity(cartItem.product.productId, delta) },
+                        onRemove = { onRemoveItem(cartItem.product.productId) },
+                        onOverridePrice = { onOpenOverridePrice(cartItem) }
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = BorderStroke)
+
+        // Financial Calculation Summary
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Subtotal
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(text = "Subtotal", fontSize = 13.sp, color = TextSecondary)
+                Text(text = uiState.subtotal.toRupiah(), fontSize = 13.sp, color = TextPrimary)
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Diskon Row (with edit icon)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onOpenDiscount),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = "Diskon Belanja", fontSize = 13.sp, color = TextSecondary)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Edit Diskon",
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+                Text(
+                    text = if (uiState.discount > 0) "-${uiState.discount.toRupiah()}" else "Rp 0",
+                    fontSize = 13.sp,
+                    fontWeight = if (uiState.discount > 0) FontWeight.Bold else FontWeight.Normal,
+                    color = if (uiState.discount > 0) StatusSafe else TextSecondary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Grand Total
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Total Tagihan",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+                Text(
+                    text = uiState.finalTotal.toRupiah(),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = OceanBluePrimary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Bayar / Checkout Button
+            Button(
+                onClick = onOpenCheckout,
+                enabled = uiState.canCheckout,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OceanBluePrimary,
+                    disabledContainerColor = SurfaceVariant
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Payments,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Bayar / Checkout",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CartItemRow(
+    item: CartItem,
+    onUpdateQuantity: (Int) -> Unit,
+    onRemove: () -> Unit,
+    onOverridePrice: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = CardDefaults.outlinedCardBorder().copy(
+            brush = androidx.compose.ui.graphics.SolidColor(BorderStroke)
+        )
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            // Product Name & Delete button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.product.name,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
+                IconButton(
+                    onClick = onRemove,
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Hapus",
+                        tint = StatusDanger,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Price per item & Subtotal
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Price per unit with override option
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onOverridePrice)
+                        .padding(2.dp)
+                ) {
+                    if (item.customPrice != null) {
+                        Text(
+                            text = item.product.price.toRupiah(),
+                            fontSize = 11.sp,
+                            textDecoration = TextDecoration.LineThrough,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = item.effectivePrice.toRupiah(),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OceanBluePrimary
+                        )
+                    } else {
+                        Text(
+                            text = "${item.effectivePrice.toRupiah()} / item",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Ubah Harga",
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+
+                // Subtotal
+                Text(
+                    text = item.subtotal.toRupiah(),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Stepper Quantity: [-] [Qty] [+]
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = { onUpdateQuantity(-1) },
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceVariant)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Remove,
+                        contentDescription = "Kurang",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+
+                Text(
+                    text = item.quantity.toString(),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+
+                IconButton(
+                    onClick = { onUpdateQuantity(1) },
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(SkyBlueContainer)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Tambah",
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+    }
+}

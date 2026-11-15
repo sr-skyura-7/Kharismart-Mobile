@@ -3,8 +3,10 @@ package com.tokokharisma.kharismart
 import android.app.Application
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
 import com.tokokharisma.kharismart.data.repository.InventoryRepositoryImpl
+import com.tokokharisma.kharismart.data.repository.SaleRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.UserRepositoryImpl
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
+import com.tokokharisma.kharismart.domain.repository.SaleRepository
 import com.tokokharisma.kharismart.domain.repository.UserRepository
 
 class KharismartApp : Application() {
@@ -18,6 +20,9 @@ class KharismartApp : Application() {
     lateinit var inventoryRepository: InventoryRepository
         private set
 
+    lateinit var saleRepository: SaleRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -28,6 +33,13 @@ class KharismartApp : Application() {
             categoryDao = database.categoryDao(),
             productDao = database.productDao(),
             stockMovementDao = database.stockMovementDao()
+        )
+        saleRepository = SaleRepositoryImpl(
+            database = database,
+            productDao = database.productDao(),
+            transactionDao = database.transactionDao(),
+            stockMovementDao = database.stockMovementDao(),
+            debtDao = database.debtDao()
         )
     }
 

@@ -19,6 +19,8 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,6 +55,7 @@ fun MainPlaceholderScreen(
     user: User,
     onLockApp: () -> Unit,
     onNavigateToInventory: () -> Unit,
+    onNavigateToPos: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -176,7 +179,7 @@ fun MainPlaceholderScreen(
                     Spacer(modifier = Modifier.height(18.dp))
 
                     Text(
-                        text = "Stage 2: Manajemen Inventaris & Media telah aktif! Anda dapat mengelola produk, kategori, foto, restock, dan stock opname.",
+                        text = "Stage 3: POS, Barcode & Checkout Atomik telah aktif! Pindai barcode dengan kamera/hardware, atur keranjang, dan proses checkout tunai, QRIS, atau kredit.",
                         fontSize = 14.sp,
                         color = TextSecondary,
                         lineHeight = 20.sp,
@@ -190,23 +193,45 @@ fun MainPlaceholderScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Button to open Inventory Screen
+                // Button to open POS Screen
                 Button(
-                    onClick = onNavigateToInventory,
+                    onClick = onNavigateToPos,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(
+                        imageVector = Icons.Default.ShoppingCart,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Buka Kasir & Checkout (POS)",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                }
+
+                // Button to open Inventory Screen
+                OutlinedButton(
+                    onClick = onNavigateToInventory,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
+                ) {
+                    Icon(
                         imageVector = Icons.Default.Inventory,
                         contentDescription = null,
+                        tint = OceanBluePrimary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Kelola Inventaris & Stok Barang",
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        fontSize = 14.sp,
+                        color = TextPrimary
                     )
                 }
 
