@@ -112,6 +112,7 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.hardware.HardwareBarcodeScannerListener
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
+import com.tokokharisma.kharismart.utils.printer.ReceiptPrinter
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -122,6 +123,7 @@ fun PosScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -413,7 +415,8 @@ fun PosScreen(
             CheckoutSuccessDialog(
                 transaction = tx,
                 onNewTransaction = { viewModel.dismissSuccessDialog() },
-                onPrintReceipt = null // Printer handled in Stage 6
+                onPrintReceipt = { ReceiptPrinter.printReceipt(context, tx, isReprint = false) },
+                onShareReceipt = { ReceiptPrinter.shareReceiptText(context, tx, isReprint = false) }
             )
         }
     }
