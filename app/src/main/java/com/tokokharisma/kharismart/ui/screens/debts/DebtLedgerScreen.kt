@@ -1,5 +1,6 @@
 package com.tokokharisma.kharismart.ui.screens.debts
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -63,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,6 +88,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.export.CsvExporter
 import com.tokokharisma.kharismart.utils.ext.toFormattedDate
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import kotlinx.coroutines.launch
@@ -99,6 +103,7 @@ fun DebtLedgerScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -145,6 +150,24 @@ fun DebtLedgerScreen(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Kembali",
                             tint = TextPrimary
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            if (uiState.debts.isEmpty()) {
+                                Toast.makeText(context, "Tidak ada data piutang untuk diekspor", Toast.LENGTH_SHORT).show()
+                            } else {
+                                val file = CsvExporter.exportDebtsToCsv(context, uiState.debts)
+                                CsvExporter.shareCsvFile(context, file, "Ekspor Buku Piutang CSV")
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = "Ekspor CSV",
+                            tint = OceanBluePrimary
                         )
                     }
                 },

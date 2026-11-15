@@ -147,6 +147,24 @@ class UserRepositoryImpl(
         }
     }
 
+    override suspend fun activateUser(userId: Long): Result<Unit> {
+        return try {
+            val user = userDao.getUserByIdDirect(userId)
+                ?: return Result.failure(IllegalArgumentException("Pengguna tidak ditemukan"))
+
+            userDao.updateStatus(userId, 1)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override fun getAllUsers(): Flow<List<User>> {
+        return userDao.getAllUsers().map { list ->
+            list.map { it.toDomain() }
+        }
+    }
+
     private fun UserEntity.toDomain(): User {
         return User(
             userId = userId,

@@ -235,4 +235,17 @@ class FakeUserRepository : UserRepository {
         users[idx] = user.copy(status = 0)
         return Result.success(Unit)
     }
+
+    override suspend fun activateUser(userId: Long): Result<Unit> {
+        val user = getUserById(userId) ?: return Result.failure(Exception("Not found"))
+        val idx = users.indexOf(user)
+        users[idx] = user.copy(status = 1)
+        return Result.success(Unit)
+    }
+
+    override fun getAllUsers(): Flow<List<User>> {
+        val allUsersFlow = MutableStateFlow<List<User>>(users)
+        allUsersFlow.value = users
+        return allUsersFlow
+    }
 }

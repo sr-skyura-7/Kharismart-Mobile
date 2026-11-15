@@ -3,6 +3,7 @@ package com.tokokharisma.kharismart.utils.preferences
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -12,14 +13,47 @@ private val Context.dataStore by preferencesDataStore(name = "store_preferences"
 class StorePreferencesHelper(private val context: Context) {
 
     private val targetKey = longPreferencesKey("monthly_revenue_target")
+    private val storeNameKey = stringPreferencesKey("store_name")
+    private val storeAddressKey = stringPreferencesKey("store_address")
+    private val receiptFooterKey = stringPreferencesKey("receipt_footer")
 
     val monthlyRevenueTarget: Flow<Long> = context.dataStore.data.map { preferences ->
         preferences[targetKey] ?: 10_000_000L
     }
 
+    val storeName: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[storeNameKey] ?: "TOKO KHARISMA"
+    }
+
+    val storeAddress: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[storeAddressKey] ?: "Jl. Raya Kharisma • POS Kharismart"
+    }
+
+    val receiptFooter: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[receiptFooterKey] ?: "Terima kasih atas kunjungan Anda"
+    }
+
     suspend fun setMonthlyRevenueTarget(newTarget: Long) {
         context.dataStore.edit { preferences ->
             preferences[targetKey] = newTarget
+        }
+    }
+
+    suspend fun setStoreName(name: String) {
+        context.dataStore.edit { preferences ->
+            preferences[storeNameKey] = name.trim()
+        }
+    }
+
+    suspend fun setStoreAddress(address: String) {
+        context.dataStore.edit { preferences ->
+            preferences[storeAddressKey] = address.trim()
+        }
+    }
+
+    suspend fun setReceiptFooter(footer: String) {
+        context.dataStore.edit { preferences ->
+            preferences[receiptFooterKey] = footer.trim()
         }
     }
 }

@@ -15,4 +15,6 @@ interface UserRepository {
     suspend fun resetAdminPinWithRecovery(recoveryCode: String, newPin: String): Result<Unit>
     suspend fun updatePin(userId: Long, newPin: String): Result<Unit>
     suspend fun deactivateUser(userId: Long): Result<Unit>
+    suspend fun activateUser(userId: Long): Result<Unit>
+    fun getAllUsers(): Flow<List<User>>
 }

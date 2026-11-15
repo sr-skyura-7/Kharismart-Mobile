@@ -34,6 +34,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +60,7 @@ import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.ext.toFormattedDate
 import com.tokokharisma.kharismart.utils.ext.toRupiah
+import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
 import com.tokokharisma.kharismart.utils.printer.ReceiptPrinter
 
 @Composable
@@ -65,6 +69,11 @@ fun ReceiptDetailsDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val prefs = remember { StorePreferencesHelper(context) }
+    val storeName by prefs.storeName.collectAsState(initial = "TOKO KHARISMA")
+    val storeAddress by prefs.storeAddress.collectAsState(initial = "Jl. Raya Kharisma • POS Kharismart")
+    val receiptFooter by prefs.receiptFooter.collectAsState(initial = "Terima kasih atas kunjungan Anda")
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = Modifier
@@ -157,14 +166,14 @@ fun ReceiptDetailsDialog(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "TOKO KHARISMA",
+                            text = storeName,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary,
                             fontFamily = FontFamily.Monospace
                         )
                         Text(
-                            text = "Jl. Raya Kharisma • POS Kharismart",
+                            text = storeAddress,
                             fontSize = 11.sp,
                             color = TextSecondary,
                             fontFamily = FontFamily.Monospace
@@ -307,7 +316,7 @@ fun ReceiptDetailsDialog(
 
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Terima kasih atas kunjungan Anda",
+                            text = receiptFooter,
                             fontSize = 10.sp,
                             color = TextSecondary,
                             fontFamily = FontFamily.Monospace
@@ -332,7 +341,14 @@ fun ReceiptDetailsDialog(
 
                     OutlinedButton(
                         onClick = {
-                            ReceiptPrinter.shareReceiptText(context, transaction, isReprint = true)
+                            ReceiptPrinter.shareReceiptText(
+                                context = context,
+                                transaction = transaction,
+                                isReprint = true,
+                                storeName = storeName,
+                                storeAddress = storeAddress,
+                                footerText = receiptFooter
+                            )
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
@@ -345,7 +361,14 @@ fun ReceiptDetailsDialog(
 
                     Button(
                         onClick = {
-                            ReceiptPrinter.printReceipt(context, transaction, isReprint = true)
+                            ReceiptPrinter.printReceipt(
+                                context = context,
+                                transaction = transaction,
+                                isReprint = true,
+                                storeName = storeName,
+                                storeAddress = storeAddress,
+                                footerText = receiptFooter
+                            )
                         },
                         modifier = Modifier.weight(1.2f),
                         shape = RoundedCornerShape(12.dp),

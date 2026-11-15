@@ -35,6 +35,8 @@ import com.tokokharisma.kharismart.ui.screens.lock.LockScreen
 import com.tokokharisma.kharismart.ui.screens.lock.LockViewModel
 import com.tokokharisma.kharismart.ui.screens.pos.PosScreen
 import com.tokokharisma.kharismart.ui.screens.pos.PosViewModel
+import com.tokokharisma.kharismart.ui.screens.settings.SettingsScreen
+import com.tokokharisma.kharismart.ui.screens.settings.SettingsViewModel
 
 @Composable
 fun KharismartNavGraph(
@@ -85,6 +87,9 @@ fun KharismartNavGraph(
                     },
                     onNavigateToHistory = {
                         navController.navigate(Screen.History.route)
+                    },
+                    onNavigateToSettings = {
+                        navController.navigate(Screen.Settings.route)
                     },
                     onLockApp = {
                         lockViewModel.clearAuthenticatedUser()
@@ -202,6 +207,26 @@ fun KharismartNavGraph(
                 HistoryScreen(
                     viewModel = historyViewModel,
                     currentUser = user,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+        }
+
+        composable(Screen.Settings.route) {
+            currentUser?.let { user ->
+                val settingsViewModel: SettingsViewModel = viewModel {
+                    SettingsViewModel(
+                        userRepository = app.userRepository,
+                        preferencesHelper = app.preferencesHelper,
+                        currentUser = user
+                    )
+                }
+                SettingsScreen(
+                    viewModel = settingsViewModel,
+                    database = app.database,
+                    saleRepository = app.saleRepository,
+                    financeRepository = app.financeRepository,
+                    debtRepository = app.debtRepository,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

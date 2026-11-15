@@ -1,0 +1,194 @@
+package com.tokokharisma.kharismart.ui.screens.settings
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tokokharisma.kharismart.data.local.KharismartDatabase
+import com.tokokharisma.kharismart.domain.model.Role
+import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.domain.repository.UserRepository
+import com.tokokharisma.kharismart.utils.backup.BackupRestoreManager
+import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.io.File
+
+class SettingsViewModel(
+    private val userRepository: UserRepository,
+    private val preferencesHelper: StorePreferencesHelper,
+    val currentUser: User
+) : ViewModel() {
+
+    private val _showAddStaffDialog = MutableStateFlow(false)
+    private val _staffForPinReset = MutableStateFlow<User?>(null)
+    private val _staffToDeactivate = MutableStateFlow<User?>(null)
+    private val _isBackingUp = MutableStateFlow(false)
+    private val _isRestoring = MutableStateFlow(false)
+    private val _backupFileReady = MutableStateFlow<File?>(null)
+    private val _successMessage = MutableStateFlow<String?>(null)
+    private val _errorMessage = MutableStateFlow<String?>(null)
+
+    val uiState: StateFlow<SettingsUiState> = combine(
+        preferencesHelper.storeName,
+        preferencesHelper.storeAddress,
+        preferencesHelper.receiptFooter,
+        preferencesHelper.monthlyRevenueTarget,
+        userRepository.getAllUsers()
+    ) { name, addr, footer, target, users ->
+        SettingsUiState(
+            storeName = name,
+            storeAddress = addr,
+            receiptFooter = footer,
+            monthlyRevenueTarget = target,
+            staffList = users
+        )
+    }.combine(_showAddStaffDialog) { state, showAdd ->
+        state.copy(showAddStaffDialog = showAdd)
+    }.combine(_staffForPinReset) { state, resetUser ->
+        state.copy(staffForPinReset = resetUser)
+    }.combine(_staffToDeactivate) { state, deactUser ->
+        state.copy(staffToDeactivate = deactUser)
+    }.combine(_isBackingUp) { state, backingUp ->
+        state.copy(isBackingUp = backingUp)
+    }.combine(_isRestoring) { state, restoring ->
+        state.copy(isRestoring = restoring)
+    }.combine(_backupFileReady) { state, file ->
+        state.copy(backupFileReady = file)
+    }.combine(_successMessage) { state, success ->
+        state.copy(successMessage = success)
+    }.combine(_errorMessage) { state, error ->
+        state.copy(errorMessage = error)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = SettingsUiState(isLoading = true)
+    )
+
+    fun saveStoreSettings(name: String, address: String, footer: String, target: Long) {
+        viewModelScope.launch {
+            try {
+                if (name.isNotBlank()) preferencesHelper.setStoreName(name)
+                if (address.isNotBlank()) preferencesHelper.setStoreAddress(address)
+                if (footer.isNotBlank()) preferencesHelper.setReceiptFooter(footer)
+                if (target >= 0) preferencesHelper.setMonthlyRevenueTarget(target)
+                _successMessage.value = "Pengaturan toko berhasil disimpan"
+            } catch (e: Exception) {
+                _errorMessage.value = e.message ?: "Gagal menyimpan pengaturan toko"
+            }
+        }
+    }
+
+    fun openAddStaffDialog() {
+        _showAddStaffDialog.value = true
+    }
+
+    fun closeAddStaffDialog() {
+        _showAddStaffDialog.value = false
+    }
+
+    fun openResetPinDialog(user: User) {
+        _staffForPinReset.value = user
+    }
+
+    fun closeResetPinDialog() {
+        _staffForPinReset.value = null
+    }
+
+    fun openDeactivateDialog(user: User) {
+        _staffToDeactivate.value = user
+    }
+
+    fun closeDeactivateDialog() {
+        _staffToDeactivate.value = null
+    }
+
+    fun addStaff(name: String, username: String, pin: String, role: String) {
+        viewModelScope.launch {
+            val result = userRepository.createStaff(
+                name = name.trim(),
+                username = username.trim().lowercase(),
+                pin = pin.trim(),
+                role = role
+            )
+            result.onSuccess {
+                _successMessage.value = "Staf '${it.name}' (${it.role.uppercase()}) berhasil ditambahkan"
+                _showAddStaffDialog.value = false
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal menambahkan staf"
+            }
+        }
+    }
+
+    fun resetStaffPin(userId: Long, newPin: String) {
+        viewModelScope.launch {
+            val result = userRepository.updatePin(userId, newPin)
+            result.onSuccess {
+                _successMessage.value = "PIN staf berhasil diubah"
+                _staffForPinReset.value = null
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal memperbarui PIN"
+            }
+        }
+    }
+
+    fun deactivateStaff(userId: Long) {
+        viewModelScope.launch {
+            val result = userRepository.deactivateUser(userId)
+            result.onSuccess {
+                _successMessage.value = "Akun staf berhasil dinonaktifkan"
+                _staffToDeactivate.value = null
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal menonaktifkan akun"
+            }
+        }
+    }
+
+    fun activateStaff(userId: Long) {
+        viewModelScope.launch {
+            val result = userRepository.activateUser(userId)
+            result.onSuccess {
+                _successMessage.value = "Akun staf berhasil diaktifkan kembali"
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal mengaktifkan akun"
+            }
+        }
+    }
+
+    fun createBackup(context: Context, database: KharismartDatabase) {
+        viewModelScope.launch {
+            _isBackingUp.value = true
+            val result = BackupRestoreManager.createBackupZip(context, database)
+            _isBackingUp.value = false
+            result.onSuccess { zipFile ->
+                _backupFileReady.value = zipFile
+                _successMessage.value = "Backup berhasil dibuat: ${zipFile.name}"
+            }.onFailure { e ->
+                _errorMessage.value = "Gagal membuat backup: ${e.message}"
+            }
+        }
+    }
+
+    fun restoreBackup(context: Context, database: KharismartDatabase, sourceUri: Uri) {
+        viewModelScope.launch {
+            _isRestoring.value = true
+            val result = BackupRestoreManager.restoreFromZipUri(context, database, sourceUri)
+            _isRestoring.value = false
+            result.onSuccess {
+                _successMessage.value = "Pemulihan database & foto produk berhasil! Silakan buka kembali aplikasi."
+            }.onFailure { e ->
+                _errorMessage.value = "Gagal memulihkan backup: ${e.message}"
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _errorMessage.value = null
+        _successMessage.value = null
+        _backupFileReady.value = null
+    }
+}

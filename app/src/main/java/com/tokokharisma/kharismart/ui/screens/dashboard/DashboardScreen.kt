@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
@@ -97,6 +98,7 @@ fun DashboardScreen(
     onNavigateToInventory: () -> Unit,
     onNavigateToDebtLedger: () -> Unit,
     onNavigateToHistory: () -> Unit,
+    onNavigateToSettings: () -> Unit,
     onLockApp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -156,6 +158,15 @@ fun DashboardScreen(
                     }
                 },
                 actions = {
+                    if (currentUser.role == Role.ADMIN) {
+                        IconButton(onClick = onNavigateToSettings) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Pengaturan",
+                                tint = OceanBluePrimary
+                            )
+                        }
+                    }
                     OutlinedButton(
                         onClick = onLockApp,
                         shape = RoundedCornerShape(10.dp),
@@ -313,6 +324,18 @@ fun DashboardScreen(
                         onClick = onNavigateToHistory,
                         modifier = Modifier.weight(1f)
                     )
+
+                    if (currentUser.role == Role.ADMIN) {
+                        ActionShortcutCard(
+                            title = "Pengaturan",
+                            subtitle = "Toko & backup",
+                            icon = Icons.Default.Settings,
+                            containerColor = SkyBlueContainer,
+                            contentColor = OceanBlueDark,
+                            onClick = onNavigateToSettings,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 

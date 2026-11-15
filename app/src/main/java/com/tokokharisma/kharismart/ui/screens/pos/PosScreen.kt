@@ -112,6 +112,7 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.hardware.HardwareBarcodeScannerListener
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
+import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
 import com.tokokharisma.kharismart.utils.printer.ReceiptPrinter
 import kotlinx.coroutines.launch
 
@@ -410,13 +411,36 @@ fun PosScreen(
         )
     }
 
+    val prefs = remember { StorePreferencesHelper(context) }
+    val storeName by prefs.storeName.collectAsState(initial = "TOKO KHARISMA")
+    val storeAddress by prefs.storeAddress.collectAsState(initial = "Jl. Raya Kharisma • POS Kharismart")
+    val receiptFooter by prefs.receiptFooter.collectAsState(initial = "Terima kasih atas kunjungan Anda")
+
     uiState.lastTransaction?.let { tx ->
         if (uiState.isSuccessDialogOpen) {
             CheckoutSuccessDialog(
                 transaction = tx,
                 onNewTransaction = { viewModel.dismissSuccessDialog() },
-                onPrintReceipt = { ReceiptPrinter.printReceipt(context, tx, isReprint = false) },
-                onShareReceipt = { ReceiptPrinter.shareReceiptText(context, tx, isReprint = false) }
+                onPrintReceipt = {
+                    ReceiptPrinter.printReceipt(
+                        context = context,
+                        transaction = tx,
+                        isReprint = false,
+                        storeName = storeName,
+                        storeAddress = storeAddress,
+                        footerText = receiptFooter
+                    )
+                },
+                onShareReceipt = {
+                    ReceiptPrinter.shareReceiptText(
+                        context = context,
+                        transaction = tx,
+                        isReprint = false,
+                        storeName = storeName,
+                        storeAddress = storeAddress,
+                        footerText = receiptFooter
+                    )
+                }
             )
         }
     }
