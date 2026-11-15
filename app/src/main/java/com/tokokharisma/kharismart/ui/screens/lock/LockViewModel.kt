@@ -1,0 +1,365 @@
+package com.tokokharisma.kharismart.ui.screens.lock
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.domain.repository.UserRepository
+import com.tokokharisma.kharismart.utils.security.PasswordHasher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class LockViewModel(
+    private val userRepository: UserRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(LockUiState())
+    val uiState: StateFlow<LockUiState> = _uiState.asStateFlow()
+
+    private var countdownJob: Job? = null
+
+    init {
+        checkInitialStatus()
+    }
+
+    fun checkInitialStatus() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            val hasUsers = userRepository.hasUsers()
+            if (!hasUsers) {
+                val recoveryCode = PasswordHasher.generateRecoveryCode()
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isFirstRun = true,
+                        setupRecoveryCode = recoveryCode
+                    )
+                }
+            } else {
+                userRepository.getActiveUsers().collect { users ->
+                    _uiState.update { current ->
+                        val selected = current.selectedUser?.let { prev ->
+                            users.find { it.userId == prev.userId }
+                        } ?: users.firstOrNull()
+
+                        current.copy(
+                            isLoading = false,
+                            isFirstRun = false,
+                            activeUsers = users,
+                            selectedUser = selected
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun selectUser(user: User) {
+        if (_uiState.value.isLockedOut) return
+        _uiState.update {
+            it.copy(
+                selectedUser = user,
+                enteredPin = "",
+                errorMessage = null,
+                isPinError = false
+            )
+        }
+    }
+
+    fun onDigitEntered(digit: String) {
+        val currentState = _uiState.value
+        if (currentState.isLockedOut) return
+        if (currentState.enteredPin.length >= 6) return
+
+        val newPin = currentState.enteredPin + digit
+        _uiState.update {
+            it.copy(
+                enteredPin = newPin,
+                isPinError = false,
+                errorMessage = null
+            )
+        }
+
+        // Auto submit if 6 digits entered
+        if (newPin.length == 6) {
+            verifyPin(newPin)
+        }
+    }
+
+    fun onDeleteDigit() {
+        val currentState = _uiState.value
+        if (currentState.isLockedOut) return
+        if (currentState.enteredPin.isNotEmpty()) {
+            _uiState.update {
+                it.copy(
+                    enteredPin = it.enteredPin.dropLast(1),
+                    isPinError = false,
+                    errorMessage = null
+                )
+            }
+        }
+    }
+
+    fun onSubmitPin() {
+        val pin = _uiState.value.enteredPin
+        if (pin.length in 4..6) {
+            verifyPin(pin)
+        } else {
+            _uiState.update {
+                it.copy(errorMessage = "PIN harus 4 sampai 6 digit")
+            }
+        }
+    }
+
+    private fun verifyPin(pin: String) {
+        viewModelScope.launch {
+            val currentState = _uiState.value
+            val selected = currentState.selectedUser
+
+            val matchedUser: User? = if (selected != null) {
+                val isValid = userRepository.verifyPin(selected.userId, pin)
+                if (isValid) selected else null
+            } else {
+                userRepository.findUserByPin(pin)
+            }
+
+            if (matchedUser != null) {
+                // Successful login
+                _uiState.update {
+                    it.copy(
+                        authenticatedUser = matchedUser,
+                        failedAttempts = 0,
+                        enteredPin = "",
+                        isPinError = false,
+                        errorMessage = null
+                    )
+                }
+            } else {
+                // Failed login
+                val newFailed = currentState.failedAttempts + 1
+                if (newFailed >= 5) {
+                    triggerLockout()
+                } else {
+                    val remaining = 5 - newFailed
+                    _uiState.update {
+                        it.copy(
+                            enteredPin = "",
+                            isPinError = true,
+                            failedAttempts = newFailed,
+                            errorMessage = "PIN salah! Sisa percobaan: $remaining kali"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun triggerLockout(durationSeconds: Int = 30) {
+        countdownJob?.cancel()
+        _uiState.update {
+            it.copy(
+                enteredPin = "",
+                isLockedOut = true,
+                lockoutSecondsRemaining = durationSeconds,
+                errorMessage = "Terlalu banyak percobaan salah. Aplikasi terkunci selama $durationSeconds detik."
+            )
+        }
+
+        countdownJob = viewModelScope.launch {
+            for (sec in (durationSeconds - 1) downTo 0) {
+                delay(1000)
+                _uiState.update {
+                    it.copy(
+                        lockoutSecondsRemaining = sec,
+                        errorMessage = if (sec > 0) "Terlalu banyak percobaan salah. Aplikasi terkunci selama $sec detik." else null
+                    )
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    isLockedOut = false,
+                    failedAttempts = 0,
+                    errorMessage = null
+                )
+            }
+        }
+    }
+
+    fun clearAuthenticatedUser() {
+        _uiState.update { it.copy(authenticatedUser = null, enteredPin = "") }
+    }
+
+    // --- First Run Setup Admin Handling ---
+
+    fun onSetupNameChanged(name: String) {
+        _uiState.update { it.copy(setupAdminName = name) }
+    }
+
+    fun onSetupUsernameChanged(username: String) {
+        _uiState.update { it.copy(setupAdminUsername = username) }
+    }
+
+    fun onSetupPinDigitEntered(digit: String) {
+        val current = _uiState.value
+        when (current.setupStep) {
+            SetupStep.ENTER_PIN -> {
+                if (current.setupPin.length < 6) {
+                    val updated = current.setupPin + digit
+                    _uiState.update { it.copy(setupPin = updated) }
+                    if (updated.length == 6) {
+                        _uiState.update { it.copy(setupStep = SetupStep.CONFIRM_PIN) }
+                    }
+                }
+            }
+            SetupStep.CONFIRM_PIN -> {
+                if (current.setupPinConfirm.length < 6) {
+                    val updated = current.setupPinConfirm + digit
+                    _uiState.update { it.copy(setupPinConfirm = updated) }
+                    if (updated.length == 6) {
+                        if (updated == current.setupPin) {
+                            _uiState.update { it.copy(setupStep = SetupStep.SHOW_RECOVERY_CODE, errorMessage = null) }
+                        } else {
+                            _uiState.update {
+                                it.copy(
+                                    setupPinConfirm = "",
+                                    errorMessage = "PIN konfirmasi tidak cocok. Coba lagi."
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {}
+        }
+    }
+
+    fun onSetupPinDelete() {
+        val current = _uiState.value
+        when (current.setupStep) {
+            SetupStep.ENTER_PIN -> {
+                if (current.setupPin.isNotEmpty()) {
+                    _uiState.update { it.copy(setupPin = it.setupPin.dropLast(1)) }
+                }
+            }
+            SetupStep.CONFIRM_PIN -> {
+                if (current.setupPinConfirm.isNotEmpty()) {
+                    _uiState.update { it.copy(setupPinConfirm = it.setupPinConfirm.dropLast(1)) }
+                } else {
+                    _uiState.update { it.copy(setupStep = SetupStep.ENTER_PIN) }
+                }
+            }
+            else -> {}
+        }
+    }
+
+    fun proceedToPinSetup() {
+        val current = _uiState.value
+        if (current.setupAdminName.isBlank() || current.setupAdminUsername.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Nama dan username toko tidak boleh kosong") }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                setupStep = SetupStep.ENTER_PIN,
+                errorMessage = null
+            )
+        }
+    }
+
+    fun finishAdminSetup() {
+        viewModelScope.launch {
+            val state = _uiState.value
+            val result = userRepository.createInitialAdmin(
+                name = state.setupAdminName,
+                username = state.setupAdminUsername,
+                pin = state.setupPin,
+                recoveryCode = state.setupRecoveryCode
+            )
+            result.onSuccess { adminUser ->
+                _uiState.update {
+                    it.copy(
+                        isFirstRun = false,
+                        authenticatedUser = adminUser,
+                        selectedUser = adminUser,
+                        activeUsers = listOf(adminUser),
+                        errorMessage = null
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(errorMessage = "Gagal membuat admin: ${err.message}")
+                }
+            }
+        }
+    }
+
+    // --- Recovery Dialog Handling ---
+
+    fun openRecoveryDialog() {
+        _uiState.update {
+            it.copy(
+                showRecoveryDialog = true,
+                recoveryCodeInput = "",
+                recoveryNewPin = "",
+                recoveryErrorMessage = null,
+                recoverySuccessMessage = null
+            )
+        }
+    }
+
+    fun closeRecoveryDialog() {
+        _uiState.update {
+            it.copy(showRecoveryDialog = false)
+        }
+    }
+
+    fun onRecoveryCodeChanged(code: String) {
+        _uiState.update { it.copy(recoveryCodeInput = code, recoveryErrorMessage = null) }
+    }
+
+    fun onRecoveryNewPinChanged(pin: String) {
+        if (pin.length <= 6 && pin.all { it.isDigit() }) {
+            _uiState.update { it.copy(recoveryNewPin = pin, recoveryErrorMessage = null) }
+        }
+    }
+
+    fun submitRecovery() {
+        val state = _uiState.value
+        if (state.recoveryCodeInput.isBlank()) {
+            _uiState.update { it.copy(recoveryErrorMessage = "Masukkan kode pemulihan") }
+            return
+        }
+        if (state.recoveryNewPin.length !in 4..6) {
+            _uiState.update { it.copy(recoveryErrorMessage = "PIN baru harus 4 sampai 6 digit angka") }
+            return
+        }
+
+        viewModelScope.launch {
+            val result = userRepository.resetAdminPinWithRecovery(
+                recoveryCode = state.recoveryCodeInput,
+                newPin = state.recoveryNewPin
+            )
+            result.onSuccess {
+                _uiState.update {
+                    it.copy(
+                        recoverySuccessMessage = "PIN Admin berhasil direset! Silakan login dengan PIN baru.",
+                        recoveryErrorMessage = null,
+                        failedAttempts = 0,
+                        isLockedOut = false
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        recoveryErrorMessage = err.message ?: "Reset PIN gagal",
+                        recoverySuccessMessage = null
+                    )
+                }
+            }
+        }
+    }
+}
