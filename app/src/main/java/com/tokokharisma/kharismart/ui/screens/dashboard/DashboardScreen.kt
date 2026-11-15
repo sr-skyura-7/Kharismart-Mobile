@@ -1,0 +1,803 @@
+package com.tokokharisma.kharismart.ui.screens.dashboard
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.domain.model.Role
+import com.tokokharisma.kharismart.domain.model.TopSellingProduct
+import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.StockStatusPill
+import com.tokokharisma.kharismart.ui.screens.dashboard.dialogs.EditTargetDialog
+import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
+import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
+import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
+import com.tokokharisma.kharismart.ui.theme.StatusDanger
+import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.ui.theme.StatusWarning
+import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.TextPrimary
+import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.toRupiah
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DashboardScreen(
+    viewModel: DashboardViewModel,
+    currentUser: User,
+    onNavigateToPos: () -> Unit,
+    onNavigateToFinance: () -> Unit,
+    onNavigateToInventory: () -> Unit,
+    onLockApp: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val overview = uiState.overview
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.userMessage) {
+        uiState.userMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessages()
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessages()
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = BackgroundWhite,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(SkyBlueContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Storefront,
+                                contentDescription = null,
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "Kharismart",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "${currentUser.name} • ${if (currentUser.role == Role.ADMIN) "Admin" else "Kasir"}",
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    OutlinedButton(
+                        onClick = onLockApp,
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = null,
+                            tint = TextSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = "Kunci", fontSize = 12.sp, color = TextPrimary)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // 1. Target Progress Ring Hero Card
+            item {
+                TargetProgressHeroCard(
+                    totalRevenue = overview.totalRevenue,
+                    monthlyTarget = overview.monthlyRevenueTarget,
+                    percentage = overview.targetProgressPercentage,
+                    onEditTarget = { viewModel.openEditTargetDialog() }
+                )
+            }
+
+            // 2. Financial Metrics Grid
+            item {
+                Text(
+                    text = "RINGKASAN FINANSIAL & KAS",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextSecondary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Physical Cash Balance (Hero Highlight)
+                PhysicalCashDrawerCard(
+                    physicalCash = overview.physicalCashBalance,
+                    cashFromSales = overview.totalCashFromSales,
+                    debtPayments = overview.totalDebtPayments,
+                    miscIncome = overview.totalIncome,
+                    expenses = overview.totalExpense,
+                    restockCost = overview.totalRestockCost,
+                    onOpenCashBook = onNavigateToFinance
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // 3 Cards: Net Profit, Revenue, Receivables
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MetricCard(
+                        title = "Laba Bersih",
+                        amount = overview.netProfit.toRupiah(),
+                        subtitle = "Laba kotor: ${overview.grossProfit.toRupiah()}",
+                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                        iconTint = if (overview.netProfit >= 0) StatusSafe else StatusDanger,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    MetricCard(
+                        title = "Total Piutang",
+                        amount = overview.totalReceivables.toRupiah(),
+                        subtitle = "Belum lunas",
+                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                        iconTint = if (overview.totalReceivables > 0) StatusWarning else StatusSafe,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // 3. Quick Action Buttons
+            item {
+                Text(
+                    text = "MENU UTAMA & PINTASAN",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextSecondary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ActionShortcutCard(
+                        title = "Kasir & POS",
+                        subtitle = "Transaksi belanja",
+                        icon = Icons.Default.ShoppingCart,
+                        containerColor = OceanBluePrimary,
+                        contentColor = Color.White,
+                        onClick = onNavigateToPos,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    ActionShortcutCard(
+                        title = "Buku Kas",
+                        subtitle = "Biaya operasional",
+                        icon = Icons.Default.MonetizationOn,
+                        containerColor = SkyBlueContainer,
+                        contentColor = OceanBluePrimary,
+                        onClick = onNavigateToFinance,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    ActionShortcutCard(
+                        title = "Inventaris",
+                        subtitle = "Stok & barang",
+                        icon = Icons.Default.Inventory,
+                        containerColor = SurfaceVariant,
+                        contentColor = TextPrimary,
+                        onClick = onNavigateToInventory,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // 4. Low Stock Alerts
+            if (uiState.lowStockProducts.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "STOK MENIPIS (${uiState.lowStockProducts.size})",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = StatusWarning
+                            )
+                        }
+
+                        Text(
+                            text = "Kelola di Inventaris",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = OceanBluePrimary,
+                            modifier = Modifier.clickable(onClick = onNavigateToInventory)
+                        )
+                    }
+                }
+
+                itemsIndexed(uiState.lowStockProducts.take(3), key = { _, prod -> prod.productId }) { _, product ->
+                    LowStockProductRow(product = product, onRestock = onNavigateToInventory)
+                }
+            }
+
+            // 5. Best-Selling Products Section
+            if (overview.topSellingProducts.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(imageVector = Icons.Default.Star, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "PRODUK TERLARIS (TOP SELLING)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                itemsIndexed(overview.topSellingProducts, key = { _, item -> item.productId }) { index, item ->
+                    TopSellingItemRow(rank = index + 1, item = item)
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(40.dp))
+            }
+        }
+    }
+
+    if (uiState.isEditTargetDialogOpen) {
+        EditTargetDialog(
+            currentTarget = overview.monthlyRevenueTarget,
+            onDismiss = { viewModel.dismissEditTargetDialog() },
+            onSaveTarget = { viewModel.updateMonthlyTarget(it) }
+        )
+    }
+}
+
+// --- Target Progress Hero Card ---
+
+@Composable
+private fun TargetProgressHeroCard(
+    totalRevenue: Long,
+    monthlyTarget: Long,
+    percentage: Float,
+    onEditTarget: () -> Unit
+) {
+    val progressNormalized = (percentage / 100f).coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = progressNormalized,
+        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+        label = "target_progress"
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = SkyBlueContainer.copy(alpha = 0.5f)),
+        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Target Omset Bulanan",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = OceanBluePrimary
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    IconButton(onClick = onEditTarget, modifier = Modifier.size(24.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Ubah Target",
+                            tint = OceanBluePrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Text(
+                    text = totalRevenue.toRupiah(),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = TextPrimary
+                )
+
+                Text(
+                    text = "dari target ${monthlyTarget.toRupiah()}",
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
+
+                val remaining = (monthlyTarget - totalRevenue).coerceAtLeast(0L)
+                if (remaining > 0) {
+                    Text(
+                        text = "Kurang ${remaining.toRupiah()} lagi",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = StatusWarning,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                } else {
+                    Text(
+                        text = "🎉 Target tercapai!",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = StatusSafe,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+
+            // Circular Progress Indicator Ring
+            Box(
+                modifier = Modifier.size(86.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                // Background Track
+                CircularProgressIndicator(
+                    progress = { 1f },
+                    modifier = Modifier.fillMaxSize(),
+                    color = SurfaceVariant,
+                    strokeWidth = 9.dp
+                )
+
+                // Active Progress
+                CircularProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier.fillMaxSize(),
+                    color = if (percentage >= 100f) StatusSafe else OceanBluePrimary,
+                    strokeWidth = 9.dp,
+                    strokeCap = StrokeCap.Round
+                )
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "${percentage.toInt()}%",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "capaian",
+                        fontSize = 9.sp,
+                        color = TextSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- Physical Cash Drawer Highlight Card (BR-14) ---
+
+@Composable
+private fun PhysicalCashDrawerCard(
+    physicalCash: Long,
+    cashFromSales: Long,
+    debtPayments: Long,
+    miscIncome: Long,
+    expenses: Long,
+    restockCost: Long,
+    onOpenCashBook: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(StatusSafe.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AccountBalanceWallet,
+                            contentDescription = null,
+                            tint = StatusSafe,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "SALDO KAS FISIK (DI LACI)",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextSecondary
+                        )
+                        Text(
+                            text = physicalCash.toRupiah(),
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (physicalCash >= 0) TextPrimary else StatusDanger
+                        )
+                    }
+                }
+
+                IconButton(onClick = onOpenCashBook) {
+                    Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Buka Kas", tint = OceanBluePrimary)
+                }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = BorderStroke)
+
+            // Cash Drawer Flow Formula breakdown
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(text = "Uang Masuk:", fontSize = 11.sp, color = TextSecondary)
+                    Text(
+                        text = "+${(cashFromSales + debtPayments + miscIncome).toRupiah()}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = StatusSafe
+                    )
+                }
+
+                Column {
+                    Text(text = "Uang Keluar:", fontSize = 11.sp, color = TextSecondary)
+                    Text(
+                        text = "-${(expenses + restockCost).toRupiah()}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = StatusDanger
+                    )
+                }
+
+                Column {
+                    Text(text = "Restok Barang:", fontSize = 11.sp, color = TextSecondary)
+                    Text(
+                        text = restockCost.toRupiah(),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- Small Metric Card ---
+
+@Composable
+private fun MetricCard(
+    title: String,
+    amount: String,
+    subtitle: String,
+    icon: ImageVector,
+    iconTint: Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextSecondary
+                )
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = amount,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+// --- Action Shortcut Card ---
+
+@Composable
+private fun ActionShortcutCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = title,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = contentColor,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Text(
+                text = subtitle,
+                fontSize = 10.sp,
+                color = contentColor.copy(alpha = 0.8f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        }
+    }
+}
+
+// --- Low Stock Row ---
+
+@Composable
+private fun LowStockProductRow(
+    product: Product,
+    onRestock: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = product.name,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Sisa: ${product.stock} (Min: ${product.minStock})",
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StockStatusPill(stock = product.stock, minStock = product.minStock)
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = onRestock,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                ) {
+                    Text("Restok", fontSize = 11.sp, color = OceanBluePrimary)
+                }
+            }
+        }
+    }
+}
+
+// --- Top Selling Item Row ---
+
+@Composable
+private fun TopSellingItemRow(
+    rank: Int,
+    item: TopSellingProduct
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Rank Badge
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(if (rank <= 3) SkyBlueContainer else SurfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "$rank",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = if (rank <= 3) OceanBluePrimary else TextSecondary
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.productName,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${item.totalQuantitySold} terjual",
+                    fontSize = 11.sp,
+                    color = TextSecondary
+                )
+            }
+
+            Text(
+                text = item.totalRevenue.toRupiah(),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = OceanBluePrimary
+            )
+        }
+    }
+}

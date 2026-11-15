@@ -2,12 +2,17 @@ package com.tokokharisma.kharismart
 
 import android.app.Application
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
+import com.tokokharisma.kharismart.data.repository.DashboardRepositoryImpl
+import com.tokokharisma.kharismart.data.repository.FinanceRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.InventoryRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.SaleRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.UserRepositoryImpl
+import com.tokokharisma.kharismart.domain.repository.DashboardRepository
+import com.tokokharisma.kharismart.domain.repository.FinanceRepository
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
 import com.tokokharisma.kharismart.domain.repository.SaleRepository
 import com.tokokharisma.kharismart.domain.repository.UserRepository
+import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
 
 class KharismartApp : Application() {
 
@@ -23,10 +28,20 @@ class KharismartApp : Application() {
     lateinit var saleRepository: SaleRepository
         private set
 
+    lateinit var financeRepository: FinanceRepository
+        private set
+
+    lateinit var dashboardRepository: DashboardRepository
+        private set
+
+    lateinit var preferencesHelper: StorePreferencesHelper
+        private set
+
     override fun onCreate() {
         super.onCreate()
         instance = this
         database = KharismartDatabase.getInstance(this)
+        preferencesHelper = StorePreferencesHelper(this)
         userRepository = UserRepositoryImpl(database.userDao())
         inventoryRepository = InventoryRepositoryImpl(
             database = database,
@@ -40,6 +55,15 @@ class KharismartApp : Application() {
             transactionDao = database.transactionDao(),
             stockMovementDao = database.stockMovementDao(),
             debtDao = database.debtDao()
+        )
+        financeRepository = FinanceRepositoryImpl(database.financeDao())
+        dashboardRepository = DashboardRepositoryImpl(
+            transactionDao = database.transactionDao(),
+            debtDao = database.debtDao(),
+            financeDao = database.financeDao(),
+            stockMovementDao = database.stockMovementDao(),
+            productDao = database.productDao(),
+            preferencesHelper = preferencesHelper
         )
     }
 

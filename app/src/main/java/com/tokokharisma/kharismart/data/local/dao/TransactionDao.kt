@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.tokokharisma.kharismart.data.local.entity.TopSellingProductEntity
 import com.tokokharisma.kharismart.data.local.entity.TransactionEntity
 import com.tokokharisma.kharismart.data.local.entity.TransactionItemEntity
 import com.tokokharisma.kharismart.data.local.entity.TransactionWithDetails
@@ -48,6 +49,26 @@ interface TransactionDao {
     @Query("SELECT SUM(total) FROM transactions")
     fun getTotalRevenue(): Flow<Long?>
 
+    @Query("SELECT SUM(total) FROM transactions WHERE date LIKE :datePrefix || '%'")
+    fun getRevenueByDatePrefix(datePrefix: String): Flow<Long?>
+
     @Query("SELECT SUM(gross_profit) FROM transactions")
     fun getTotalGrossProfit(): Flow<Long?>
+
+    @Query("SELECT SUM(gross_profit) FROM transactions WHERE date LIKE :datePrefix || '%'")
+    fun getGrossProfitByDatePrefix(datePrefix: String): Flow<Long?>
+
+    @Query("SELECT SUM(CASE WHEN method = 'credit' THEN paid ELSE (paid - change_due) END) FROM transactions")
+    fun getTotalCashCollectedFromSales(): Flow<Long?>
+
+    @Query("""
+        SELECT p.product_id AS productId, p.name AS productName, 
+               SUM(ti.quantity) AS totalQuantitySold, SUM(ti.subtotal) AS totalRevenue 
+        FROM transaction_items ti 
+        JOIN products p ON ti.product_id = p.product_id 
+        GROUP BY p.product_id 
+        ORDER BY totalQuantitySold DESC 
+        LIMIT :limit
+    """)
+    fun getTopSellingProducts(limit: Int = 5): Flow<List<TopSellingProductEntity>>
 }

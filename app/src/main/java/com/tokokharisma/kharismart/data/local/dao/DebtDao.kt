@@ -34,4 +34,7 @@ interface DebtDao {
 
     @Query("SELECT SUM(total_amount - paid_amount) FROM debts WHERE status = 'unpaid'")
     fun getTotalRemainingReceivables(): Flow<Long?>
+
+    @Query("SELECT SUM(paid_amount) FROM debts")
+    fun getTotalDebtPaymentsCollected(): Flow<Long?>
 }

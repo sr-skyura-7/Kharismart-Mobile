@@ -6,12 +6,14 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.tokokharisma.kharismart.data.local.dao.CategoryDao
 import com.tokokharisma.kharismart.data.local.dao.DebtDao
+import com.tokokharisma.kharismart.data.local.dao.FinanceDao
 import com.tokokharisma.kharismart.data.local.dao.ProductDao
 import com.tokokharisma.kharismart.data.local.dao.StockMovementDao
 import com.tokokharisma.kharismart.data.local.dao.TransactionDao
 import com.tokokharisma.kharismart.data.local.dao.UserDao
 import com.tokokharisma.kharismart.data.local.entity.CategoryEntity
 import com.tokokharisma.kharismart.data.local.entity.DebtEntity
+import com.tokokharisma.kharismart.data.local.entity.FinanceEntity
 import com.tokokharisma.kharismart.data.local.entity.ProductEntity
 import com.tokokharisma.kharismart.data.local.entity.StockMovementEntity
 import com.tokokharisma.kharismart.data.local.entity.TransactionEntity
@@ -26,9 +28,10 @@ import com.tokokharisma.kharismart.data.local.entity.UserEntity
         StockMovementEntity::class,
         TransactionEntity::class,
         TransactionItemEntity::class,
-        DebtEntity::class
+        DebtEntity::class,
+        FinanceEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class KharismartDatabase : RoomDatabase() {
@@ -39,6 +42,7 @@ abstract class KharismartDatabase : RoomDatabase() {
     abstract fun stockMovementDao(): StockMovementDao
     abstract fun transactionDao(): TransactionDao
     abstract fun debtDao(): DebtDao
+    abstract fun financeDao(): FinanceDao
 
     companion object {
         const val DATABASE_NAME = "kharismart.db"

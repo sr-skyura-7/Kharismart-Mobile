@@ -18,6 +18,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tokokharisma.kharismart.KharismartApp
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardScreen
+import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardViewModel
+import com.tokokharisma.kharismart.ui.screens.finance.FinanceScreen
+import com.tokokharisma.kharismart.ui.screens.finance.FinanceViewModel
 import com.tokokharisma.kharismart.ui.screens.home.MainPlaceholderScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductViewModel
@@ -57,23 +61,40 @@ fun KharismartNavGraph(
 
         composable(Screen.Dashboard.route) {
             currentUser?.let { user ->
-                MainPlaceholderScreen(
-                    user = user,
+                val dashboardViewModel: DashboardViewModel = viewModel {
+                    DashboardViewModel(app.dashboardRepository)
+                }
+                DashboardScreen(
+                    viewModel = dashboardViewModel,
+                    currentUser = user,
+                    onNavigateToPos = {
+                        navController.navigate(Screen.Pos.route)
+                    },
+                    onNavigateToFinance = {
+                        navController.navigate(Screen.Finance.route)
+                    },
+                    onNavigateToInventory = {
+                        navController.navigate(Screen.Inventory.route)
+                    },
                     onLockApp = {
                         lockViewModel.clearAuthenticatedUser()
                         currentUser = null
                         navController.navigate(Screen.Lock.route) {
                             popUpTo(Screen.Dashboard.route) { inclusive = true }
                         }
-                    },
-                    onNavigateToInventory = {
-                        navController.navigate(Screen.Inventory.route)
-                    },
-                    onNavigateToPos = {
-                        navController.navigate(Screen.Pos.route)
                     }
                 )
             }
+        }
+
+        composable(Screen.Finance.route) {
+            val financeViewModel: FinanceViewModel = viewModel {
+                FinanceViewModel(app.financeRepository)
+            }
+            FinanceScreen(
+                viewModel = financeViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
         }
 
         composable(Screen.Pos.route) {

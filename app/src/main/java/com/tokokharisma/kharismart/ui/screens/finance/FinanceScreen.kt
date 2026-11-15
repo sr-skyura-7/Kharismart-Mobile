@@ -1,0 +1,427 @@
+package com.tokokharisma.kharismart.ui.screens.finance
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tokokharisma.kharismart.domain.model.FinanceRecord
+import com.tokokharisma.kharismart.ui.screens.finance.dialogs.AddFinanceDialog
+import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
+import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.StatusDanger
+import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.TextPrimary
+import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.toHumanReceiptDate
+import com.tokokharisma.kharismart.utils.ext.toRupiah
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FinanceScreen(
+    viewModel: FinanceViewModel,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.userMessage) {
+        uiState.userMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessages()
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessages()
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = BackgroundWhite,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = "Buku Kas & Pengeluaran",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Pencatatan kas operasional toko",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = TextPrimary
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { viewModel.openAddDialog() },
+                containerColor = OceanBluePrimary,
+                contentColor = Color.White,
+                shape = CircleShape
+            ) {
+                Icon(imageVector = Icons.Default.Add, contentDescription = "Catat Kas", modifier = Modifier.size(26.dp))
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp)
+        ) {
+            // Finance Summary Card (Income, Expense, Net)
+            FinanceSummaryHeader(
+                totalIncome = uiState.totalIncome,
+                totalExpense = uiState.totalExpense,
+                netBalance = uiState.netBalance
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Filter Tabs (Semua, Pengeluaran, Pemasukan)
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                item {
+                    FinanceFilterChip(
+                        label = "Semua Catatan",
+                        isSelected = uiState.selectedFilter == "all",
+                        onClick = { viewModel.setFilter("all") }
+                    )
+                }
+                item {
+                    FinanceFilterChip(
+                        label = "Pengeluaran",
+                        isSelected = uiState.selectedFilter == "expense",
+                        activeColor = StatusDanger,
+                        onClick = { viewModel.setFilter("expense") }
+                    )
+                }
+                item {
+                    FinanceFilterChip(
+                        label = "Pemasukan Lain",
+                        isSelected = uiState.selectedFilter == "income",
+                        activeColor = StatusSafe,
+                        onClick = { viewModel.setFilter("income") }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Records List
+            if (uiState.records.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Default.MonetizationOn,
+                            contentDescription = null,
+                            tint = TextSecondary.copy(alpha = 0.4f),
+                            modifier = Modifier.size(52.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Belum ada catatan kas",
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Tekan tombol + di bawah untuk mencatat kas operasional",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(uiState.records, key = { it.financeId }) { record ->
+                        FinanceRecordItem(
+                            record = record,
+                            onDelete = { viewModel.deleteFinance(record.financeId) }
+                        )
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    if (uiState.isAddDialogOpen) {
+        AddFinanceDialog(
+            isLoading = uiState.isLoading,
+            onDismiss = { viewModel.dismissAddDialog() },
+            onSubmit = { type, category, amount, date, notes ->
+                viewModel.addFinance(type, category, amount, date, notes)
+            }
+        )
+    }
+}
+
+@Composable
+private fun FinanceSummaryHeader(
+    totalIncome: Long,
+    totalExpense: Long,
+    netBalance: Long
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceVariant.copy(alpha = 0.6f)),
+        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "RINGKASAN BUKU KAS OPERASIONAL",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextSecondary
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Income
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(imageVector = Icons.Default.ArrowDownward, contentDescription = null, tint = StatusSafe, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = "Pemasukan", fontSize = 12.sp, color = TextSecondary)
+                    }
+                    Text(text = totalIncome.toRupiah(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = StatusSafe)
+                }
+
+                // Expense
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(imageVector = Icons.Default.ArrowUpward, contentDescription = null, tint = StatusDanger, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = "Pengeluaran", fontSize = 12.sp, color = TextSecondary)
+                    }
+                    Text(text = totalExpense.toRupiah(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = StatusDanger)
+                }
+
+                // Net Balance
+                Column {
+                    Text(text = "Selisih Kas", fontSize = 12.sp, color = TextSecondary)
+                    Text(
+                        text = (if (netBalance >= 0) "+" else "") + netBalance.toRupiah(),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (netBalance >= 0) OceanBluePrimary else StatusDanger
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FinanceFilterChip(
+    label: String,
+    isSelected: Boolean,
+    activeColor: Color = OceanBluePrimary,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .background(if (isSelected) activeColor else SurfaceVariant),
+        shape = RoundedCornerShape(10.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+            color = if (isSelected) Color.White else TextPrimary,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun FinanceRecordItem(
+    record: FinanceRecord,
+    onDelete: () -> Unit
+) {
+    val isExpense = record.isExpense
+    val themeColor = if (isExpense) StatusDanger else StatusSafe
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Icon Badge
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(themeColor.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isExpense) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                    contentDescription = null,
+                    tint = themeColor,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Details
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = record.category,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = TextPrimary
+                )
+
+                if (!record.notes.isNullOrBlank()) {
+                    Text(
+                        text = record.notes,
+                        fontSize = 12.sp,
+                        color = TextSecondary,
+                        maxLines = 1
+                    )
+                }
+
+                Text(
+                    text = formatIsoToReadable(record.date),
+                    fontSize = 11.sp,
+                    color = TextSecondary
+                )
+            }
+
+            // Amount & Delete
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = (if (isExpense) "- " else "+ ") + record.amount.toRupiah(),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = themeColor
+                )
+
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Hapus",
+                        tint = TextSecondary.copy(alpha = 0.6f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatIsoToReadable(isoDate: String): String {
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.getDefault())
+        val date = parser.parse(isoDate)
+        if (date != null) {
+            SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("id", "ID")).format(date)
+        } else {
+            isoDate
+        }
+    } catch (_: Exception) {
+        isoDate
+    }
+}
