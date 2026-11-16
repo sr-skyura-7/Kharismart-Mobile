@@ -950,9 +950,12 @@ private fun CartItemRow(
                     modifier = Modifier.weight(1f)
                 )
 
-                IconButton(
-                    onClick = onRemove,
-                    modifier = Modifier.size(24.dp)
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onRemove),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
@@ -1020,46 +1023,48 @@ private fun CartItemRow(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Stepper Quantity: [-] [Qty] [+]
+            // Stepper Quantity: [-] [Qty] [+] (Sleek & Proportional)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = { onUpdateQuantity(-1) },
+                Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(24.dp)
                         .clip(CircleShape)
                         .background(SurfaceVariant)
+                        .clickable { onUpdateQuantity(-1) },
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Remove,
                         contentDescription = "Kurang",
                         tint = TextPrimary,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                 }
 
                 Text(
                     text = item.quantity.toString(),
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 12.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp)
                 )
 
-                IconButton(
-                    onClick = { onUpdateQuantity(1) },
+                Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(24.dp)
                         .clip(CircleShape)
                         .background(SkyBlueContainer)
+                        .clickable { onUpdateQuantity(1) },
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Tambah",
                         tint = OceanBluePrimary,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                 }
             }

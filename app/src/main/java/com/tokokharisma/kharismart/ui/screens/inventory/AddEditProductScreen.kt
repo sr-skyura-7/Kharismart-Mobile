@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -319,7 +320,10 @@ fun AddEditProductScreen(
                 OutlinedButton(
                     onClick = { viewModel.generateRandomBarcode() },
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(54.dp),
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .height(52.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
                 ) {
                     Icon(
