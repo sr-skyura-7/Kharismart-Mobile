@@ -179,15 +179,6 @@ fun PosScreen(
                             )
                         }
                     },
-                    actions = {
-                        IconButton(onClick = { viewModel.openCameraScanner() }) {
-                            Icon(
-                                imageVector = Icons.Default.QrCodeScanner,
-                                contentDescription = "Pindai Barcode Kamera",
-                                tint = OceanBluePrimary
-                            )
-                        }
-                    },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
                 )
             },

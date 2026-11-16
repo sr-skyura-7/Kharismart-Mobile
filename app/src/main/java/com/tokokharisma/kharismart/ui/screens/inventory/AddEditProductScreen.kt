@@ -289,7 +289,7 @@ fun AddEditProductScreen(
                 }
             }
 
-            // Barcode Field with Scan and Random Generator buttons
+            // Barcode Field with In-Form Scanner and Random Generator button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -317,23 +317,6 @@ fun AddEditProductScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 OutlinedButton(
-                    onClick = { showCameraScanner = true },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(54.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = OceanBluePrimary)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.QrCodeScanner,
-                        contentDescription = "Pindai",
-                        tint = OceanBluePrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Scan", color = OceanBluePrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                OutlinedButton(
                     onClick = { viewModel.generateRandomBarcode() },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.height(54.dp),
@@ -342,11 +325,11 @@ fun AddEditProductScreen(
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Acak",
-                        tint = TextSecondary,
+                        tint = OceanBluePrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Acak", color = TextSecondary, fontSize = 12.sp)
+                    Text("Acak", color = OceanBluePrimary, fontSize = 13.sp)
                 }
             }
 
