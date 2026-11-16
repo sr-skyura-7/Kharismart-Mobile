@@ -13,12 +13,22 @@ android {
         applicationId = "com.tokokharisma.kharismart"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.8.0"
+        versionCode = 9
+        versionName = "1.8.2"
+
+        // Dynamic app name with version for launcher and OS info
+        resValue("string", "app_name", "Kharismart v$versionName")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    applicationVariants.all {
+        outputs.all {
+            val output = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
+            output?.outputFileName = "Kharismart-v${defaultConfig.versionName}-${name}.apk"
         }
     }
 

@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,21 +26,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LockReset
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.TableChart
@@ -78,20 +76,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
-import com.tokokharisma.kharismart.domain.model.Role
-import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.domain.repository.DebtRepository
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
 import com.tokokharisma.kharismart.domain.repository.SaleRepository
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AboutAppDialog
-import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AddStaffDialog
-import com.tokokharisma.kharismart.ui.screens.settings.dialogs.ResetStaffPinDialog
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.UserGuideDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -99,14 +94,11 @@ import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
-import com.tokokharisma.kharismart.ui.theme.StatusSafe
-import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.backup.BackupRestoreManager
 import com.tokokharisma.kharismart.utils.export.CsvExporter
-import com.tokokharisma.kharismart.utils.ext.toRupiah
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -145,12 +137,12 @@ fun SettingsScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.8.0"
+    val versionName = packageInfo?.versionName ?: "1.8.2"
     val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-        packageInfo?.longVersionCode ?: 8L
+        packageInfo?.longVersionCode ?: 9L
     } else {
         @Suppress("DEPRECATION")
-        packageInfo?.versionCode?.toLong() ?: 8L
+        packageInfo?.versionCode?.toLong() ?: 9L
     }
 
     // Sync input fields when uiState emits initial preferences
@@ -179,7 +171,7 @@ fun SettingsScreen(
             uiState.backupFileReady?.let { file ->
                 val result = BackupRestoreManager.writeBackupToUri(context, file, targetUri)
                 if (result.isSuccess) {
-                    Toast.makeText(context, "File backup berhasil disimpan ke penyimpanan perangkat!", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "File backup berhasil disimpan ke perangkat!", Toast.LENGTH_LONG).show()
                 } else {
                     Toast.makeText(context, "Gagal menyimpan file: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                 }
@@ -208,13 +200,26 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Pengaturan Toko & Sistem", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                        Text("Mode Admin • Toko Kharisma", fontSize = 12.sp, color = OceanBluePrimary)
+                        Text(
+                            text = "Pengaturan Toko & Preferensi",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Konfigurasi sistem & pencadangan data",
+                            fontSize = 12.sp,
+                            color = OceanBluePrimary
+                        )
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = TextPrimary)
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = TextPrimary
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
@@ -233,43 +238,62 @@ fun SettingsScreen(
             // 1. PENGATURAN IDENTITAS TOKO & STRUK
             // ---------------------------------------------------------
             item {
-                SectionHeader(title = "IDENTITAS TOKO & STRUK", icon = Icons.Default.Storefront)
+                Spacer(modifier = Modifier.height(2.dp))
+                SectionTitle(title = "IDENTITAS & STRUK TOKO", icon = Icons.Default.Storefront)
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
+                    colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
                     border = BorderStroke(1.dp, BorderStroke)
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         OutlinedTextField(
                             value = storeNameInput,
                             onValueChange = { storeNameInput = it },
                             label = { Text("Nama Toko (Header Struk)") },
+                            leadingIcon = {
+                                Icon(imageVector = Icons.Default.Storefront, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(20.dp))
+                            },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OceanBluePrimary, unfocusedBorderColor = BorderStroke)
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = OceanBluePrimary,
+                                unfocusedBorderColor = BorderStroke
+                            )
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedTextField(
                             value = storeAddressInput,
                             onValueChange = { storeAddressInput = it },
                             label = { Text("Alamat / Subtitle Struk") },
+                            leadingIcon = {
+                                Icon(imageVector = Icons.Default.LocationOn, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(20.dp))
+                            },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OceanBluePrimary, unfocusedBorderColor = BorderStroke)
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = OceanBluePrimary,
+                                unfocusedBorderColor = BorderStroke
+                            )
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedTextField(
                             value = receiptFooterInput,
                             onValueChange = { receiptFooterInput = it },
                             label = { Text("Pesan Kaki Struk (Footer)") },
+                            leadingIcon = {
+                                Icon(imageVector = Icons.AutoMirrored.Filled.Notes, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(20.dp))
+                            },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OceanBluePrimary, unfocusedBorderColor = BorderStroke)
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = OceanBluePrimary,
+                                unfocusedBorderColor = BorderStroke
+                            )
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedTextField(
@@ -281,7 +305,10 @@ fun SettingsScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OceanBluePrimary, unfocusedBorderColor = BorderStroke)
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = OceanBluePrimary,
+                                unfocusedBorderColor = BorderStroke
+                            )
                         )
 
                         Spacer(modifier = Modifier.height(14.dp))
@@ -299,7 +326,7 @@ fun SettingsScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
                         ) {
                             Icon(imageVector = Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text("Simpan Pengaturan Toko", fontWeight = FontWeight.Bold)
                         }
                     }
@@ -310,7 +337,7 @@ fun SettingsScreen(
             // 2. DISASTER RECOVERY (BACKUP & RESTORE ZIP)
             // ---------------------------------------------------------
             item {
-                SectionHeader(title = "CADANGKAN & PULIHKAN (DISASTER RECOVERY)", icon = Icons.Default.Backup)
+                SectionTitle(title = "CADANGKAN & PULIHKAN (DISASTER RECOVERY)", icon = Icons.Default.Backup)
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -318,12 +345,12 @@ fun SettingsScreen(
                     colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
                     border = BorderStroke(1.dp, BorderStroke)
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Aplikasi berjalan 100% offline. Simpan file cadangan (.zip) secara berkala ke Flashdisk (OTG) atau Google Drive untuk mencegah kehilangan data jika perangkat rusak.",
-                            fontSize = 11.sp,
+                            text = "Aplikasi berjalan 100% offline. Simpan file cadangan (.zip) ke Flashdisk (OTG) atau Google Drive untuk mencegah kehilangan data jika perangkat rusak.",
+                            fontSize = 12.sp,
                             color = TextSecondary,
-                            lineHeight = 16.sp
+                            lineHeight = 17.sp
                         )
 
                         Spacer(modifier = Modifier.height(14.dp))
@@ -375,13 +402,13 @@ fun SettingsScreen(
 
                         // Backup File ready prompt: Simpan ke Perangkat / Bagikan
                         uiState.backupFileReady?.let { file ->
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(SkyBlueContainer)
-                                    .padding(10.dp),
+                                    .padding(12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -395,7 +422,7 @@ fun SettingsScreen(
                                         onClick = { saveBackupLauncher.launch(file.name) },
                                         shape = RoundedCornerShape(8.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
-                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                     ) {
                                         Icon(imageVector = Icons.Default.Save, contentDescription = null, modifier = Modifier.size(14.dp))
                                         Spacer(modifier = Modifier.width(3.dp))
@@ -405,7 +432,7 @@ fun SettingsScreen(
                                         onClick = { BackupRestoreManager.shareBackupZip(context, file) },
                                         shape = RoundedCornerShape(8.dp),
                                         border = BorderStroke(1.dp, OceanBluePrimary),
-                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                     ) {
                                         Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(14.dp))
                                         Spacer(modifier = Modifier.width(3.dp))
@@ -419,10 +446,10 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 3. EKSPOR DATA KE SPREADSHEET (CSV)
+            // 3. EKSPOR LAPORAN SPREADSHEET (.CSV)
             // ---------------------------------------------------------
             item {
-                SectionHeader(title = "EKSPOR LAPORAN SPREADSHEET (.CSV)", icon = Icons.Default.TableChart)
+                SectionTitle(title = "EKSPOR LAPORAN SPREADSHEET (.CSV)", icon = Icons.Default.TableChart)
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -430,19 +457,13 @@ fun SettingsScreen(
                     colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
                     border = BorderStroke(1.dp, BorderStroke)
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Ekspor data pembukuan ke file spreadsheet CSV untuk dibuka di Microsoft Excel, Google Sheets, atau dikirim via WhatsApp.",
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-
+                    Column {
                         // Export Penjualan
-                        ExportCsvItem(
+                        SettingMenuTile(
                             title = "Ekspor Riwayat Penjualan",
-                            subtitle = "Semua struk, item terjual, kasir, laba kotor",
+                            subtitle = "Semua struk, item terjual, kasir, dan laba kotor",
                             icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                            trailingIcon = Icons.Default.Share,
                             onClick = {
                                 coroutineScope.launch {
                                     val txs = saleRepository.getAllTransactions().first()
@@ -452,11 +473,14 @@ fun SettingsScreen(
                             }
                         )
 
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 16.dp))
+
                         // Export Kas
-                        ExportCsvItem(
+                        SettingMenuTile(
                             title = "Ekspor Buku Kas Keuangan",
-                            subtitle = "Biaya operasional, listrik, gaji, pendapatan lain",
+                            subtitle = "Biaya operasional, listrik, gaji, dan pendapatan lain",
                             icon = Icons.Default.MonetizationOn,
+                            trailingIcon = Icons.Default.Share,
                             onClick = {
                                 coroutineScope.launch {
                                     val finances = financeRepository.getAllFinance().first()
@@ -466,11 +490,14 @@ fun SettingsScreen(
                             }
                         )
 
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 16.dp))
+
                         // Export Piutang
-                        ExportCsvItem(
+                        SettingMenuTile(
                             title = "Ekspor Buku Hutang & Piutang",
                             subtitle = "Daftar tagihan pelanggan dan status pelunasan",
                             icon = Icons.Default.People,
+                            trailingIcon = Icons.Default.Share,
                             onClick = {
                                 coroutineScope.launch {
                                     val debts = debtRepository.getAllDebts().first()
@@ -484,52 +511,10 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 4. MANAJEMEN STAF (STAFF ACCOUNTS)
+            // 4. PANDUAN PENGGUNA & INFORMASI APLIKASI
             // ---------------------------------------------------------
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SectionHeader(title = "MANAJEMEN STAF & KASIR", icon = Icons.Default.People)
-                    Button(
-                        onClick = { viewModel.openAddStaffDialog() },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Tambah Staf", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-
-            items(uiState.staffList, key = { it.userId }) { staff ->
-                StaffCardItem(
-                    staff = staff,
-                    onResetPin = { viewModel.openResetPinDialog(staff) },
-                    onToggleStatus = {
-                        if (staff.status == 1) {
-                            viewModel.openDeactivateDialog(staff)
-                        } else {
-                            viewModel.activateStaff(staff.userId)
-                        }
-                    },
-                    onDeleteStaff = { viewModel.confirmDeleteStaff(staff) }
-                )
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            // ---------------------------------------------------------
-            // 5. PANDUAN PENGGUNA & INFORMASI APLIKASI
-            // ---------------------------------------------------------
-            item {
-                SectionHeader(title = "PANDUAN & TENTANG APLIKASI", icon = Icons.Default.Info)
+                SectionTitle(title = "BANTUAN & INFORMASI", icon = Icons.Default.Info)
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -537,64 +522,66 @@ fun SettingsScreen(
                     colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
                     border = BorderStroke(1.dp, BorderStroke)
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Petunjuk operasional toko bagi pengguna baru dan rincian spesifikasi sistem Kharismart POS.",
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        // Menu Panduan Pengguna
-                        SettingActionItem(
+                    Column {
+                        // Panduan Pengguna Baru
+                        SettingMenuTile(
                             title = "Panduan Pengguna Baru",
                             subtitle = "Petunjuk lengkap cara memulai dan mengoperasikan aplikasi",
                             icon = Icons.AutoMirrored.Filled.MenuBook,
+                            trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
                             onClick = { showUserGuideDialog = true }
                         )
 
-                        // Menu Tentang Aplikasi
-                        SettingActionItem(
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 16.dp))
+
+                        // Tentang Aplikasi
+                        SettingMenuTile(
                             title = "Tentang Aplikasi",
-                            subtitle = "Versi $versionName • Spesifikasi sistem, fitur, & lisensi",
+                            subtitle = "Kharismart POS v$versionName • Spesifikasi, lisensi, & fitur",
                             icon = Icons.Default.Info,
+                            trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
                             onClick = { showAboutAppDialog = true }
                         )
                     }
                 }
             }
 
-            item {
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
             // ---------------------------------------------------------
-            // 6. SETELAN PABRIK (FACTORY RESET)
+            // 5. SETELAN PABRIK (FACTORY RESET)
             // ---------------------------------------------------------
             item {
-                SectionHeader(title = "SETELAN PABRIK (FACTORY RESET)", icon = Icons.Default.Warning)
+                SectionTitle(title = "ZONA BAHAYA", icon = Icons.Default.Warning)
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = StatusDanger.copy(alpha = 0.05f)),
-                    border = BorderStroke(1.dp, StatusDanger.copy(alpha = 0.3f))
+                    colors = CardDefaults.cardColors(containerColor = StatusDanger.copy(alpha = 0.04f)),
+                    border = BorderStroke(1.dp, StatusDanger.copy(alpha = 0.25f))
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = StatusDanger,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Kembalikan ke Setelan Pabrik",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = StatusDanger
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Kembalikan Aplikasi ke Setelan Awal Pabrik",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = StatusDanger
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Tindakan ini akan MENGHAPUS SEMUA DATA secara permanen: seluruh katalog produk, foto produk, riwayat transaksi kasir, buku kas, catatan hutang, akun staf, serta setelan toko. Aplikasi akan kembali seperti saat pertama kali diinstal.",
+                            text = "Menghapus seluruh katalog produk, riwayat transaksi, buku kas, catatan hutang, dan akun staf. Aplikasi akan kembali seperti instalasi awal baru.",
                             fontSize = 11.sp,
                             color = TextSecondary,
                             lineHeight = 16.sp
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
                         Button(
                             onClick = { viewModel.openFactoryResetDialog() },
                             enabled = !uiState.isFactoryResetting,
@@ -617,77 +604,12 @@ fun SettingsScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(30.dp))
             }
         }
     }
 
-    // Dialogs
-    if (uiState.showAddStaffDialog) {
-        AddStaffDialog(
-            onDismiss = { viewModel.closeAddStaffDialog() },
-            onConfirm = { name, username, pin, role ->
-                viewModel.addStaff(name, username, pin, role)
-            }
-        )
-    }
-
-    uiState.staffForPinReset?.let { staff ->
-        ResetStaffPinDialog(
-            user = staff,
-            onDismiss = { viewModel.closeResetPinDialog() },
-            onConfirm = { newPin ->
-                viewModel.resetStaffPin(staff.userId, newPin)
-            }
-        )
-    }
-
-    uiState.staffToDeactivate?.let { staff ->
-        AlertDialog(
-            onDismissRequest = { viewModel.closeDeactivateDialog() },
-            title = { Text("Nonaktifkan Staf?", fontWeight = FontWeight.Bold) },
-            text = {
-                Text("Staf '${staff.name}' tidak akan bisa login ke aplikasi lagi hingga diaktifkan kembali.")
-            },
-            confirmButton = {
-                Button(
-                    onClick = { viewModel.deactivateStaff(staff.userId) },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
-                ) {
-                    Text("Nonaktifkan", color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.closeDeactivateDialog() }) {
-                    Text("Batal", color = TextSecondary)
-                }
-            }
-        )
-    }
-
-    uiState.staffToDelete?.let { staff ->
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissDeleteStaffDialog() },
-            title = { Text("Hapus Akun Staf?", fontWeight = FontWeight.Bold) },
-            text = {
-                Text("Apakah Anda yakin ingin menghapus staf '${staff.name}' (@${staff.username})? Data staf yang belum memiliki riwayat transaksi penjualan akan dihapus permanen dari sistem. Jika staf sudah pernah bertransaksi, akun otomatis dinonaktifkan demi integritas audit pembukuan.")
-            },
-            confirmButton = {
-                Button(
-                    onClick = { viewModel.deleteStaff(staff.userId) },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
-                ) {
-                    Text("Ya, Hapus Staf", color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissDeleteStaffDialog() }) {
-                    Text("Batal", color = TextSecondary)
-                }
-            }
-        )
-    }
-
+    // Factory Reset Confirmation Dialog
     if (uiState.showFactoryResetDialog) {
         AlertDialog(
             onDismissRequest = { if (!uiState.isFactoryResetting) viewModel.closeFactoryResetDialog() },
@@ -695,14 +617,14 @@ fun SettingsScreen(
             text = {
                 Column {
                     Text(
-                        text = "PERINGATAN KERAS: Semua data toko, riwayat penjualan, kas, piutang pelanggan, produk, foto, dan akun staf akan dihapus secara permanen dari perangkat ini!",
+                        text = "PERINGATAN: Semua data toko, riwayat penjualan, buku kas, piutang, produk, dan staf akan dihapus secara permanen dari perangkat ini!",
                         color = StatusDanger,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Pastikan Anda sudah mencadangkan (Backup ZIP) jika masih membutuhkan data tersebut. Apakah Anda benar-benar yakin ingin melanjutkan?",
+                        text = "Pastikan Anda sudah mencadangkan (Backup ZIP) jika masih membutuhkan data tersebut. Apakah Anda yakin ingin melanjutkan?",
                         fontSize = 12.sp,
                         color = TextPrimary
                     )
@@ -738,12 +660,13 @@ fun SettingsScreen(
         )
     }
 
+    // Restore Confirmation Dialog
     if (showRestoreConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showRestoreConfirmDialog = false },
             title = { Text("Pulihkan Database Toko?", fontWeight = FontWeight.Bold) },
             text = {
-                Text("PERINGATAN: Memulihkan backup akan menggantikan data database saat ini dengan isi file backup yang dipilih. Lanjutkan?")
+                Text("PERINGATAN: Memulihkan backup akan menimpa data database saat ini dengan isi file cadangan yang dipilih. Lanjutkan?")
             },
             confirmButton = {
                 Button(
@@ -782,219 +705,58 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SectionHeader(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+private fun SectionTitle(title: String, icon: ImageVector) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(imageVector = icon, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(18.dp))
+        Icon(imageVector = icon, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Text(text = title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
     }
 }
 
 @Composable
-private fun SettingActionItem(
+private fun SettingMenuTile(
     title: String,
     subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
+    trailingIcon: ImageVector,
     onClick: () -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = SurfaceVariant,
-        border = BorderStroke(1.dp, BorderStroke),
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(SkyBlueContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(imageVector = icon, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(18.dp))
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Text(text = subtitle, fontSize = 11.sp, color = TextSecondary)
-                }
-            }
-
-            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
-@Composable
-private fun ExportCsvItem(
-    title: String,
-    subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = SurfaceVariant,
-        border = BorderStroke(1.dp, BorderStroke),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(SkyBlueContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(imageVector = icon, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(18.dp))
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Text(text = subtitle, fontSize = 11.sp, color = TextSecondary)
-                }
-            }
-
-            Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
-@Composable
-private fun StaffCardItem(
-    staff: User,
-    onResetPin: () -> Unit,
-    onToggleStatus: () -> Unit,
-    onDeleteStaff: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
-        border = BorderStroke(1.dp, BorderStroke)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(SkyBlueContainer),
+                contentAlignment = Alignment.Center
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(if (staff.role == Role.ADMIN) SkyBlueContainer else SurfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = if (staff.role == Role.ADMIN) OceanBluePrimary else TextSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = staff.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = staff.role.uppercase(),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (staff.role == Role.ADMIN) OceanBluePrimary else TextSecondary,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(if (staff.role == Role.ADMIN) SkyBlueContainer else SurfaceVariant)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                        Text(text = "@${staff.username}", fontSize = 11.sp, color = TextSecondary)
-                    }
-                }
-
-                // Active / Inactive Badge
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (staff.status == 1) StatusSafe.copy(alpha = 0.12f) else StatusDanger.copy(alpha = 0.12f),
-                    contentColor = if (staff.status == 1) StatusSafe else StatusDanger
-                ) {
-                    Text(
-                        text = if (staff.status == 1) "AKTIF" else "NONAKTIF",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = OceanBluePrimary,
+                    modifier = Modifier.size(20.dp)
+                )
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = onResetPin,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, BorderStroke),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Icon(imageVector = Icons.Default.LockReset, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Reset PIN", fontSize = 11.sp, color = TextSecondary)
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                OutlinedButton(
-                    onClick = onToggleStatus,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, if (staff.status == 1) StatusDanger else StatusSafe),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = if (staff.status == 1) "Nonaktifkan" else "Aktifkan",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (staff.status == 1) StatusDanger else StatusSafe
-                    )
-                }
-
-                if (staff.role != Role.ADMIN) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    OutlinedButton(
-                        onClick = onDeleteStaff,
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, StatusDanger),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.DeleteOutline, contentDescription = null, tint = StatusDanger, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Hapus",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = StatusDanger
-                        )
-                    }
-                }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = subtitle, fontSize = 11.sp, color = TextSecondary, lineHeight = 15.sp)
             }
         }
+        Spacer(modifier = Modifier.width(8.dp))
+        Icon(
+            imageVector = trailingIcon,
+            contentDescription = null,
+            tint = OceanBluePrimary,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }

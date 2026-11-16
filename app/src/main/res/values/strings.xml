@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kharismart</string>
+    <!-- app_name is generated dynamically from build.gradle.kts resValue to include version -->
 </resources>

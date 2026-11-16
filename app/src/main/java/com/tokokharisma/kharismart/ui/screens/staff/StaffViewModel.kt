@@ -1,0 +1,161 @@
+package com.tokokharisma.kharismart.ui.screens.staff
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.domain.repository.UserRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class StaffUiState(
+    val staffList: List<User> = emptyList(),
+    val showAddStaffDialog: Boolean = false,
+    val staffForPinReset: User? = null,
+    val staffToDeactivate: User? = null,
+    val staffToDelete: User? = null,
+    val successMessage: String? = null,
+    val errorMessage: String? = null,
+    val isLoading: Boolean = false
+)
+
+class StaffViewModel(
+    private val userRepository: UserRepository,
+    val currentUser: User
+) : ViewModel() {
+
+    private val _showAddStaffDialog = MutableStateFlow(false)
+    private val _staffForPinReset = MutableStateFlow<User?>(null)
+    private val _staffToDeactivate = MutableStateFlow<User?>(null)
+    private val _staffToDelete = MutableStateFlow<User?>(null)
+    private val _successMessage = MutableStateFlow<String?>(null)
+    private val _errorMessage = MutableStateFlow<String?>(null)
+
+    val uiState: StateFlow<StaffUiState> = combine(
+        userRepository.getAllUsers(),
+        _showAddStaffDialog,
+        _staffForPinReset,
+        _staffToDeactivate,
+        _staffToDelete
+    ) { users, showAdd, resetUser, deactUser, deleteUser ->
+        StaffUiState(
+            staffList = users,
+            showAddStaffDialog = showAdd,
+            staffForPinReset = resetUser,
+            staffToDeactivate = deactUser,
+            staffToDelete = deleteUser
+        )
+    }.combine(_successMessage) { state, success ->
+        state.copy(successMessage = success)
+    }.combine(_errorMessage) { state, error ->
+        state.copy(errorMessage = error)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = StaffUiState(isLoading = true)
+    )
+
+    fun openAddStaffDialog() {
+        _showAddStaffDialog.value = true
+    }
+
+    fun closeAddStaffDialog() {
+        _showAddStaffDialog.value = false
+    }
+
+    fun openResetPinDialog(user: User) {
+        _staffForPinReset.value = user
+    }
+
+    fun closeResetPinDialog() {
+        _staffForPinReset.value = null
+    }
+
+    fun openDeactivateDialog(user: User) {
+        _staffToDeactivate.value = user
+    }
+
+    fun closeDeactivateDialog() {
+        _staffToDeactivate.value = null
+    }
+
+    fun confirmDeleteStaff(user: User) {
+        _staffToDelete.value = user
+    }
+
+    fun dismissDeleteStaffDialog() {
+        _staffToDelete.value = null
+    }
+
+    fun addStaff(name: String, username: String, pin: String, role: String) {
+        viewModelScope.launch {
+            val result = userRepository.createStaff(
+                name = name.trim(),
+                username = username.trim().lowercase(),
+                pin = pin.trim(),
+                role = role
+            )
+            result.onSuccess {
+                _successMessage.value = "Staf '${it.name}' (${it.role.uppercase()}) berhasil ditambahkan"
+                _showAddStaffDialog.value = false
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal menambahkan staf"
+            }
+        }
+    }
+
+    fun resetStaffPin(userId: Long, newPin: String) {
+        viewModelScope.launch {
+            val result = userRepository.updatePin(userId, newPin)
+            result.onSuccess {
+                _successMessage.value = "PIN staf berhasil diubah"
+                _staffForPinReset.value = null
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal memperbarui PIN"
+            }
+        }
+    }
+
+    fun deactivateStaff(userId: Long) {
+        viewModelScope.launch {
+            val result = userRepository.deactivateUser(userId)
+            result.onSuccess {
+                _successMessage.value = "Akun staf berhasil dinonaktifkan"
+                _staffToDeactivate.value = null
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal menonaktifkan akun"
+            }
+        }
+    }
+
+    fun activateStaff(userId: Long) {
+        viewModelScope.launch {
+            val result = userRepository.activateUser(userId)
+            result.onSuccess {
+                _successMessage.value = "Akun staf berhasil diaktifkan kembali"
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal mengaktifkan akun"
+            }
+        }
+    }
+
+    fun deleteStaff(userId: Long) {
+        viewModelScope.launch {
+            val result = userRepository.deleteStaff(userId)
+            _staffToDelete.value = null
+            result.onSuccess {
+                _successMessage.value = "Data staf berhasil dihapus dari sistem"
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal menghapus staf"
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _successMessage.value = null
+        _errorMessage.value = null
+    }
+}
