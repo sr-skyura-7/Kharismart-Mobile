@@ -1,13 +1,17 @@
 package com.tokokharisma.kharismart.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -50,6 +54,7 @@ import com.tokokharisma.kharismart.ui.screens.inventory.InventoryScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.InventoryViewModel
 import com.tokokharisma.kharismart.ui.screens.lock.LockScreen
 import com.tokokharisma.kharismart.ui.screens.lock.LockViewModel
+import com.tokokharisma.kharismart.ui.screens.menu.StoreMenuScreen
 import com.tokokharisma.kharismart.ui.screens.pos.PosScreen
 import com.tokokharisma.kharismart.ui.screens.pos.PosViewModel
 import com.tokokharisma.kharismart.ui.screens.settings.SettingsScreen
@@ -88,8 +93,7 @@ fun KharismartNavGraph(
             Screen.Inventory.route,
             Screen.Pos.route,
             Screen.Finance.route,
-            Screen.History.route,
-            Screen.DebtLedger.route
+            Screen.History.route
         )
     }
     val showBottomBar = currentRoute in bottomBarRoutes
@@ -105,7 +109,17 @@ fun KharismartNavGraph(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         bottomBar = {
-            if (showBottomBar) {
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                ) + fadeIn(animationSpec = tween(durationMillis = 200)),
+                exit = slideOutVertically(
+                    targetOffsetY = { it },
+                    animationSpec = tween(durationMillis = 220, easing = FastOutLinearInEasing)
+                ) + fadeOut(animationSpec = tween(durationMillis = 180))
+            ) {
                 KharismartBottomBar(
                     currentRoute = currentRoute ?: Screen.Dashboard.route,
                     onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
@@ -118,12 +132,18 @@ fun KharismartNavGraph(
             }
         }
     ) { innerPadding ->
+        val bottomBarPadding by animateDpAsState(
+            targetValue = if (showBottomBar) innerPadding.calculateBottomPadding() else 0.dp,
+            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+            label = "bottomBarPaddingAnim"
+        )
+
         NavHost(
             navController = navController,
             startDestination = Screen.Lock.route,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else 0.dp),
+                .padding(bottom = bottomBarPadding),
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { (it * 0.08f).toInt() },
@@ -172,7 +192,7 @@ fun KharismartNavGraph(
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
-                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) },
                     onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
                     onNavigateToSettings = {
                         navController.navigate(Screen.Settings.route)
@@ -180,6 +200,33 @@ fun KharismartNavGraph(
                     onNavigateToStaffManagement = {
                         navController.navigate(Screen.StaffManagement.route)
                     },
+                    onNavigateToStoreMenu = {
+                        navController.navigate(Screen.StoreMenu.route)
+                    },
+                    onLockApp = {
+                        lockViewModel.clearAuthenticatedUser()
+                        currentUser = null
+                        navController.navigate(Screen.Lock.route) {
+                            popUpTo(Screen.Dashboard.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+        }
+
+        composable(Screen.StoreMenu.route) {
+            currentUser?.let { user ->
+                val dashboardViewModel: DashboardViewModel = viewModel {
+                    DashboardViewModel(app.dashboardRepository)
+                }
+                val dashboardUiState by dashboardViewModel.uiState.collectAsState()
+                StoreMenuScreen(
+                    currentUser = user,
+                    overview = dashboardUiState.overview,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) },
+                    onNavigateToStaffManagement = { navController.navigate(Screen.StaffManagement.route) },
+                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                     onLockApp = {
                         lockViewModel.clearAuthenticatedUser()
                         currentUser = null

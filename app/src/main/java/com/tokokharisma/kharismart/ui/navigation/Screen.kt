@@ -14,4 +14,5 @@ sealed class Screen(val route: String) {
     object History : Screen("history_screen")
     object Settings : Screen("settings_screen")
     object StaffManagement : Screen("staff_management_screen")
+    object StoreMenu : Screen("store_menu_screen")
 }

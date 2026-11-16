@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,24 +17,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.ManageAccounts
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PointOfSale
@@ -49,13 +42,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Scaffold
@@ -65,26 +55,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import com.tokokharisma.kharismart.domain.model.DashboardOverview
-import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AboutAppDialog
-import com.tokokharisma.kharismart.ui.screens.settings.dialogs.UserGuideDialog
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,7 +78,6 @@ import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.TopSellingProduct
 import com.tokokharisma.kharismart.domain.model.User
-import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.dashboard.dialogs.EditTargetDialog
@@ -124,32 +107,13 @@ fun DashboardScreen(
     onNavigateToHistory: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToStaffManagement: () -> Unit = {},
+    onNavigateToStoreMenu: () -> Unit = {},
     onLockApp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val overview = uiState.overview
     val snackbarHostState = remember { SnackbarHostState() }
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    val coroutineScope = rememberCoroutineScope()
-    var showAboutDialog by remember { mutableStateOf(false) }
-    var showUserGuideDialog by remember { mutableStateOf(false) }
-
-    val context = LocalContext.current
-    val packageInfo = remember {
-        try {
-            context.packageManager.getPackageInfo(context.packageName, 0)
-        } catch (e: Exception) {
-            null
-        }
-    }
-    val versionName = packageInfo?.versionName ?: "1.8.7"
-    val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-        packageInfo?.longVersionCode ?: 13L
-    } else {
-        @Suppress("DEPRECATION")
-        packageInfo?.versionCode?.toLong() ?: 13L
-    }
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let {
@@ -165,163 +129,149 @@ fun DashboardScreen(
         }
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        gesturesEnabled = true,
-        drawerContent = {
-            ModalDrawerSheet(
-                drawerContainerColor = BackgroundWhite,
-                drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
-                modifier = Modifier
-                    .width(320.dp)
-                    .fillMaxHeight()
-            ) {
-                SidebarDrawerContent(
-                    currentUser = currentUser,
-                    overview = overview,
-                    onNavigateToDebtLedger = {
-                        coroutineScope.launch { drawerState.close() }
-                        onNavigateToDebtLedger()
-                    },
-                    onNavigateToStaffManagement = {
-                        coroutineScope.launch { drawerState.close() }
-                        onNavigateToStaffManagement()
-                    },
-                    onNavigateToSettings = {
-                        coroutineScope.launch { drawerState.close() }
-                        onNavigateToSettings()
-                    },
-                    onOpenUserGuide = {
-                        coroutineScope.launch { drawerState.close() }
-                        showUserGuideDialog = true
-                    },
-                    onOpenAbout = {
-                        coroutineScope.launch { drawerState.close() }
-                        showAboutDialog = true
-                    },
-                    onLockApp = {
-                        coroutineScope.launch { drawerState.close() }
-                        onLockApp()
-                    },
-                    onCloseDrawer = {
-                        coroutineScope.launch { drawerState.close() }
-                    }
-                )
+    val listState = rememberLazyListState()
+    val scrollFraction by remember {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) {
+                1f
+            } else {
+                (listState.firstVisibleItemScrollOffset / 180f).coerceIn(0f, 1f)
             }
         }
+    }
+
+    val topBarContainerColor = lerp(Color.Transparent, BackgroundWhite, scrollFraction)
+    val titleTextColor = lerp(Color.White, TextPrimary, scrollFraction)
+    val subtitleTextColor = lerp(SkyBlueContainer, TextSecondary, scrollFraction)
+    val storeIconTintColor = lerp(Color.White, OceanBluePrimary, scrollFraction)
+    val storeIconBgColor = lerp(Color.White.copy(alpha = 0.22f), SkyBlueContainer, scrollFraction)
+    val settingsIconColor = lerp(Color.White, TextPrimary, scrollFraction)
+    val lockBorderColor = lerp(Color.White.copy(alpha = 0.6f), StatusDanger.copy(alpha = 0.5f), scrollFraction)
+    val lockContentColor = lerp(Color.White, StatusDanger, scrollFraction)
+    val lockBgColor = lerp(Color.Transparent, StatusDanger.copy(alpha = 0.08f), scrollFraction)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(BackgroundWhite)
     ) {
+        // Top Gradient Banner (smoothly transitions to white as user scrolls down)
         Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(BackgroundWhite)
-        ) {
-            // Top Gradient Banner
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(230.dp)
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                OceanBlueDark,
-                                OceanBluePrimary,
-                                SkyBlueLight.copy(alpha = 0.5f),
-                                BackgroundWhite
-                            )
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(230.dp)
+                .graphicsLayer {
+                    alpha = (1f - scrollFraction * 1.3f).coerceIn(0f, 1f)
+                }
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            OceanBlueDark,
+                            OceanBluePrimary,
+                            SkyBlueLight.copy(alpha = 0.5f),
+                            BackgroundWhite
                         )
                     )
-            )
+                )
+        )
 
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = Color.Transparent,
-                topBar = {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            topBar = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(topBarContainerColor)
+                ) {
                     TopAppBar(
                         navigationIcon = {
                             IconButton(
-                                onClick = { coroutineScope.launch { drawerState.open() } },
+                                onClick = onNavigateToStoreMenu,
                                 modifier = Modifier.padding(start = 6.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .size(42.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.22f)),
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(storeIconBgColor),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Storefront,
                                         contentDescription = "Buka Menu Toko",
-                                        tint = Color.White,
+                                        tint = storeIconTintColor,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
                             }
                         },
                         title = {
-                            Column(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { coroutineScope.launch { drawerState.open() } }
-                                    .padding(vertical = 2.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "Kharismart",
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.Menu,
-                                        contentDescription = "Buka Sidebar",
-                                        tint = SkyBlueContainer,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
+                            Column {
+                                Text(
+                                    text = "Kharismart",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = titleTextColor
+                                )
                                 Text(
                                     text = "${currentUser.name} • ${if (currentUser.role == Role.ADMIN) "Admin" else "Kasir"}",
                                     fontSize = 12.sp,
-                                    color = SkyBlueContainer
+                                    color = subtitleTextColor
                                 )
                             }
                         },
-                    actions = {
-                        if (currentUser.role == Role.ADMIN) {
-                            IconButton(onClick = onNavigateToSettings) {
+                        actions = {
+                            if (currentUser.role == Role.ADMIN) {
+                                IconButton(onClick = onNavigateToSettings) {
+                                    Icon(
+                                        imageVector = Icons.Default.Settings,
+                                        contentDescription = "Pengaturan",
+                                        tint = settingsIconColor
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(4.dp))
+                            }
+                            OutlinedButton(
+                                onClick = onLockApp,
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, lockBorderColor),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = lockBgColor,
+                                    contentColor = lockContentColor
+                                ),
+                                modifier = Modifier.padding(end = 12.dp)
+                            ) {
                                 Icon(
-                                    imageVector = Icons.Default.Settings,
-                                    contentDescription = "Pengaturan",
-                                    tint = Color.White
+                                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = null,
+                                    tint = lockContentColor,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Kunci",
+                                    fontSize = 12.sp,
+                                    color = lockContentColor,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
-                            Spacer(modifier = Modifier.width(4.dp))
-                        }
-                        OutlinedButton(
-                            onClick = onLockApp,
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                            modifier = Modifier.padding(end = 12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = "Kunci", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-                )
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                    )
+                    if (scrollFraction > 0.05f) {
+                        HorizontalDivider(
+                            color = BorderStroke.copy(alpha = scrollFraction),
+                            thickness = 1.dp
+                        )
+                    }
+                }
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { innerPadding ->
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
@@ -472,28 +422,13 @@ fun DashboardScreen(
             }
         }
     }
-        }
-    }
+}
 
     if (uiState.isEditTargetDialogOpen) {
         EditTargetDialog(
             currentTarget = overview.monthlyRevenueTarget,
             onDismiss = { viewModel.dismissEditTargetDialog() },
             onSaveTarget = { viewModel.updateMonthlyTarget(it) }
-        )
-    }
-
-    if (showAboutDialog) {
-        AboutAppDialog(
-            versionName = versionName,
-            versionCode = versionCode,
-            onDismiss = { showAboutDialog = false }
-        )
-    }
-
-    if (showUserGuideDialog) {
-        UserGuideDialog(
-            onDismiss = { showUserGuideDialog = false }
         )
     }
 }
@@ -942,337 +877,6 @@ private fun TopSellingItemRow(
                 fontWeight = FontWeight.Bold,
                 color = OceanBluePrimary
             )
-        }
-    }
-}
-
-// --- Sidebar Navigation Drawer Components ---
-
-@Composable
-private fun SidebarDrawerContent(
-    currentUser: User,
-    overview: DashboardOverview,
-    onNavigateToDebtLedger: () -> Unit,
-    onNavigateToStaffManagement: () -> Unit,
-    onNavigateToSettings: () -> Unit,
-    onOpenUserGuide: () -> Unit,
-    onOpenAbout: () -> Unit,
-    onLockApp: () -> Unit,
-    onCloseDrawer: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-    ) {
-        // 1. Sidebar Header (Gradient)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(OceanBlueDark, OceanBluePrimary)
-                    )
-                )
-                .padding(20.dp)
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(Color.White),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Storefront,
-                            contentDescription = null,
-                            tint = OceanBluePrimary,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onCloseDrawer,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Tutup Menu",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = "Kharismart POS",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Text(
-                    text = "Toko Kharisma • Sistem Kasir Pintar",
-                    fontSize = 12.sp,
-                    color = SkyBlueContainer
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // User pill container
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color.White.copy(alpha = 0.18f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(Color.White),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = currentUser.name.firstOrNull()?.uppercase() ?: "U",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = OceanBluePrimary
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = currentUser.name,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = Color.White
-                            )
-                            Text(
-                                text = "@${currentUser.username}",
-                                fontSize = 11.sp,
-                                color = SkyBlueContainer
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color.White.copy(alpha = 0.25f)
-                        ) {
-                            Text(
-                                text = if (currentUser.role == Role.ADMIN) "ADMIN" else "KASIR",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // 2. Menu Items Section
-        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-            Text(
-                text = "FITUR & BUKU TOKO",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextSecondary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-            )
-
-            // Buku Hutang & Piutang
-            SidebarMenuItem(
-                icon = Icons.Default.Payments,
-                title = "Buku Hutang & Piutang",
-                subtitle = if (overview.totalReceivables > 0)
-                    "${overview.totalReceivables.toRupiah()} belum lunas"
-                else
-                    "Kelola tempo & pelunasan pelanggan",
-                badgeText = if (overview.totalReceivables > 0) "Ada Tagihan" else null,
-                onClick = onNavigateToDebtLedger
-            )
-
-            if (currentUser.role == Role.ADMIN) {
-                // Pengelolaan Staf & Kasir
-                SidebarMenuItem(
-                    icon = Icons.Default.ManageAccounts,
-                    title = "Pengelolaan Staf & Kasir",
-                    subtitle = "Akun staf, hak akses, & reset PIN",
-                    onClick = onNavigateToStaffManagement
-                )
-
-                // Pengaturan Toko
-                SidebarMenuItem(
-                    icon = Icons.Default.Settings,
-                    title = "Pengaturan Toko",
-                    subtitle = "Profil, struk, pajak, & backup ZIP",
-                    onClick = onNavigateToSettings
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(color = BorderStroke)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "BANTUAN & INFORMASI",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextSecondary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-            )
-
-            // Panduan Penggunaan
-            SidebarMenuItem(
-                icon = Icons.AutoMirrored.Filled.MenuBook,
-                title = "Panduan Penggunaan",
-                subtitle = "Petunjuk alur operasional kasir",
-                onClick = onOpenUserGuide
-            )
-
-            // Tentang Aplikasi
-            SidebarMenuItem(
-                icon = Icons.Default.Info,
-                title = "Tentang Aplikasi",
-                subtitle = "Kharismart POS v1.8.7",
-                onClick = onOpenAbout
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(color = BorderStroke)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "AKSES SESI",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextSecondary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-            )
-
-            // Kunci Aplikasi
-            SidebarMenuItem(
-                icon = Icons.AutoMirrored.Filled.Logout,
-                title = "Kunci Aplikasi",
-                subtitle = "Keluar sesi & kunci layar dengan PIN",
-                iconColor = StatusDanger,
-                onClick = onLockApp
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Kharismart POS Mobile v1.8.7",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextSecondary.copy(alpha = 0.7f)
-                )
-                Text(
-                    text = "Offline First • Toko Kharisma",
-                    fontSize = 10.sp,
-                    color = TextSecondary.copy(alpha = 0.5f)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun SidebarMenuItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String? = null,
-    badgeText: String? = null,
-    iconColor: Color = OceanBluePrimary,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (iconColor == StatusDanger) StatusDanger.copy(alpha = 0.12f) else SkyBlueContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = iconColor,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (iconColor == StatusDanger) StatusDanger else TextPrimary
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        fontSize = 11.5.sp,
-                        color = TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            if (badgeText != null) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = StatusWarning.copy(alpha = 0.15f),
-                    modifier = Modifier.padding(start = 6.dp)
-                ) {
-                    Text(
-                        text = badgeText,
-                        color = StatusWarning,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
-            } else {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    tint = TextSecondary.copy(alpha = 0.4f),
-                    modifier = Modifier.size(16.dp)
-                )
-            }
         }
     }
 }
