@@ -709,19 +709,19 @@ private fun ProductPosCard(
                     color = if (isOutOfStock) TextSecondary else OceanBluePrimary
                 )
 
-                IconButton(
-                    onClick = onAddToCart,
-                    enabled = !isOutOfStock,
+                Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(24.dp)
                         .clip(CircleShape)
                         .background(if (isOutOfStock) SurfaceVariant else SkyBlueContainer)
+                        .clickable(enabled = !isOutOfStock, onClick = onAddToCart),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Tambah",
                         tint = if (isOutOfStock) TextSecondary else OceanBluePrimary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                 }
             }
