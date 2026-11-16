@@ -98,7 +98,10 @@ fun AccessDeniedScreen(
                     onClick = onGoToPos,
                     modifier = Modifier.fillMaxWidth(0.85f),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OceanBluePrimary,
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Buka Kasir & POS", fontWeight = FontWeight.Bold, color = Color.White)
                 }

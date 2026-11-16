@@ -313,17 +313,23 @@ fun DebtLedgerScreen(
             ) {
                 DebtStatusFilter.values().forEach { filter ->
                     val isSelected = uiState.statusFilter == filter
+                    val activeColor = when (filter) {
+                        DebtStatusFilter.ALL -> OceanBluePrimary
+                        DebtStatusFilter.UNPAID -> StatusWarning
+                        DebtStatusFilter.PAID -> StatusSafe
+                    }
                     Surface(
                         onClick = { viewModel.onStatusFilterChange(filter) },
                         shape = RoundedCornerShape(20.dp),
-                        color = if (isSelected) OceanBluePrimary else SurfaceVariant,
+                        color = if (isSelected) activeColor else SurfaceVariant,
                         contentColor = if (isSelected) Color.White else TextPrimary,
-                        border = BorderStroke(1.dp, if (isSelected) OceanBluePrimary else BorderStroke)
+                        border = BorderStroke(1.dp, if (isSelected) activeColor else BorderStroke)
                     ) {
                         Text(
                             text = filter.label,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) Color.White else TextPrimary,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                         )
                     }

@@ -108,16 +108,18 @@ fun EditTargetDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     listOf(5_000_000L, 10_000_000L, 15_000_000L, 25_000_000L, 50_000_000L).forEach { amount ->
+                        val isSelected = targetVal == amount
                         Surface(
                             onClick = { targetInput = amount.toString() },
                             shape = RoundedCornerShape(8.dp),
-                            color = SkyBlueContainer,
-                            contentColor = OceanBluePrimary
+                            color = if (isSelected) OceanBluePrimary else SkyBlueContainer,
+                            contentColor = if (isSelected) Color.White else OceanBluePrimary
                         ) {
                             Text(
                                 text = amount.toRupiah(),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
+                                color = if (isSelected) Color.White else OceanBluePrimary,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }

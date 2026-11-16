@@ -251,27 +251,39 @@ fun CheckoutDialog(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                QuickChip(label = "Uang Pas (${totalAmount.toRupiah()})") {
+                                QuickChip(
+                                    label = "Uang Pas (${totalAmount.toRupiah()})",
+                                    isSelected = cashPaidInput == totalAmount.toString()
+                                ) {
                                     cashPaidInput = totalAmount.toString()
                                 }
 
                                 val nearest10k = ((totalAmount + 9999) / 10000) * 10000
                                 if (nearest10k > totalAmount) {
-                                    QuickChip(label = nearest10k.toRupiah()) {
+                                    QuickChip(
+                                        label = nearest10k.toRupiah(),
+                                        isSelected = cashPaidInput == nearest10k.toString()
+                                    ) {
                                         cashPaidInput = nearest10k.toString()
                                     }
                                 }
 
                                 val nearest50k = ((totalAmount + 49999) / 50000) * 50000
                                 if (nearest50k > totalAmount && nearest50k != nearest10k) {
-                                    QuickChip(label = nearest50k.toRupiah()) {
+                                    QuickChip(
+                                        label = nearest50k.toRupiah(),
+                                        isSelected = cashPaidInput == nearest50k.toString()
+                                    ) {
                                         cashPaidInput = nearest50k.toString()
                                     }
                                 }
 
                                 listOf(20_000L, 50_000L, 100_000L, 200_000L).forEach { bill ->
                                     if (bill >= totalAmount && bill != totalAmount && bill != nearest10k && bill != nearest50k) {
-                                        QuickChip(label = bill.toRupiah()) {
+                                        QuickChip(
+                                            label = bill.toRupiah(),
+                                            isSelected = cashPaidInput == bill.toString()
+                                        ) {
                                             cashPaidInput = bill.toString()
                                         }
                                     }
@@ -523,6 +535,7 @@ fun CheckoutDialog(
                                             text = label,
                                             fontSize = 12.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (isSelected) Color.White else TextPrimary,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
                                     }
@@ -625,18 +638,20 @@ fun CheckoutDialog(
 @Composable
 private fun QuickChip(
     label: String,
+    isSelected: Boolean = false,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
-        color = SkyBlueContainer,
-        contentColor = OceanBluePrimary
+        color = if (isSelected) OceanBluePrimary else SkyBlueContainer,
+        contentColor = if (isSelected) Color.White else OceanBluePrimary
     ) {
         Text(
             text = label,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            color = if (isSelected) Color.White else OceanBluePrimary,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         )
     }

@@ -123,7 +123,12 @@ fun EditStaffDialog(
                         modifier = Modifier.weight(1f)
                     ) {
                         Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                            Text("KASIR", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(
+                                "KASIR",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = if (selectedRole == Role.CASHIER) Color.White else TextPrimary
+                            )
                         }
                     }
 
@@ -135,7 +140,12 @@ fun EditStaffDialog(
                         modifier = Modifier.weight(1f)
                     ) {
                         Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                            Text("ADMIN", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(
+                                "ADMIN",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = if (selectedRole == Role.ADMIN) Color.White else TextPrimary
+                            )
                         }
                     }
                 }

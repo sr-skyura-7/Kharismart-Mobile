@@ -347,6 +347,7 @@ private fun FinanceFilterChip(
             text = label,
             fontSize = 13.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+            color = if (isSelected) Color.White else TextPrimary,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
         )
     }

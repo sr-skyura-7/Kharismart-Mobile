@@ -639,7 +639,8 @@ private fun InventoryFilterChip(
             Text(
                 text = label,
                 fontSize = 13.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                color = if (isSelected) Color.White else TextPrimary
             )
         }
     }

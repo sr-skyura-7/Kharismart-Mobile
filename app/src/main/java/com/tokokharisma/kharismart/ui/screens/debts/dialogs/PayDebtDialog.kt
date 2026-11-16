@@ -384,6 +384,7 @@ private fun QuickAmountChip(
             text = label,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
+            color = if (isSelected) Color.White else TextPrimary,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         )
     }
@@ -400,8 +401,8 @@ private fun PaymentMethodOption(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = if (isSelected) SkyBlueContainer else SurfaceVariant,
-        contentColor = if (isSelected) OceanBluePrimary else TextPrimary,
+        color = if (isSelected) OceanBluePrimary else SurfaceVariant,
+        contentColor = if (isSelected) Color.White else TextPrimary,
         border = BorderStroke(1.5.dp, if (isSelected) OceanBluePrimary else Color.Transparent),
         modifier = modifier
     ) {
@@ -410,9 +411,19 @@ private fun PaymentMethodOption(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isSelected) Color.White else OceanBluePrimary,
+                modifier = Modifier.size(18.dp)
+            )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = if (isSelected) Color.White else TextPrimary
+            )
         }
     }
 }
