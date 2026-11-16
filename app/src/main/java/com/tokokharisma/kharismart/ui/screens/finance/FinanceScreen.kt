@@ -151,16 +151,6 @@ fun FinanceScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
             )
         },
-        bottomBar = {
-            KharismartBottomBar(
-                currentRoute = Screen.Finance.route,
-                onNavigateToDashboard = onNavigateToDashboard,
-                onNavigateToInventory = onNavigateToInventory,
-                onNavigateToPos = onNavigateToPos,
-                onNavigateToFinance = {},
-                onNavigateToHistory = onNavigateToHistory
-            )
-        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { viewModel.openAddDialog() },

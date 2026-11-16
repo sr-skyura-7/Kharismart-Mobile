@@ -138,16 +138,6 @@ fun HistoryScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
             )
-        },
-        bottomBar = {
-            KharismartBottomBar(
-                currentRoute = Screen.History.route,
-                onNavigateToDashboard = onNavigateToDashboard,
-                onNavigateToInventory = onNavigateToInventory,
-                onNavigateToPos = onNavigateToPos,
-                onNavigateToFinance = onNavigateToFinance,
-                onNavigateToHistory = {}
-            )
         }
     ) { innerPadding ->
         Column(

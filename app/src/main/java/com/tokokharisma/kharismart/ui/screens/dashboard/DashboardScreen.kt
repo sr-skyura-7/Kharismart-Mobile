@@ -215,16 +215,6 @@ fun DashboardScreen(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
             },
-            bottomBar = {
-                KharismartBottomBar(
-                    currentRoute = Screen.Dashboard.route,
-                    onNavigateToDashboard = { /* Current Screen */ },
-                    onNavigateToInventory = onNavigateToInventory,
-                    onNavigateToPos = onNavigateToPos,
-                    onNavigateToFinance = onNavigateToFinance,
-                    onNavigateToHistory = onNavigateToHistory
-                )
-            },
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { innerPadding ->
             LazyColumn(

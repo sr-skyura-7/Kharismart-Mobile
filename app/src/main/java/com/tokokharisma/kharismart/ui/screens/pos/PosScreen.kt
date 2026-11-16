@@ -189,17 +189,6 @@ fun PosScreen(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
                 )
             },
-            bottomBar = {
-                KharismartBottomBar(
-                    currentRoute = Screen.Pos.route,
-                    cartBadgeCount = uiState.totalItemsCount,
-                    onNavigateToDashboard = onNavigateToDashboard,
-                    onNavigateToInventory = onNavigateToInventory,
-                    onNavigateToPos = {},
-                    onNavigateToFinance = onNavigateToFinance,
-                    onNavigateToHistory = onNavigateToHistory
-                )
-            },
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { innerPadding ->
             BoxWithConstraints(

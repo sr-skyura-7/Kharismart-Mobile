@@ -167,16 +167,6 @@ fun InventoryScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
             )
         },
-        bottomBar = {
-            KharismartBottomBar(
-                currentRoute = Screen.Inventory.route,
-                onNavigateToDashboard = onNavigateToDashboard,
-                onNavigateToInventory = {},
-                onNavigateToPos = onNavigateToPos,
-                onNavigateToFinance = onNavigateToFinance,
-                onNavigateToHistory = onNavigateToHistory
-            )
-        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToAddProduct,

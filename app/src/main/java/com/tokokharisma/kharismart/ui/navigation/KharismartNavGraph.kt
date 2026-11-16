@@ -8,13 +8,18 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,10 +27,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tokokharisma.kharismart.KharismartApp
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardScreen
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardViewModel
 import com.tokokharisma.kharismart.ui.screens.debts.DebtLedgerScreen
@@ -68,35 +75,76 @@ fun KharismartNavGraph(
         }
     }
 
-    NavHost(
-        navController = navController,
-        startDestination = Screen.Lock.route,
-        modifier = modifier,
-        enterTransition = {
-            slideInHorizontally(
-                initialOffsetX = { (it * 0.10f).toInt() },
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
-            ) + fadeIn(animationSpec = tween(durationMillis = 180))
-        },
-        exitTransition = {
-            slideOutHorizontally(
-                targetOffsetX = { (-it * 0.08f).toInt() },
-                animationSpec = tween(durationMillis = 200, easing = FastOutLinearInEasing)
-            ) + fadeOut(animationSpec = tween(durationMillis = 160))
-        },
-        popEnterTransition = {
-            slideInHorizontally(
-                initialOffsetX = { (-it * 0.08f).toInt() },
-                animationSpec = tween(durationMillis = 220, easing = LinearOutSlowInEasing)
-            ) + fadeIn(animationSpec = tween(durationMillis = 180))
-        },
-        popExitTransition = {
-            slideOutHorizontally(
-                targetOffsetX = { (it * 0.10f).toInt() },
-                animationSpec = tween(durationMillis = 200, easing = FastOutLinearInEasing)
-            ) + fadeOut(animationSpec = tween(durationMillis = 160))
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    val bottomBarRoutes = remember {
+        setOf(
+            Screen.Dashboard.route,
+            Screen.Inventory.route,
+            Screen.Pos.route,
+            Screen.Finance.route,
+            Screen.History.route,
+            Screen.DebtLedger.route
+        )
+    }
+    val showBottomBar = currentRoute in bottomBarRoutes
+
+    val posViewModel: PosViewModel = viewModel {
+        PosViewModel(
+            saleRepository = app.saleRepository,
+            inventoryRepository = app.inventoryRepository
+        )
+    }
+    val posUiState by posViewModel.uiState.collectAsState()
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        bottomBar = {
+            if (showBottomBar) {
+                KharismartBottomBar(
+                    currentRoute = currentRoute ?: Screen.Dashboard.route,
+                    onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
+                    onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
+                    onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                    onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
+                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
+                    cartBadgeCount = posUiState.totalItemsCount
+                )
+            }
         }
-    ) {
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Lock.route,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else 0.dp),
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { (it * 0.08f).toInt() },
+                    animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                ) + fadeIn(animationSpec = tween(durationMillis = 150))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { (-it * 0.06f).toInt() },
+                    animationSpec = tween(durationMillis = 160, easing = FastOutLinearInEasing)
+                ) + fadeOut(animationSpec = tween(durationMillis = 140))
+            },
+            popEnterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { (-it * 0.06f).toInt() },
+                    animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing)
+                ) + fadeIn(animationSpec = tween(durationMillis = 150))
+            },
+            popExitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { (it * 0.08f).toInt() },
+                    animationSpec = tween(durationMillis = 160, easing = FastOutLinearInEasing)
+                ) + fadeOut(animationSpec = tween(durationMillis = 140))
+            }
+        ) {
         composable(Screen.Lock.route) {
             LockScreen(
                 viewModel = lockViewModel,
@@ -153,12 +201,6 @@ fun KharismartNavGraph(
 
         composable(Screen.Pos.route) {
             currentUser?.let { user ->
-                val posViewModel: PosViewModel = viewModel {
-                    PosViewModel(
-                        saleRepository = app.saleRepository,
-                        inventoryRepository = app.inventoryRepository
-                    )
-                }
                 PosScreen(
                     viewModel = posViewModel,
                     currentUser = user,
@@ -298,4 +340,5 @@ fun KharismartNavGraph(
             }
         }
     }
+}
 }

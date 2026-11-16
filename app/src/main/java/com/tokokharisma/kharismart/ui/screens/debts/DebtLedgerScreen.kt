@@ -181,16 +181,6 @@ fun DebtLedgerScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
             )
         },
-        bottomBar = {
-            KharismartBottomBar(
-                currentRoute = Screen.DebtLedger.route,
-                onNavigateToDashboard = onNavigateToDashboard,
-                onNavigateToInventory = onNavigateToInventory,
-                onNavigateToPos = onNavigateToPos,
-                onNavigateToFinance = onNavigateToFinance,
-                onNavigateToHistory = onNavigateToHistory
-            )
-        },
         floatingActionButton = {
             if (currentUser.role == Role.ADMIN) {
                 FloatingActionButton(
