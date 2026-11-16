@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,20 +20,23 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.LockReset
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -45,7 +49,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,7 +99,6 @@ fun StaffManagementScreen(
 
     val totalStaff = uiState.staffList.size
     val activeStaff = uiState.staffList.count { it.status == 1 }
-    val cashierCount = uiState.staffList.count { it.role == Role.CASHIER }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -109,7 +114,7 @@ fun StaffManagementScreen(
                             color = TextPrimary
                         )
                         Text(
-                            text = "Akses kasir & manajemen PIN • Toko Kharisma",
+                            text = "$activeStaff staf aktif dari total $totalStaff terdaftar",
                             fontSize = 12.sp,
                             color = OceanBluePrimary
                         )
@@ -124,16 +129,24 @@ fun StaffManagementScreen(
                         )
                     }
                 },
+                actions = {
+                    Button(
+                        onClick = { viewModel.openAddStaffDialog() },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(end = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PersonAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Tambah", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { viewModel.openAddStaffDialog() },
-                containerColor = OceanBluePrimary,
-                contentColor = Color.White,
-                icon = { Icon(imageVector = Icons.Default.PersonAdd, contentDescription = null) },
-                text = { Text("Tambah Staf", fontWeight = FontWeight.Bold) }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -143,29 +156,51 @@ fun StaffManagementScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
                 Spacer(modifier = Modifier.height(4.dp))
-                // Quick Summary Card
+                // Clean Info Card
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
-                    border = BorderStroke(1.dp, BorderStroke)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = SkyBlueContainer.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.2f))
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceAround,
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        StatItem(label = "Total Staf", value = totalStaff.toString())
-                        StatDivider()
-                        StatItem(label = "Kasir", value = cashierCount.toString())
-                        StatDivider()
-                        StatItem(label = "Aktif", value = activeStaff.toString(), valueColor = StatusSafe)
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(OceanBluePrimary.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ManageAccounts,
+                                contentDescription = null,
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "Hak Akses & Akun Kasir",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Kelola PIN login kasir dan status aktif akun toko",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
                     }
                 }
             }
@@ -183,7 +218,7 @@ fun StaffManagementScreen(
                         color = TextSecondary
                     )
                     Text(
-                        text = "$totalStaff Akun Terdaftar",
+                        text = "$totalStaff Akun",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
@@ -191,7 +226,7 @@ fun StaffManagementScreen(
             }
 
             items(uiState.staffList, key = { it.userId }) { staff ->
-                StaffManagementCard(
+                StaffItemCard(
                     staff = staff,
                     onResetPin = { viewModel.openResetPinDialog(staff) },
                     onToggleStatus = {
@@ -206,7 +241,7 @@ fun StaffManagementScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(80.dp)) // Extra space for FAB
+                Spacer(modifier = Modifier.height(30.dp))
             }
         }
     }
@@ -279,162 +314,172 @@ fun StaffManagementScreen(
 }
 
 @Composable
-private fun StatItem(
-    label: String,
-    value: String,
-    valueColor: Color = TextPrimary
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = valueColor)
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(text = label, fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun StatDivider() {
-    Box(
-        modifier = Modifier
-            .width(1.dp)
-            .height(30.dp)
-            .background(BorderStroke)
-    )
-}
-
-@Composable
-private fun StaffManagementCard(
+private fun StaffItemCard(
     staff: User,
     onResetPin: () -> Unit,
     onToggleStatus: () -> Unit,
     onDeleteStaff: () -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    val isAdmin = staff.role == Role.ADMIN
+    val isActive = staff.status == 1
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
         border = BorderStroke(1.dp, BorderStroke)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Left: Initial Avatar + Details
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(if (staff.role == Role.ADMIN) SkyBlueContainer else SurfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = if (staff.role == Role.ADMIN) OceanBluePrimary else TextSecondary,
-                            modifier = Modifier.size(22.dp)
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(if (isAdmin) SkyBlueContainer else SurfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = staff.name.firstOrNull()?.uppercase() ?: "S",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        color = if (isAdmin) OceanBluePrimary else TextSecondary
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = staff.name,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = TextPrimary
                         )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = staff.name,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = if (isAdmin) SkyBlueContainer else SurfaceVariant
+                        ) {
                             Text(
                                 text = staff.role.uppercase(),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (staff.role == Role.ADMIN) OceanBluePrimary else TextSecondary,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(if (staff.role == Role.ADMIN) SkyBlueContainer else SurfaceVariant)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                color = if (isAdmin) OceanBluePrimary else TextSecondary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
-                        Text(text = "@${staff.username}", fontSize = 12.sp, color = TextSecondary)
                     }
-                }
 
-                // Status Badge
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (staff.status == 1) StatusSafe.copy(alpha = 0.12f) else StatusDanger.copy(alpha = 0.12f),
-                    contentColor = if (staff.status == 1) StatusSafe else StatusDanger
-                ) {
-                    Text(
-                        text = if (staff.status == 1) "AKTIF" else "NONAKTIF",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-            }
+                    Spacer(modifier = Modifier.height(3.dp))
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = onResetPin,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, BorderStroke),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.LockReset,
-                        contentDescription = null,
-                        tint = TextSecondary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Reset PIN", fontSize = 11.sp, color = TextSecondary)
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                OutlinedButton(
-                    onClick = onToggleStatus,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, if (staff.status == 1) StatusDanger else StatusSafe),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = if (staff.status == 1) "Nonaktifkan" else "Aktifkan",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (staff.status == 1) StatusDanger else StatusSafe
-                    )
-                }
-
-                if (staff.role != Role.ADMIN) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    OutlinedButton(
-                        onClick = onDeleteStaff,
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, StatusDanger),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = null,
-                            tint = StatusDanger,
-                            modifier = Modifier.size(14.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "@${staff.username}",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                        Text(
+                            text = " • ",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (isActive) StatusSafe else StatusDanger)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Hapus",
+                            text = if (isActive) "Aktif" else "Nonaktif",
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = StatusDanger
+                            fontWeight = FontWeight.Medium,
+                            color = if (isActive) StatusSafe else StatusDanger
+                        )
+                    }
+                }
+            }
+
+            // Right: 3-dots Context Menu
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "Menu Tindakan Staf",
+                        tint = TextSecondary
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    modifier = Modifier.background(BackgroundWhite)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Reset PIN", fontSize = 13.sp) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.LockReset,
+                                contentDescription = null,
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onResetPin()
+                        }
+                    )
+
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = if (isActive) "Nonaktifkan Akun" else "Aktifkan Akun",
+                                fontSize = 13.sp,
+                                color = if (isActive) StatusDanger else StatusSafe
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (isActive) Icons.Default.Block else Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = if (isActive) StatusDanger else StatusSafe,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onToggleStatus()
+                        }
+                    )
+
+                    if (!isAdmin) {
+                        DropdownMenuItem(
+                            text = { Text("Hapus Staf", fontSize = 13.sp, color = StatusDanger) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.DeleteOutline,
+                                    contentDescription = null,
+                                    tint = StatusDanger,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onDeleteStaff()
+                            }
                         )
                     }
                 }
