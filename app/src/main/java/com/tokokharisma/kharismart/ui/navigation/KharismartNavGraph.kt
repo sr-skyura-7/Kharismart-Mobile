@@ -31,7 +31,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tokokharisma.kharismart.KharismartApp
+import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.AccessDeniedScreen
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardScreen
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardViewModel
@@ -190,18 +192,26 @@ fun KharismartNavGraph(
         }
 
         composable(Screen.Finance.route) {
-            val financeViewModel: FinanceViewModel = viewModel {
-                FinanceViewModel(app.financeRepository)
+            if (currentUser?.role != Role.ADMIN) {
+                AccessDeniedScreen(
+                    featureTitle = "Buku Kas & Keuangan Toko",
+                    onBack = { navigateToMainTab(Screen.Dashboard.route) },
+                    onGoToPos = { navigateToMainTab(Screen.Pos.route) }
+                )
+            } else {
+                val financeViewModel: FinanceViewModel = viewModel {
+                    FinanceViewModel(app.financeRepository)
+                }
+                FinanceScreen(
+                    viewModel = financeViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
+                    onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
+                    onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
+                )
             }
-            FinanceScreen(
-                viewModel = financeViewModel,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
-                onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
-                onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
-                onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
-                onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
-            )
         }
 
         composable(Screen.Pos.route) {
@@ -225,6 +235,7 @@ fun KharismartNavGraph(
             }
             InventoryScreen(
                 viewModel = inventoryViewModel,
+                currentUser = currentUser,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToAddProduct = { navController.navigate(Screen.AddProduct.route) },
                 onNavigateToEditProduct = { productId ->
@@ -239,13 +250,21 @@ fun KharismartNavGraph(
         }
 
         composable(Screen.AddProduct.route) {
-            val addEditViewModel: AddEditProductViewModel = viewModel {
-                AddEditProductViewModel(app.inventoryRepository, productId = null)
+            if (currentUser?.role != Role.ADMIN) {
+                AccessDeniedScreen(
+                    featureTitle = "Tambah Produk Inventaris",
+                    onBack = { navController.popBackStack() },
+                    onGoToPos = { navigateToMainTab(Screen.Pos.route) }
+                )
+            } else {
+                val addEditViewModel: AddEditProductViewModel = viewModel {
+                    AddEditProductViewModel(app.inventoryRepository, productId = null)
+                }
+                AddEditProductScreen(
+                    viewModel = addEditViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
-            AddEditProductScreen(
-                viewModel = addEditViewModel,
-                onNavigateBack = { navController.popBackStack() }
-            )
         }
 
         composable(
@@ -254,28 +273,36 @@ fun KharismartNavGraph(
                 navArgument("productId") { type = NavType.LongType }
             )
         ) { backStackEntry ->
-            val productId = backStackEntry.arguments?.getLong("productId") ?: 0L
-            val addEditViewModel: AddEditProductViewModel = viewModel(
-                key = "edit_product_$productId",
-                factory = object : ViewModelProvider.Factory {
-                    @Suppress("UNCHECKED_CAST")
-                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                        return AddEditProductViewModel(app.inventoryRepository, productId = productId) as T
+            if (currentUser?.role != Role.ADMIN) {
+                AccessDeniedScreen(
+                    featureTitle = "Edit Produk Inventaris",
+                    onBack = { navController.popBackStack() },
+                    onGoToPos = { navigateToMainTab(Screen.Pos.route) }
+                )
+            } else {
+                val productId = backStackEntry.arguments?.getLong("productId") ?: 0L
+                val addEditViewModel: AddEditProductViewModel = viewModel(
+                    key = "edit_product_$productId",
+                    factory = object : ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return AddEditProductViewModel(app.inventoryRepository, productId = productId) as T
+                        }
                     }
+                )
+                val inventoryViewModel: InventoryViewModel = viewModel {
+                    InventoryViewModel(app.inventoryRepository)
                 }
-            )
-            val inventoryViewModel: InventoryViewModel = viewModel {
-                InventoryViewModel(app.inventoryRepository)
+                AddEditProductScreen(
+                    viewModel = addEditViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onDeleteProduct = { id ->
+                        inventoryViewModel.deleteOrDeactivateProduct(id) {
+                            navController.popBackStack()
+                        }
+                    }
+                )
             }
-            AddEditProductScreen(
-                viewModel = addEditViewModel,
-                onNavigateBack = { navController.popBackStack() },
-                onDeleteProduct = { id ->
-                    inventoryViewModel.deleteOrDeactivateProduct(id) {
-                        navController.popBackStack()
-                    }
-                }
-            )
         }
 
         composable(Screen.DebtLedger.route) {
@@ -320,43 +347,59 @@ fun KharismartNavGraph(
 
         composable(Screen.StaffManagement.route) {
             currentUser?.let { user ->
-                val staffViewModel: StaffViewModel = viewModel {
-                    StaffViewModel(
-                        userRepository = app.userRepository,
-                        currentUser = user
+                if (user.role != Role.ADMIN) {
+                    AccessDeniedScreen(
+                        featureTitle = "Pengelolaan Staf & Kasir",
+                        onBack = { navController.popBackStack() },
+                        onGoToPos = { navigateToMainTab(Screen.Pos.route) }
+                    )
+                } else {
+                    val staffViewModel: StaffViewModel = viewModel {
+                        StaffViewModel(
+                            userRepository = app.userRepository,
+                            currentUser = user
+                        )
+                    }
+                    StaffManagementScreen(
+                        viewModel = staffViewModel,
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
-                StaffManagementScreen(
-                    viewModel = staffViewModel,
-                    onNavigateBack = { navController.popBackStack() }
-                )
             }
         }
 
         composable(Screen.Settings.route) {
             currentUser?.let { user ->
-                val settingsViewModel: SettingsViewModel = viewModel {
-                    SettingsViewModel(
-                        userRepository = app.userRepository,
-                        preferencesHelper = app.preferencesHelper,
-                        currentUser = user
+                if (user.role != Role.ADMIN) {
+                    AccessDeniedScreen(
+                        featureTitle = "Pengaturan Toko",
+                        onBack = { navController.popBackStack() },
+                        onGoToPos = { navigateToMainTab(Screen.Pos.route) }
+                    )
+                } else {
+                    val settingsViewModel: SettingsViewModel = viewModel {
+                        SettingsViewModel(
+                            userRepository = app.userRepository,
+                            preferencesHelper = app.preferencesHelper,
+                            currentUser = user
+                        )
+                    }
+                    SettingsScreen(
+                        viewModel = settingsViewModel,
+                        database = app.database,
+                        saleRepository = app.saleRepository,
+                        financeRepository = app.financeRepository,
+                        debtRepository = app.debtRepository,
+                        onNavigateBack = { navController.popBackStack() },
+                        onFactoryResetCompleted = {
+                            currentUser = null
+                            lockViewModel.checkInitialStatus()
+                            navController.navigate(Screen.Lock.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
                     )
                 }
-                SettingsScreen(
-                    viewModel = settingsViewModel,
-                    database = app.database,
-                    saleRepository = app.saleRepository,
-                    financeRepository = app.financeRepository,
-                    debtRepository = app.debtRepository,
-                    onNavigateBack = { navController.popBackStack() },
-                    onFactoryResetCompleted = {
-                        currentUser = null
-                        lockViewModel.checkInitialStatus()
-                        navController.navigate(Screen.Lock.route) {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    }
-                )
             }
         }
     }

@@ -233,14 +233,18 @@ fun DashboardScreen(
                         totalRevenue = overview.totalRevenue,
                         monthlyTarget = overview.monthlyRevenueTarget,
                         percentage = overview.targetProgressPercentage,
-                        onEditTarget = { viewModel.openEditTargetDialog() }
+                        onEditTarget = {
+                            if (currentUser.role == Role.ADMIN) {
+                                viewModel.openEditTargetDialog()
+                            }
+                        }
                     )
                 }
 
                 // 2. Financial Metrics Grid
                 item {
                     Text(
-                        text = "RINGKASAN FINANSIAL & KAS",
+                        text = if (currentUser.role == Role.ADMIN) "RINGKASAN FINANSIAL & KAS" else "RINGKASAN KASIR & KAS FISIK",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextSecondary
@@ -255,24 +259,36 @@ fun DashboardScreen(
                         miscIncome = overview.totalIncome,
                         expenses = overview.totalExpense,
                         restockCost = overview.totalRestockCost,
-                        onOpenCashBook = onNavigateToFinance
+                        onOpenCashBook = if (currentUser.role == Role.ADMIN) onNavigateToFinance else onNavigateToPos
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // 3 Cards: Net Profit, Revenue, Receivables
+                    // Metric Cards
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        MetricCard(
-                            title = "Laba Bersih",
-                            amount = overview.netProfit.toRupiah(),
-                            subtitle = "Laba kotor: ${overview.grossProfit.toRupiah()}",
-                            icon = Icons.AutoMirrored.Filled.TrendingUp,
-                            iconTint = if (overview.netProfit >= 0) StatusSafe else StatusDanger,
-                            modifier = Modifier.weight(1f)
-                        )
+                        if (currentUser.role == Role.ADMIN) {
+                            MetricCard(
+                                title = "Laba Bersih",
+                                amount = overview.netProfit.toRupiah(),
+                                subtitle = "Laba kotor: ${overview.grossProfit.toRupiah()}",
+                                icon = Icons.AutoMirrored.Filled.TrendingUp,
+                                iconTint = if (overview.netProfit >= 0) StatusSafe else StatusDanger,
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            MetricCard(
+                                title = "Total Penjualan",
+                                amount = overview.totalRevenue.toRupiah(),
+                                subtitle = "Omset Penjualan",
+                                icon = Icons.Default.PointOfSale,
+                                iconTint = OceanBluePrimary,
+                                onClick = onNavigateToPos,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
                         MetricCard(
                             title = "Total Piutang",

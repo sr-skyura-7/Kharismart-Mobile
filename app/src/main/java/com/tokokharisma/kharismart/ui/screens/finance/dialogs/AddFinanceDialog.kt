@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.tokokharisma.kharismart.ui.components.KharismartDatePickerField
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
@@ -56,7 +57,9 @@ import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.ext.toIsoDateString
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -68,6 +71,7 @@ fun AddFinanceDialog(
     var selectedTypeIndex by remember { mutableIntStateOf(0) } // 0: Expense, 1: Income
     var categoryInput by remember { mutableStateOf("Listrik") }
     var amountInput by remember { mutableStateOf("") }
+    var dateInput by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())) }
     var notesInput by remember { mutableStateOf("") }
 
     val expenseCategories = listOf("Listrik", "Gaji Karyawan", "Operasional", "Kebersihan", "Sewa Tempat", "Transport / Bensin", "Perlengkapan Toko", "Lain-lain")
@@ -235,6 +239,17 @@ fun AddFinanceDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // Tanggal Transaksi Kas (Kalender Pop-up)
+                KharismartDatePickerField(
+                    value = dateInput,
+                    onValueChange = { dateInput = it },
+                    label = "Tanggal Transaksi Kas",
+                    placeholder = "Pilih tanggal kas...",
+                    allowClear = false
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
                 // Notes / Description
                 OutlinedTextField(
                     value = notesInput,
@@ -270,8 +285,12 @@ fun AddFinanceDialog(
 
                     Button(
                         onClick = {
-                            val nowIso = Date().toIsoDateString()
-                            onSubmit(currentType, categoryInput, amountVal, nowIso, notesInput)
+                            val fullIsoDate = if (dateInput.isNotBlank()) {
+                                "${dateInput}T12:00:00Z"
+                            } else {
+                                Date().toIsoDateString()
+                            }
+                            onSubmit(currentType, categoryInput, amountVal, fullIsoDate, notesInput)
                         },
                         enabled = !isLoading && categoryInput.isNotBlank() && amountVal > 0,
                         modifier = Modifier

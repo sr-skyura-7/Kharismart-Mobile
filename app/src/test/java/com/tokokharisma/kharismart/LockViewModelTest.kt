@@ -291,6 +291,15 @@ class FakeUserRepository : UserRepository {
         return Result.success(user)
     }
 
+    override suspend fun updateStaff(userId: Long, name: String, username: String, role: String): Result<User> {
+        val user = getUserById(userId) ?: return Result.failure(Exception("User not found"))
+        val idx = users.indexOf(user)
+        val updated = user.copy(name = name, username = username, role = role)
+        users[idx] = updated
+        activeUsersFlow.value = users.filter { it.status == 1 }
+        return Result.success(updated)
+    }
+
     override suspend fun resetAdminPinWithRecovery(recoveryCode: String, newPin: String): Result<Unit> {
         val admin = users.find { it.role == Role.ADMIN } ?: return Result.failure(Exception("Not found"))
         if (!PasswordHasher.verifyRecoveryCode(recoveryCode, admin.recoveryHash ?: "")) {

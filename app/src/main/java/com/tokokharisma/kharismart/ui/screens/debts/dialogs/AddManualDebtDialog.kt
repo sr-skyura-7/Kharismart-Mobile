@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.tokokharisma.kharismart.ui.components.KharismartDatePickerField
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
@@ -178,18 +179,13 @@ fun AddManualDebtDialog(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Due Date
-                OutlinedTextField(
+                // Due Date (Calendar Popup on Click)
+                KharismartDatePickerField(
                     value = dueDateText,
                     onValueChange = { dueDateText = it },
-                    label = { Text("Tanggal Jatuh Tempo (Contoh: 2026-12-01)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OceanBluePrimary,
-                        unfocusedBorderColor = BorderStroke
-                    )
+                    label = "Tanggal Jatuh Tempo (Opsional)",
+                    placeholder = "Pilih tanggal jatuh tempo dari kalender...",
+                    allowClear = true
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))

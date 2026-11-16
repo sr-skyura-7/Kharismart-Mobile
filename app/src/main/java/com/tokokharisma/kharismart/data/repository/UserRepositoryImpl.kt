@@ -98,6 +98,39 @@ class UserRepositoryImpl(
         }
     }
 
+    override suspend fun updateStaff(userId: Long, name: String, username: String, role: String): Result<User> {
+        return try {
+            val user = userDao.getUserByIdDirect(userId)
+                ?: return Result.failure(IllegalArgumentException("Pengguna tidak ditemukan"))
+
+            val cleanUsername = username.trim().lowercase()
+            if (cleanUsername != user.username) {
+                val existing = userDao.getUserByUsername(cleanUsername)
+                if (existing != null && existing.userId != userId) {
+                    return Result.failure(IllegalArgumentException("Username '$cleanUsername' sudah digunakan oleh staf lain"))
+                }
+            }
+
+            // If demoting an admin, ensure there is at least one other active admin
+            if (user.role == Role.ADMIN && role != Role.ADMIN) {
+                val activeAdminCount = userDao.getActiveAdminCountDirect()
+                if (activeAdminCount <= 1) {
+                    return Result.failure(IllegalStateException("Tidak dapat mengubah peran admin terakhir. Toko harus memiliki minimal 1 admin aktif."))
+                }
+            }
+
+            val updatedEntity = user.copy(
+                name = name.trim(),
+                username = cleanUsername,
+                role = role
+            )
+            userDao.updateUser(updatedEntity)
+            Result.success(updatedEntity.toDomain())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun resetAdminPinWithRecovery(recoveryCode: String, newPin: String): Result<Unit> {
         return try {
             val admin = userDao.getFirstAdmin()

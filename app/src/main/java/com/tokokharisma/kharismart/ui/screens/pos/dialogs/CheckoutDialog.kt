@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tokokharisma.kharismart.ui.components.KharismartDatePickerField
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
@@ -527,14 +528,17 @@ fun CheckoutDialog(
                                     }
                                 }
                             }
-                            if (dueDate.isNotBlank()) {
-                                Text(
-                                    text = "Jatuh tempo: $dueDate",
-                                    fontSize = 12.sp,
-                                    color = OceanBluePrimary,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                )
-                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // Date picker field with calendar popup on click
+                            KharismartDatePickerField(
+                                value = dueDate,
+                                onValueChange = { dueDate = it },
+                                label = "Pilih Tanggal Jatuh Tempo",
+                                placeholder = "Klik untuk buka kalender...",
+                                allowClear = true
+                            )
                         }
                     }
                 }

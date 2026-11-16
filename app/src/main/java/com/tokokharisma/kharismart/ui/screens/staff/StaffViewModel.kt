@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 data class StaffUiState(
     val staffList: List<User> = emptyList(),
     val showAddStaffDialog: Boolean = false,
+    val staffToEdit: User? = null,
     val staffForPinReset: User? = null,
     val staffToDeactivate: User? = null,
     val staffToDelete: User? = null,
@@ -28,6 +29,7 @@ class StaffViewModel(
 ) : ViewModel() {
 
     private val _showAddStaffDialog = MutableStateFlow(false)
+    private val _staffToEdit = MutableStateFlow<User?>(null)
     private val _staffForPinReset = MutableStateFlow<User?>(null)
     private val _staffToDeactivate = MutableStateFlow<User?>(null)
     private val _staffToDelete = MutableStateFlow<User?>(null)
@@ -37,17 +39,19 @@ class StaffViewModel(
     val uiState: StateFlow<StaffUiState> = combine(
         userRepository.getAllUsers(),
         _showAddStaffDialog,
+        _staffToEdit,
         _staffForPinReset,
-        _staffToDeactivate,
-        _staffToDelete
-    ) { users, showAdd, resetUser, deactUser, deleteUser ->
+        _staffToDeactivate
+    ) { users, showAdd, editUser, resetUser, deactUser ->
         StaffUiState(
             staffList = users,
             showAddStaffDialog = showAdd,
+            staffToEdit = editUser,
             staffForPinReset = resetUser,
-            staffToDeactivate = deactUser,
-            staffToDelete = deleteUser
+            staffToDeactivate = deactUser
         )
+    }.combine(_staffToDelete) { state, deleteUser ->
+        state.copy(staffToDelete = deleteUser)
     }.combine(_successMessage) { state, success ->
         state.copy(successMessage = success)
     }.combine(_errorMessage) { state, error ->
@@ -64,6 +68,14 @@ class StaffViewModel(
 
     fun closeAddStaffDialog() {
         _showAddStaffDialog.value = false
+    }
+
+    fun openEditStaffDialog(user: User) {
+        _staffToEdit.value = user
+    }
+
+    fun closeEditStaffDialog() {
+        _staffToEdit.value = null
     }
 
     fun openResetPinDialog(user: User) {
@@ -103,6 +115,23 @@ class StaffViewModel(
                 _showAddStaffDialog.value = false
             }.onFailure { e ->
                 _errorMessage.value = e.message ?: "Gagal menambahkan staf"
+            }
+        }
+    }
+
+    fun updateStaff(userId: Long, name: String, username: String, role: String) {
+        viewModelScope.launch {
+            val result = userRepository.updateStaff(
+                userId = userId,
+                name = name.trim(),
+                username = username.trim().lowercase(),
+                role = role
+            )
+            result.onSuccess {
+                _successMessage.value = "Data staf '${it.name}' berhasil diperbarui"
+                _staffToEdit.value = null
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal memperbarui data staf"
             }
         }
     }

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.QrCode
@@ -74,6 +75,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.domain.model.Role
+import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
 import com.tokokharisma.kharismart.ui.navigation.Screen
@@ -102,6 +105,7 @@ fun InventoryScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAddProduct: () -> Unit,
     onNavigateToEditProduct: (Long) -> Unit,
+    currentUser: User? = null,
     onNavigateToDashboard: () -> Unit = {},
     onNavigateToFinance: () -> Unit = {},
     onNavigateToPos: () -> Unit = {},
@@ -112,6 +116,7 @@ fun InventoryScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var showCameraScanner by remember { mutableStateOf(false) }
+    val isAdmin = currentUser?.role == Role.ADMIN
 
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
@@ -140,7 +145,7 @@ fun InventoryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Manajemen Inventaris",
+                        text = if (isAdmin) "Manajemen Inventaris" else "Katalog & Stok Produk",
                         fontWeight = FontWeight.Bold,
                         fontSize = 19.sp,
                         color = TextPrimary
@@ -156,29 +161,33 @@ fun InventoryScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.openCategoryDialog() }) {
-                        Icon(
-                            imageVector = Icons.Default.Category,
-                            contentDescription = "Kelola Kategori",
-                            tint = OceanBluePrimary
-                        )
+                    if (isAdmin) {
+                        IconButton(onClick = { viewModel.openCategoryDialog() }) {
+                            Icon(
+                                imageVector = Icons.Default.Category,
+                                contentDescription = "Kelola Kategori",
+                                tint = OceanBluePrimary
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onNavigateToAddProduct,
-                containerColor = OceanBluePrimary,
-                contentColor = Color.White,
-                shape = CircleShape
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Tambah Produk",
-                    modifier = Modifier.size(28.dp)
-                )
+            if (isAdmin) {
+                FloatingActionButton(
+                    onClick = onNavigateToAddProduct,
+                    containerColor = OceanBluePrimary,
+                    contentColor = Color.White,
+                    shape = CircleShape
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Tambah Produk",
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -231,6 +240,33 @@ fun InventoryScreen(
                     unfocusedContainerColor = BackgroundOffWhite
                 )
             )
+
+            // Cashier Mode Informative Banner
+            if (!isAdmin) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(SkyBlueContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Mode Kasir: Cek Stok & Harga Jual (Katalog)",
+                        fontSize = 11.sp,
+                        color = OceanBluePrimary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
 
             // Category & Low Stock Filter Row
             LazyRow(
@@ -328,6 +364,7 @@ fun InventoryScreen(
                             ) { product ->
                                 ProductListItem(
                                     product = product,
+                                    isAdmin = isAdmin,
                                     onEdit = { onNavigateToEditProduct(product.productId) },
                                     onRestock = { viewModel.openRestockDialog(product) },
                                     onOpname = { viewModel.openOpnameDialog(product) }
@@ -392,6 +429,7 @@ fun InventoryScreen(
 @Composable
 private fun ProductListItem(
     product: Product,
+    isAdmin: Boolean,
     onEdit: () -> Unit,
     onRestock: () -> Unit,
     onOpname: () -> Unit
@@ -405,7 +443,9 @@ private fun ProductListItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onEdit),
+            .then(
+                if (isAdmin) Modifier.clickable(onClick = onEdit) else Modifier
+            ),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
@@ -512,50 +552,54 @@ private fun ProductListItem(
                             fontWeight = FontWeight.Bold,
                             color = OceanBluePrimary
                         )
-                        Text(
-                            text = "Modal: ${product.costPrice.toRupiah()}",
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                    }
-
-                    // Context Menu for Quick Restock / Opname
-                    Box {
-                        IconButton(
-                            onClick = { showMenu = true },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = "Opsi",
-                                tint = TextSecondary
+                        if (isAdmin) {
+                            Text(
+                                text = "Modal: ${product.costPrice.toRupiah()}",
+                                fontSize = 11.sp,
+                                color = TextSecondary
                             )
                         }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Restock Masuk") },
-                                onClick = {
-                                    showMenu = false
-                                    onRestock()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Stock Opname") },
-                                onClick = {
-                                    showMenu = false
-                                    onOpname()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Edit Produk") },
-                                onClick = {
-                                    showMenu = false
-                                    onEdit()
-                                }
-                            )
+                    }
+
+                    if (isAdmin) {
+                        // Context Menu for Quick Restock / Opname
+                        Box {
+                            IconButton(
+                                onClick = { showMenu = true },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "Opsi",
+                                    tint = TextSecondary
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showMenu,
+                                onDismissRequest = { showMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Restock Masuk") },
+                                    onClick = {
+                                        showMenu = false
+                                        onRestock()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Stock Opname") },
+                                    onClick = {
+                                        showMenu = false
+                                        onOpname()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Edit Produk") },
+                                    onClick = {
+                                        showMenu = false
+                                        onEdit()
+                                    }
+                                )
+                            }
                         }
                     }
                 }

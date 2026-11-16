@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.MoreVert
@@ -63,6 +64,7 @@ import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AddStaffDialog
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.ResetStaffPinDialog
+import com.tokokharisma.kharismart.ui.screens.staff.dialogs.EditStaffDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
@@ -232,6 +234,7 @@ fun StaffManagementScreen(
             items(uiState.staffList, key = { it.userId }) { staff ->
                 StaffItemCard(
                     staff = staff,
+                    onEditStaff = { viewModel.openEditStaffDialog(staff) },
                     onResetPin = { viewModel.openResetPinDialog(staff) },
                     onToggleStatus = {
                         if (staff.status == 1) {
@@ -256,6 +259,16 @@ fun StaffManagementScreen(
             onDismiss = { viewModel.closeAddStaffDialog() },
             onConfirm = { name, username, pin, role ->
                 viewModel.addStaff(name, username, pin, role)
+            }
+        )
+    }
+
+    uiState.staffToEdit?.let { staff ->
+        EditStaffDialog(
+            user = staff,
+            onDismiss = { viewModel.closeEditStaffDialog() },
+            onConfirm = { name, username, role ->
+                viewModel.updateStaff(staff.userId, name, username, role)
             }
         )
     }
@@ -320,6 +333,7 @@ fun StaffManagementScreen(
 @Composable
 private fun StaffItemCard(
     staff: User,
+    onEditStaff: () -> Unit,
     onResetPin: () -> Unit,
     onToggleStatus: () -> Unit,
     onDeleteStaff: () -> Unit
@@ -431,6 +445,22 @@ private fun StaffItemCard(
                     onDismissRequest = { menuExpanded = false },
                     modifier = Modifier.background(BackgroundWhite)
                 ) {
+                    DropdownMenuItem(
+                        text = { Text("Edit Data Staf", fontSize = 13.sp) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = null,
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onEditStaff()
+                        }
+                    )
+
                     DropdownMenuItem(
                         text = { Text("Reset PIN", fontSize = 13.sp) },
                         leadingIcon = {
