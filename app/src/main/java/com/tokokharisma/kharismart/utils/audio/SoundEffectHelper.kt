@@ -158,7 +158,7 @@ object SoundEffectHelper {
      * Used for invalid barcode, out of stock attempts, or incorrect PIN.
      */
     fun playErrorAlert() {
-        playTrack(errorTrack, errorPcm, ToneGenerator.TONE_PROP_NACK, 160) { errorTrack = it }
+        playTrack(errorTrack, errorPcm, ToneGenerator.TONE_PROP_NACK, 220) { errorTrack = it }
     }
 
     // ==========================================
@@ -219,26 +219,27 @@ object SoundEffectHelper {
     }
 
     private fun generateErrorAlertPcm(sampleRate: Int = 44100): ShortArray {
-        val durationSec = 0.28
+        val durationSec = 0.29
         val numSamples = (sampleRate * durationSec).toInt()
         val samples = ShortArray(numSamples)
         for (i in 0 until numSamples) {
             val t = i.toDouble() / sampleRate
             var sum = 0.0
 
-            // Pulse 1: 0.00 to 0.11s (300 Hz -> 230 Hz smooth drop)
-            if (t <= 0.11) {
+            // Pulse 1: 0.00s to 0.11s (High-clarity 780 Hz with harmonic at 1560 Hz)
+            if (t < 0.11) {
                 val rel = t / 0.11
-                val env = sin(rel * PI)
-                val freq = 300.0 - (70.0 * rel)
-                sum += 0.70 * sin(2.0 * PI * freq * t) * env
+                val env = if (rel < 0.05) rel / 0.05 else exp(-9.0 * (rel - 0.05))
+                val sig = 0.65 * sin(2.0 * PI * 780.0 * t) + 0.25 * sin(2.0 * PI * 1560.0 * t)
+                sum += sig * env
             }
-            // Pulse 2: 0.14 to 0.27s (230 Hz -> 170 Hz smooth drop)
-            else if (t in 0.14..0.27) {
-                val rel = (t - 0.14) / 0.13
-                val env = sin(rel * PI)
-                val freq = 230.0 - (60.0 * rel)
-                sum += 0.70 * sin(2.0 * PI * freq * (t - 0.14)) * env
+            // Pulse 2: 0.14s to 0.28s (Descending 520 Hz with harmonic at 1040 Hz)
+            else if (t in 0.14..0.28) {
+                val rel = (t - 0.14) / 0.14
+                val env = if (rel < 0.05) rel / 0.05 else exp(-9.0 * (rel - 0.05))
+                val freq = 540.0 - (60.0 * rel)
+                val sig = 0.70 * sin(2.0 * PI * freq * (t - 0.14)) + 0.20 * sin(2.0 * PI * (freq * 2) * (t - 0.14))
+                sum += sig * env
             }
 
             val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()

@@ -4,10 +4,17 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,7 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -99,17 +108,53 @@ fun CameraScannerDialog(
                     modifier = Modifier.fillMaxSize()
                 )
 
+                // VFX: Animated Scanner Laser Scanline
+                val infiniteTransition = rememberInfiniteTransition(label = "laserScan")
+                val scanlineProgress by infiniteTransition.animateFloat(
+                    initialValue = 0.05f,
+                    targetValue = 0.95f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1400, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "scanlineY"
+                )
+
                 // Scanner Reticle Overlay
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth(0.75f)
                             .aspectRatio(1.2f)
+                            .clip(RoundedCornerShape(18.dp))
                             .border(3.dp, OceanBluePrimary, RoundedCornerShape(18.dp))
-                    )
+                    ) {
+                        val boxHeight = maxHeight
+                        // Neon Laser Scanline VFX
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .graphicsLayer {
+                                    translationY = (boxHeight * scanlineProgress).toPx()
+                                }
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            Color.Transparent,
+                                            Color(0xFF38BDF8).copy(alpha = 0.5f),
+                                            Color.White,
+                                            Color(0xFF38BDF8),
+                                            Color(0xFF38BDF8).copy(alpha = 0.5f),
+                                            Color.Transparent
+                                        )
+                                    )
+                                )
+                        )
+                    }
                 }
 
                 // Top Bar

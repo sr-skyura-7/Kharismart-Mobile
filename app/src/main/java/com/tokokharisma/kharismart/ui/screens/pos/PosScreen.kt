@@ -1,6 +1,9 @@
 package com.tokokharisma.kharismart.ui.screens.pos
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -81,6 +84,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -136,6 +140,15 @@ fun PosScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var isPhoneCartSheetOpen by remember { mutableStateOf(false) }
+
+    // VFX: Bouncy scale animation for cart when item is scanned or added
+    val cartBadgeScale = remember { Animatable(1f) }
+    LaunchedEffect(uiState.totalItemsCount) {
+        if (uiState.totalItemsCount > 0) {
+            cartBadgeScale.animateTo(1.32f, spring(stiffness = Spring.StiffnessMediumLow))
+            cartBadgeScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+        }
+    }
 
     // Display feedback messages
     LaunchedEffect(uiState.userMessage) {
@@ -280,6 +293,10 @@ fun PosScreen(
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         BadgedBox(
+                                            modifier = Modifier.graphicsLayer {
+                                                scaleX = cartBadgeScale.value
+                                                scaleY = cartBadgeScale.value
+                                            },
                                             badge = {
                                                 Badge(
                                                     containerColor = Color.White,
