@@ -13,8 +13,8 @@ android {
         applicationId = "com.tokokharisma.kharismart"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.8.6"
+        versionCode = 13
+        versionName = "1.8.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

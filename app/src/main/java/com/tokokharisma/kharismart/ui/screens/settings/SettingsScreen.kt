@@ -146,12 +146,12 @@ fun SettingsScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.8.6"
+    val versionName = packageInfo?.versionName ?: "1.8.7"
     val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-        packageInfo?.longVersionCode ?: 12L
+        packageInfo?.longVersionCode ?: 13L
     } else {
         @Suppress("DEPRECATION")
-        packageInfo?.versionCode?.toLong() ?: 12L
+        packageInfo?.versionCode?.toLong() ?: 13L
     }
 
     // Sync input fields when uiState emits initial preferences
@@ -820,7 +820,7 @@ fun SettingsScreen(
             text = {
                 Column {
                     Text(
-                        text = "PERINGATAN: Semua data toko, riwayat penjualan, buku kas, piutang, produk, dan staf akan dihapus secara permanen dari perangkat ini!",
+                        text = "PERINGATAN: Semua data toko, produk, riwayat penjualan, buku kas, piutang, dan akun staf kasir akan dihapus secara permanen dari perangkat ini! Akun Admin tetap dipertahankan untuk keamanan login.",
                         color = StatusDanger,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp

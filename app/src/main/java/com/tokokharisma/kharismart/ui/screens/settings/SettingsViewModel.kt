@@ -216,9 +216,25 @@ class SettingsViewModel(
         viewModelScope.launch {
             _isFactoryResetting.value = true
             try {
-                // 1. Clear all Room tables and checkpoint WAL
+                // 1. Clear operational tables while preserving Admin account(s)
                 withContext(Dispatchers.IO) {
-                    database.clearAllTables()
+                    database.runInTransaction {
+                        val db = database.openHelper.writableDatabase
+                        db.execSQL("DELETE FROM transaction_items")
+                        db.execSQL("DELETE FROM transactions")
+                        db.execSQL("DELETE FROM debt_payments")
+                        db.execSQL("DELETE FROM debts")
+                        db.execSQL("DELETE FROM stock_movements")
+                        db.execSQL("DELETE FROM products")
+                        db.execSQL("DELETE FROM categories")
+                        db.execSQL("DELETE FROM finance")
+                        // Preserve Admin user account(s), remove staff/cashier accounts
+                        db.execSQL("DELETE FROM users WHERE role != '${Role.ADMIN}'")
+                        db.execSQL("UPDATE users SET status = 1 WHERE role = '${Role.ADMIN}'")
+                        try {
+                            db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'transactions', 'debt_payments', 'debts', 'stock_movements', 'products', 'categories', 'finance')")
+                        } catch (_: Exception) {}
+                    }
                     try {
                         database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
                     } catch (_: Exception) {}
