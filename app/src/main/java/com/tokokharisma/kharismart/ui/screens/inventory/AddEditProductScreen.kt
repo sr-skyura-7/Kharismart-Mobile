@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CameraScannerDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
@@ -73,6 +75,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.hardware.HardwareBarcodeScannerListener
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,6 +90,7 @@ fun AddEditProductScreen(
     val context = LocalContext.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var categoryDropdownExpanded by remember { mutableStateOf(false) }
+    var showCameraScanner by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -106,7 +110,12 @@ fun AddEditProductScreen(
         ImageStorageHelper.getPhotoFile(context, uiState.photoFileName)
     }
 
-    Scaffold(
+    HardwareBarcodeScannerListener(
+        onBarcodeScanned = { barcode ->
+            viewModel.onBarcodeChanged(barcode)
+        }
+    ) {
+        Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = BackgroundWhite,
         topBar = {
@@ -280,7 +289,7 @@ fun AddEditProductScreen(
                 }
             }
 
-            // Barcode Field with Random Generator button
+            // Barcode Field with Scan and Random Generator buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -289,7 +298,17 @@ fun AddEditProductScreen(
                     value = uiState.barcode,
                     onValueChange = { viewModel.onBarcodeChanged(it) },
                     label = { Text("Barcode / SKU (Opsional)") },
+                    placeholder = { Text("Ketik atau scan barcode...") },
                     singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = { showCameraScanner = true }) {
+                            Icon(
+                                imageVector = Icons.Default.QrCodeScanner,
+                                contentDescription = "Pindai Barcode Kamera",
+                                tint = OceanBluePrimary
+                            )
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = OceanBluePrimary,
@@ -297,6 +316,23 @@ fun AddEditProductScreen(
                     )
                 )
                 Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = { showCameraScanner = true },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.height(54.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = OceanBluePrimary)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.QrCodeScanner,
+                        contentDescription = "Pindai",
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Scan", color = OceanBluePrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.width(6.dp))
                 OutlinedButton(
                     onClick = { viewModel.generateRandomBarcode() },
                     shape = RoundedCornerShape(12.dp),
@@ -306,10 +342,11 @@ fun AddEditProductScreen(
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Acak",
-                        tint = OceanBluePrimary
+                        tint = TextSecondary,
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Acak", color = OceanBluePrimary, fontSize = 13.sp)
+                    Text("Acak", color = TextSecondary, fontSize = 12.sp)
                 }
             }
 
@@ -421,6 +458,18 @@ fun AddEditProductScreen(
                 }
             }
         }
+    }
+    }
+
+    // Camera Barcode Scanner Dialog
+    if (showCameraScanner) {
+        CameraScannerDialog(
+            onDismiss = { showCameraScanner = false },
+            onBarcodeScanned = { barcode ->
+                viewModel.onBarcodeChanged(barcode)
+                showCameraScanner = false
+            }
+        )
     }
 
     // Delete Confirmation Dialog

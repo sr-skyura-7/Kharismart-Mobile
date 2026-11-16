@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
@@ -77,6 +78,7 @@ import com.tokokharisma.kharismart.ui.components.StockStatusPill
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.CategoryManageDialog
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.RestockDialog
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.StockOpnameDialog
+import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CameraScannerDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -88,6 +90,7 @@ import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.ext.toRupiah
+import com.tokokharisma.kharismart.utils.hardware.HardwareBarcodeScannerListener
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,6 +104,7 @@ fun InventoryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showCameraScanner by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
@@ -116,7 +120,12 @@ fun InventoryScreen(
         }
     }
 
-    Scaffold(
+    HardwareBarcodeScannerListener(
+        onBarcodeScanned = { barcode ->
+            viewModel.onSearchQueryChanged(barcode)
+        }
+    ) {
+        Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = BackgroundWhite,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -184,12 +193,21 @@ fun InventoryScreen(
                     )
                 },
                 trailingIcon = {
-                    if (uiState.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (uiState.searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = "Hapus",
+                                    tint = TextSecondary
+                                )
+                            }
+                        }
+                        IconButton(onClick = { showCameraScanner = true }) {
                             Icon(
-                                imageVector = Icons.Default.Clear,
-                                contentDescription = "Hapus",
-                                tint = TextSecondary
+                                imageVector = Icons.Default.QrCodeScanner,
+                                contentDescription = "Scan Barcode Kamera",
+                                tint = OceanBluePrimary
                             )
                         }
                     }
@@ -317,6 +335,7 @@ fun InventoryScreen(
             }
         }
     }
+    }
 
     // Restock Dialog
     if (uiState.showRestockDialog && uiState.selectedProductForAction != null) {
@@ -348,6 +367,17 @@ fun InventoryScreen(
             onAddCategory = { viewModel.addCategory(it) },
             onDeleteCategory = { viewModel.deleteCategory(it) },
             errorMessage = uiState.errorMessage
+        )
+    }
+
+    // Camera Barcode Scanner Dialog for Search / Lookup
+    if (showCameraScanner) {
+        CameraScannerDialog(
+            onDismiss = { showCameraScanner = false },
+            onBarcodeScanned = { barcode ->
+                viewModel.onSearchQueryChanged(barcode)
+                showCameraScanner = false
+            }
         )
     }
 }
