@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.People
@@ -86,8 +89,10 @@ import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.domain.repository.DebtRepository
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
 import com.tokokharisma.kharismart.domain.repository.SaleRepository
+import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AboutAppDialog
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AddStaffDialog
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.ResetStaffPinDialog
+import com.tokokharisma.kharismart.ui.screens.settings.dialogs.UserGuideDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
@@ -130,6 +135,23 @@ fun SettingsScreen(
 
     var selectedRestoreUri by remember { mutableStateOf<Uri?>(null) }
     var showRestoreConfirmDialog by remember { mutableStateOf(false) }
+    var showAboutAppDialog by remember { mutableStateOf(false) }
+    var showUserGuideDialog by remember { mutableStateOf(false) }
+
+    val packageInfo = remember {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        } catch (e: Exception) {
+            null
+        }
+    }
+    val versionName = packageInfo?.versionName ?: "1.0.0"
+    val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+        packageInfo?.longVersionCode ?: 1L
+    } else {
+        @Suppress("DEPRECATION")
+        packageInfo?.versionCode?.toLong() ?: 1L
+    }
 
     // Sync input fields when uiState emits initial preferences
     LaunchedEffect(uiState.storeName, uiState.storeAddress, uiState.receiptFooter, uiState.monthlyRevenueTarget) {
@@ -504,7 +526,50 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 5. SETELAN PABRIK (FACTORY RESET)
+            // 5. PANDUAN PENGGUNA & INFORMASI APLIKASI
+            // ---------------------------------------------------------
+            item {
+                SectionHeader(title = "PANDUAN & TENTANG APLIKASI", icon = Icons.Default.Info)
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+                    border = BorderStroke(1.dp, BorderStroke)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Petunjuk operasional toko bagi pengguna baru dan rincian spesifikasi sistem Kharismart POS.",
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Menu Panduan Pengguna
+                        SettingActionItem(
+                            title = "Panduan Pengguna Baru",
+                            subtitle = "Petunjuk lengkap cara memulai dan mengoperasikan aplikasi",
+                            icon = Icons.AutoMirrored.Filled.MenuBook,
+                            onClick = { showUserGuideDialog = true }
+                        )
+
+                        // Menu Tentang Aplikasi
+                        SettingActionItem(
+                            title = "Tentang Aplikasi",
+                            subtitle = "Versi $versionName • Spesifikasi sistem, fitur, & lisensi",
+                            icon = Icons.Default.Info,
+                            onClick = { showAboutAppDialog = true }
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            // ---------------------------------------------------------
+            // 6. SETELAN PABRIK (FACTORY RESET)
             // ---------------------------------------------------------
             item {
                 SectionHeader(title = "SETELAN PABRIK (FACTORY RESET)", icon = Icons.Default.Warning)
@@ -700,6 +765,20 @@ fun SettingsScreen(
             }
         )
     }
+
+    if (showUserGuideDialog) {
+        UserGuideDialog(
+            onDismiss = { showUserGuideDialog = false }
+        )
+    }
+
+    if (showAboutAppDialog) {
+        AboutAppDialog(
+            versionName = versionName,
+            versionCode = versionCode,
+            onDismiss = { showAboutAppDialog = false }
+        )
+    }
 }
 
 @Composable
@@ -708,6 +787,47 @@ private fun SectionHeader(title: String, icon: androidx.compose.ui.graphics.vect
         Icon(imageVector = icon, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Text(text = title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
+    }
+}
+
+@Composable
+private fun SettingActionItem(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = SurfaceVariant,
+        border = BorderStroke(1.dp, BorderStroke),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(SkyBlueContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(imageVector = icon, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(18.dp))
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(text = subtitle, fontSize = 11.sp, color = TextSecondary)
+                }
+            }
+
+            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
