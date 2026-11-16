@@ -293,7 +293,7 @@ fun AddEditProductScreen(
             // Barcode Field with In-Form Scanner and Random Generator button
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Bottom
             ) {
                 OutlinedTextField(
                     value = uiState.barcode,
@@ -320,9 +320,7 @@ fun AddEditProductScreen(
                 OutlinedButton(
                     onClick = { viewModel.generateRandomBarcode() },
                     shape = OutlinedTextFieldDefaults.shape,
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .height(52.dp),
+                    modifier = Modifier.height(56.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
                 ) {

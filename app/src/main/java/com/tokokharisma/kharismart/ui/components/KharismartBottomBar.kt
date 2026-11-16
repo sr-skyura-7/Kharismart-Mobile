@@ -208,16 +208,8 @@ private fun WhatsAppBottomNavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val pillBgColor by animateColorAsState(
-        targetValue = if (isSelected) SkyBlueContainer else Color.Transparent,
-        animationSpec = tween(durationMillis = 200),
-        label = "pillBgColor"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) OceanBluePrimary else TextSecondary,
-        animationSpec = tween(durationMillis = 200),
-        label = "contentColor"
-    )
+    val pillBgColor = if (isSelected) SkyBlueContainer else Color.Transparent
+    val contentColor = if (isSelected) OceanBluePrimary else TextSecondary
 
     Column(
         modifier = modifier

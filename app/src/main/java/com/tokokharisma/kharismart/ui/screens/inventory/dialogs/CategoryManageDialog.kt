@@ -85,7 +85,7 @@ fun CategoryManageDialog(
                 // Add new category input
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Bottom
                 ) {
                     OutlinedTextField(
                         value = newCategoryName,
@@ -111,8 +111,8 @@ fun CategoryManageDialog(
                             containerColor = OceanBluePrimary,
                             contentColor = Color.White
                         ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(54.dp)
+                        shape = OutlinedTextFieldDefaults.shape,
+                        modifier = Modifier.height(56.dp)
                     ) {
                         Icon(imageVector = Icons.Default.Add, contentDescription = "Tambah", tint = Color.White)
                     }
