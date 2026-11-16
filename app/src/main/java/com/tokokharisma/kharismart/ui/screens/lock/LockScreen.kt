@@ -88,6 +88,10 @@ fun LockScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(Unit) {
+        viewModel.startObservingUsers()
+    }
+
     LaunchedEffect(uiState.authenticatedUser) {
         uiState.authenticatedUser?.let { user ->
             onLoginSuccess(user)
@@ -190,11 +194,13 @@ private fun LockScreenMainContent(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // User Selection chips (if multiple active staff)
+            // User Selection chips (if active staff exists)
             if (uiState.activeUsers.isNotEmpty()) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
                 ) {
                     items(uiState.activeUsers, key = { it.userId }) { user ->
                         val isSelected = uiState.selectedUser?.userId == user.userId

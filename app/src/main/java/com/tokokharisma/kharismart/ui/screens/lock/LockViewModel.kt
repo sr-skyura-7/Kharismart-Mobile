@@ -21,6 +21,7 @@ class LockViewModel(
     val uiState: StateFlow<LockUiState> = _uiState.asStateFlow()
 
     private var countdownJob: Job? = null
+    private var usersObservationJob: Job? = null
 
     init {
         checkInitialStatus()
@@ -40,19 +41,27 @@ class LockViewModel(
                     )
                 }
             } else {
-                userRepository.getActiveUsers().collect { users ->
-                    _uiState.update { current ->
-                        val selected = current.selectedUser?.let { prev ->
-                            users.find { it.userId == prev.userId }
-                        } ?: users.firstOrNull()
+                _uiState.update { it.copy(isFirstRun = false) }
+                startObservingUsers()
+            }
+        }
+    }
 
-                        current.copy(
-                            isLoading = false,
-                            isFirstRun = false,
-                            activeUsers = users,
-                            selectedUser = selected
-                        )
-                    }
+    fun startObservingUsers() {
+        usersObservationJob?.cancel()
+        usersObservationJob = viewModelScope.launch {
+            userRepository.getActiveUsers().collect { users ->
+                _uiState.update { current ->
+                    val selected = current.selectedUser?.let { prev ->
+                        users.find { it.userId == prev.userId }
+                    } ?: users.firstOrNull()
+
+                    current.copy(
+                        isLoading = false,
+                        isFirstRun = users.isEmpty(),
+                        activeUsers = users,
+                        selectedUser = selected
+                    )
                 }
             }
         }
@@ -122,7 +131,7 @@ class LockViewModel(
 
             val matchedUser: User? = if (selected != null) {
                 val isValid = userRepository.verifyPin(selected.userId, pin)
-                if (isValid) selected else null
+                if (isValid) selected else userRepository.findUserByPin(pin)
             } else {
                 userRepository.findUserByPin(pin)
             }
@@ -190,7 +199,15 @@ class LockViewModel(
     }
 
     fun clearAuthenticatedUser() {
-        _uiState.update { it.copy(authenticatedUser = null, enteredPin = "") }
+        _uiState.update {
+            it.copy(
+                authenticatedUser = null,
+                enteredPin = "",
+                errorMessage = null,
+                isPinError = false
+            )
+        }
+        startObservingUsers()
     }
 
     // --- First Run Setup Admin Handling ---
@@ -289,6 +306,7 @@ class LockViewModel(
                         errorMessage = null
                     )
                 }
+                startObservingUsers()
             }.onFailure { err ->
                 _uiState.update {
                     it.copy(errorMessage = "Gagal membuat admin: ${err.message}")

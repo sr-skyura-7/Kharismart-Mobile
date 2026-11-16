@@ -147,6 +147,44 @@ class LockViewModelTest {
         assertFalse(viewModel.uiState.value.isLockedOut)
         assertEquals(0, viewModel.uiState.value.failedAttempts)
     }
+
+    @Test
+    fun `adding new staff updates active users and allows cashier login`() = runTest {
+        val adminPin = "123456"
+        val adminUser = User(
+            userId = 1,
+            username = "admin",
+            name = "Owner",
+            pinHash = PasswordHasher.hashPin(adminPin),
+            role = Role.ADMIN
+        )
+        fakeRepository.users.add(adminUser)
+
+        val viewModel = LockViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.activeUsers.size)
+
+        // Admin adds staff in background (like in Settings)
+        val cashierPin = "654321"
+        fakeRepository.createStaff("Siti", "siti", cashierPin, Role.CASHIER)
+        viewModel.clearAuthenticatedUser()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Active users now contains both Admin and Siti!
+        assertEquals(2, viewModel.uiState.value.activeUsers.size)
+        val cashierUser = viewModel.uiState.value.activeUsers.find { it.role == Role.CASHIER }
+        assertNotNull(cashierUser)
+
+        // Select cashier and login with cashier PIN
+        viewModel.selectUser(cashierUser!!)
+        for (ch in cashierPin) {
+            viewModel.onDigitEntered(ch.toString())
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(cashierUser.userId, viewModel.uiState.value.authenticatedUser?.userId)
+    }
 }
 
 class FakeUserRepository : UserRepository {
