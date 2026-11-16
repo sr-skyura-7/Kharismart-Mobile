@@ -67,6 +67,7 @@ class KharismartApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.tokokharisma.kharismart.utils.audio.SoundEffectHelper.init(this)
         database = KharismartDatabase.getInstance(this)
         preferencesHelper = StorePreferencesHelper(this)
         userRepository = UserRepositoryImpl(database.userDao())
