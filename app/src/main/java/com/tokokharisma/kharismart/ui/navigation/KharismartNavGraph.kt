@@ -181,7 +181,25 @@ fun KharismartNavGraph(
             )
         }
 
-        composable(Screen.Dashboard.route) {
+        composable(
+            route = Screen.Dashboard.route,
+            exitTransition = {
+                if (targetState.destination.route == Screen.StoreMenu.route) {
+                    slideOutHorizontally(
+                        targetOffsetX = { (it * 0.12f).toInt() },
+                        animationSpec = tween(durationMillis = 260, easing = FastOutLinearInEasing)
+                    ) + fadeOut(animationSpec = tween(durationMillis = 180))
+                } else null
+            },
+            popEnterTransition = {
+                if (initialState.destination.route == Screen.StoreMenu.route) {
+                    slideInHorizontally(
+                        initialOffsetX = { (it * 0.12f).toInt() },
+                        animationSpec = tween(durationMillis = 260, easing = LinearOutSlowInEasing)
+                    ) + fadeIn(animationSpec = tween(durationMillis = 180))
+                } else null
+            }
+        ) {
             currentUser?.let { user ->
                 val dashboardViewModel: DashboardViewModel = viewModel {
                     DashboardViewModel(app.dashboardRepository)
@@ -214,7 +232,33 @@ fun KharismartNavGraph(
             }
         }
 
-        composable(Screen.StoreMenu.route) {
+        composable(
+            route = Screen.StoreMenu.route,
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { -it },
+                    animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+                ) + fadeIn(animationSpec = tween(durationMillis = 200))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { -it },
+                    animationSpec = tween(durationMillis = 240, easing = FastOutLinearInEasing)
+                ) + fadeOut(animationSpec = tween(durationMillis = 180))
+            },
+            popEnterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { -it },
+                    animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing)
+                ) + fadeIn(animationSpec = tween(durationMillis = 200))
+            },
+            popExitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { -it },
+                    animationSpec = tween(durationMillis = 240, easing = FastOutLinearInEasing)
+                ) + fadeOut(animationSpec = tween(durationMillis = 180))
+            }
+        ) {
             currentUser?.let { user ->
                 val dashboardViewModel: DashboardViewModel = viewModel {
                     DashboardViewModel(app.dashboardRepository)
