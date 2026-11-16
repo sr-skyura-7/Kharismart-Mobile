@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.domain.repository.UserRepository
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import com.tokokharisma.kharismart.utils.security.PasswordHasher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -175,6 +176,7 @@ class LockViewModel(
                 }
             } else {
                 // Failed login
+                SoundEffectHelper.playErrorAlert()
                 val newFailed = currentState.failedAttempts + 1
                 if (newFailed >= 5) {
                     triggerLockout()

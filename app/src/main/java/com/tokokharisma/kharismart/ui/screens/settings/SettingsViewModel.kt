@@ -36,6 +36,8 @@ class SettingsViewModel(
     private val _backupFileReady = MutableStateFlow<File?>(null)
     private val _showFactoryResetDialog = MutableStateFlow(false)
     private val _isFactoryResetting = MutableStateFlow(false)
+    private val _resetTargetToConfirm = MutableStateFlow<ResetTarget?>(null)
+    private val _isResettingModule = MutableStateFlow(false)
     private val _successMessage = MutableStateFlow<String?>(null)
     private val _errorMessage = MutableStateFlow<String?>(null)
 
@@ -55,6 +57,8 @@ class SettingsViewModel(
         )
     }.combine(preferencesHelper.fontScale) { state, scale ->
         state.copy(fontScale = scale)
+    }.combine(preferencesHelper.soundEffectsEnabled) { state, soundEnabled ->
+        state.copy(soundEffectsEnabled = soundEnabled)
     }.combine(_showAddStaffDialog) { state, showAdd ->
         state.copy(showAddStaffDialog = showAdd)
     }.combine(_staffForPinReset) { state, resetUser ->
@@ -73,6 +77,10 @@ class SettingsViewModel(
         state.copy(showFactoryResetDialog = showReset)
     }.combine(_isFactoryResetting) { state, resetting ->
         state.copy(isFactoryResetting = resetting)
+    }.combine(_resetTargetToConfirm) { state, target ->
+        state.copy(resetTargetToConfirm = target)
+    }.combine(_isResettingModule) { state, resettingModule ->
+        state.copy(isResettingModule = resettingModule)
     }.combine(_successMessage) { state, success ->
         state.copy(successMessage = success)
     }.combine(_errorMessage) { state, error ->
@@ -204,66 +212,184 @@ class SettingsViewModel(
         }
     }
 
+    fun setSoundEffectsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                preferencesHelper.setSoundEffectsEnabled(enabled)
+                com.tokokharisma.kharismart.utils.audio.SoundEffectHelper.isEnabled = enabled
+                _successMessage.value = if (enabled) "Efek suara kasir diaktifkan" else "Efek suara kasir dinonaktifkan"
+            } catch (e: Exception) {
+                _errorMessage.value = e.message ?: "Gagal mengubah pengaturan efek suara"
+            }
+        }
+    }
+
+    fun openResetConfirmDialog(target: ResetTarget) {
+        _resetTargetToConfirm.value = target
+    }
+
+    fun closeResetConfirmDialog() {
+        _resetTargetToConfirm.value = null
+    }
+
     fun openFactoryResetDialog() {
-        _showFactoryResetDialog.value = true
+        _resetTargetToConfirm.value = ResetTarget.FACTORY_RESET
     }
 
     fun closeFactoryResetDialog() {
-        _showFactoryResetDialog.value = false
+        _resetTargetToConfirm.value = null
+    }
+
+    fun performSelectiveReset(
+        target: ResetTarget,
+        context: Context,
+        database: KharismartDatabase,
+        onFactoryResetCompleted: (() -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            _isResettingModule.value = true
+            _isFactoryResetting.value = (target == ResetTarget.FACTORY_RESET)
+            try {
+                when (target) {
+                    ResetTarget.TRANSACTIONS -> {
+                        withContext(Dispatchers.IO) {
+                            database.runInTransaction {
+                                val db = database.openHelper.writableDatabase
+                                db.execSQL("DELETE FROM transaction_items")
+                                db.execSQL("DELETE FROM transactions")
+                                try {
+                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'transactions')")
+                                } catch (_: Exception) {}
+                            }
+                            try {
+                                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+                            } catch (_: Exception) {}
+                        }
+                        _successMessage.value = "Seluruh riwayat transaksi penjualan berhasil direset bersih"
+                    }
+                    ResetTarget.PRODUCTS -> {
+                        withContext(Dispatchers.IO) {
+                            database.runInTransaction {
+                                val db = database.openHelper.writableDatabase
+                                db.execSQL("DELETE FROM transaction_items")
+                                db.execSQL("DELETE FROM stock_movements")
+                                db.execSQL("DELETE FROM products")
+                                db.execSQL("DELETE FROM categories")
+                                try {
+                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'stock_movements', 'products', 'categories')")
+                                } catch (_: Exception) {}
+                            }
+                            val photosDir = ImageStorageHelper.getPhotosDirectory(context)
+                            if (photosDir.exists()) {
+                                photosDir.deleteRecursively()
+                            }
+                            try {
+                                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+                            } catch (_: Exception) {}
+                        }
+                        _successMessage.value = "Seluruh data master produk, kategori, dan stok berhasil direset bersih"
+                    }
+                    ResetTarget.FINANCES -> {
+                        withContext(Dispatchers.IO) {
+                            database.runInTransaction {
+                                val db = database.openHelper.writableDatabase
+                                db.execSQL("DELETE FROM finance")
+                                try {
+                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name = 'finance'")
+                                } catch (_: Exception) {}
+                            }
+                            try {
+                                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+                            } catch (_: Exception) {}
+                        }
+                        _successMessage.value = "Seluruh catatan kas & keuangan toko berhasil direset bersih"
+                    }
+                    ResetTarget.DEBTS -> {
+                        withContext(Dispatchers.IO) {
+                            database.runInTransaction {
+                                val db = database.openHelper.writableDatabase
+                                db.execSQL("DELETE FROM debt_payments")
+                                db.execSQL("DELETE FROM debts")
+                                try {
+                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('debt_payments', 'debts')")
+                                } catch (_: Exception) {}
+                            }
+                            try {
+                                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+                            } catch (_: Exception) {}
+                        }
+                        _successMessage.value = "Seluruh catatan hutang & piutang pelanggan berhasil direset bersih"
+                    }
+                    ResetTarget.STAFF -> {
+                        withContext(Dispatchers.IO) {
+                            database.runInTransaction {
+                                val db = database.openHelper.writableDatabase
+                                db.execSQL("DELETE FROM users WHERE role != '${Role.ADMIN}'")
+                            }
+                            try {
+                                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+                            } catch (_: Exception) {}
+                        }
+                        _successMessage.value = "Seluruh akun staf kasir berhasil direset (Akun Admin tetap aman)"
+                    }
+                    ResetTarget.STORE_PREFERENCES -> {
+                        preferencesHelper.setStoreName("TOKO KHARISMA")
+                        preferencesHelper.setStoreAddress("Jl. Raya Kharisma • POS Kharismart")
+                        preferencesHelper.setReceiptFooter("Terima kasih atas kunjungan Anda")
+                        preferencesHelper.setMonthlyRevenueTarget(10_000_000L)
+                        _successMessage.value = "Pengaturan profil toko berhasil dikembalikan ke default"
+                    }
+                    ResetTarget.FACTORY_RESET -> {
+                        withContext(Dispatchers.IO) {
+                            database.runInTransaction {
+                                val db = database.openHelper.writableDatabase
+                                db.execSQL("DELETE FROM transaction_items")
+                                db.execSQL("DELETE FROM transactions")
+                                db.execSQL("DELETE FROM debt_payments")
+                                db.execSQL("DELETE FROM debts")
+                                db.execSQL("DELETE FROM stock_movements")
+                                db.execSQL("DELETE FROM products")
+                                db.execSQL("DELETE FROM categories")
+                                db.execSQL("DELETE FROM finance")
+                                db.execSQL("DELETE FROM users WHERE role != '${Role.ADMIN}'")
+                                db.execSQL("UPDATE users SET status = 1 WHERE role = '${Role.ADMIN}'")
+                                try {
+                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'transactions', 'debt_payments', 'debts', 'stock_movements', 'products', 'categories', 'finance')")
+                                } catch (_: Exception) {}
+                            }
+                            try {
+                                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+                            } catch (_: Exception) {}
+                        }
+                        val photosDir = ImageStorageHelper.getPhotosDirectory(context)
+                        if (photosDir.exists()) {
+                            photosDir.deleteRecursively()
+                        }
+                        preferencesHelper.clearAllPreferences()
+                        try {
+                            context.cacheDir.deleteRecursively()
+                        } catch (_: Exception) {}
+                        _successMessage.value = "Aplikasi berhasil direset ke setelan awal pabrik"
+                        _resetTargetToConfirm.value = null
+                        _isResettingModule.value = false
+                        _isFactoryResetting.value = false
+                        onFactoryResetCompleted?.invoke()
+                        return@launch
+                    }
+                }
+                _isResettingModule.value = false
+                _isFactoryResetting.value = false
+                _resetTargetToConfirm.value = null
+            } catch (e: Exception) {
+                _isResettingModule.value = false
+                _isFactoryResetting.value = false
+                _errorMessage.value = "Gagal mereset data: ${e.message}"
+            }
+        }
     }
 
     fun performFactoryReset(context: Context, database: KharismartDatabase, onResetCompleted: () -> Unit) {
-        viewModelScope.launch {
-            _isFactoryResetting.value = true
-            try {
-                // 1. Clear operational tables while preserving Admin account(s)
-                withContext(Dispatchers.IO) {
-                    database.runInTransaction {
-                        val db = database.openHelper.writableDatabase
-                        db.execSQL("DELETE FROM transaction_items")
-                        db.execSQL("DELETE FROM transactions")
-                        db.execSQL("DELETE FROM debt_payments")
-                        db.execSQL("DELETE FROM debts")
-                        db.execSQL("DELETE FROM stock_movements")
-                        db.execSQL("DELETE FROM products")
-                        db.execSQL("DELETE FROM categories")
-                        db.execSQL("DELETE FROM finance")
-                        // Preserve Admin user account(s), remove staff/cashier accounts
-                        db.execSQL("DELETE FROM users WHERE role != '${Role.ADMIN}'")
-                        db.execSQL("UPDATE users SET status = 1 WHERE role = '${Role.ADMIN}'")
-                        try {
-                            db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'transactions', 'debt_payments', 'debts', 'stock_movements', 'products', 'categories', 'finance')")
-                        } catch (_: Exception) {}
-                    }
-                    try {
-                        database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
-                    } catch (_: Exception) {}
-                }
-
-                // 2. Delete product photos directory
-                val photosDir = ImageStorageHelper.getPhotosDirectory(context)
-                if (photosDir.exists()) {
-                    photosDir.deleteRecursively()
-                }
-
-                // 3. Clear all Store Preferences (reset store name, target, etc.)
-                preferencesHelper.clearAllPreferences()
-
-                // 4. Clear cache directory (temp export and backup zips)
-                try {
-                    context.cacheDir.deleteRecursively()
-                } catch (_: Exception) {}
-
-                _isFactoryResetting.value = false
-                _showFactoryResetDialog.value = false
-                _successMessage.value = "Aplikasi berhasil direset ke setelan awal pabrik"
-
-                onResetCompleted()
-            } catch (e: Exception) {
-                _isFactoryResetting.value = false
-                _errorMessage.value = "Gagal mereset aplikasi: ${e.message}"
-            }
-        }
+        performSelectiveReset(ResetTarget.FACTORY_RESET, context, database, onResetCompleted)
     }
 
     fun createBackup(context: Context, database: KharismartDatabase) {

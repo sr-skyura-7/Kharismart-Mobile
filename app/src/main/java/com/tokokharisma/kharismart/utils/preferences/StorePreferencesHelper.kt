@@ -1,6 +1,7 @@
 package com.tokokharisma.kharismart.utils.preferences
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -18,6 +19,11 @@ class StorePreferencesHelper(private val context: Context) {
     private val storeAddressKey = stringPreferencesKey("store_address")
     private val receiptFooterKey = stringPreferencesKey("receipt_footer")
     private val fontScaleKey = floatPreferencesKey("app_font_scale")
+    private val soundEffectsKey = booleanPreferencesKey("sound_effects_enabled")
+
+    val soundEffectsEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[soundEffectsKey] ?: true
+    }
 
     val fontScale: Flow<Float> = context.dataStore.data.map { preferences ->
         preferences[fontScaleKey] ?: 1.0f
@@ -66,6 +72,12 @@ class StorePreferencesHelper(private val context: Context) {
     suspend fun setFontScale(scale: Float) {
         context.dataStore.edit { preferences ->
             preferences[fontScaleKey] = scale
+        }
+    }
+
+    suspend fun setSoundEffectsEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[soundEffectsKey] = enabled
         }
     }
 

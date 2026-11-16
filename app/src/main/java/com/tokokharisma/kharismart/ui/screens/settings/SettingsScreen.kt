@@ -29,15 +29,20 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
@@ -64,6 +69,8 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -146,12 +153,12 @@ fun SettingsScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.8.7"
+    val versionName = packageInfo?.versionName ?: "1.8.8"
     val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-        packageInfo?.longVersionCode ?: 13L
+        packageInfo?.longVersionCode ?: 14L
     } else {
         @Suppress("DEPRECATION")
-        packageInfo?.versionCode?.toLong() ?: 13L
+        packageInfo?.versionCode?.toLong() ?: 14L
     }
 
     // Sync input fields when uiState emits initial preferences
@@ -522,6 +529,54 @@ fun SettingsScreen(
                                     )
                                 }
                             }
+
+                            HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 12.dp))
+
+                            // Sound Effects Toggle
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(SkyBlueContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                            contentDescription = null,
+                                            tint = OceanBluePrimary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = "Efek Suara Kasir",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = TextPrimary
+                                        )
+                                        Text(
+                                            text = "Suara beep scanner & nada sukses checkout",
+                                            fontSize = 11.sp,
+                                            color = TextSecondary
+                                        )
+                                    }
+                                }
+                                Switch(
+                                    checked = uiState.soundEffectsEnabled,
+                                    onCheckedChange = { viewModel.setSoundEffectsEnabled(it) },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = OceanBluePrimary
+                                    )
+                                )
+                            }
                         }
                     }
                 }
@@ -747,44 +802,91 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 6. SETELAN PABRIK (FACTORY RESET)
+            // 6. MANAJEMEN & RESET DATA SELEKTIF
             // ---------------------------------------------------------
             item {
-                SectionTitle(title = "ZONA BAHAYA", icon = Icons.Default.Warning)
+                SectionTitle(title = "MANAJEMEN & RESET DATA SELEKTIF", icon = Icons.Default.DeleteSweep)
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = StatusDanger.copy(alpha = 0.04f)),
-                    border = BorderStroke(1.dp, StatusDanger.copy(alpha = 0.25f))
+                    colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+                    border = BorderStroke(1.dp, BorderStroke)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = StatusDanger,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Kembalikan ke Setelan Pabrik",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = StatusDanger
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Menghapus seluruh katalog produk, riwayat transaksi, buku kas, catatan hutang, dan akun staf. Aplikasi akan kembali seperti instalasi awal baru.",
-                            fontSize = 11.sp,
+                            text = "Reset data operasional secara selektif per menu tanpa perlu menghapus seluruh sistem aplikasi. Pilih modul yang ingin dibersihkan:",
+                            fontSize = 11.5.sp,
                             color = TextSecondary,
                             lineHeight = 16.sp
                         )
+
                         Spacer(modifier = Modifier.height(14.dp))
+
+                        // 1. Reset Riwayat Transaksi
+                        SelectiveResetItem(
+                            icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                            title = "Reset Riwayat Transaksi",
+                            subtitle = "Hapus riwayat penjualan & nota (Produk & stok aman)",
+                            onClick = { viewModel.openResetConfirmDialog(ResetTarget.TRANSACTIONS) }
+                        )
+
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.6f), modifier = Modifier.padding(vertical = 6.dp))
+
+                        // 2. Reset Data Produk & Stok
+                        SelectiveResetItem(
+                            icon = Icons.Default.Inventory,
+                            title = "Reset Data Produk & Stok",
+                            subtitle = "Hapus daftar produk, kategori, stok, & foto produk",
+                            onClick = { viewModel.openResetConfirmDialog(ResetTarget.PRODUCTS) }
+                        )
+
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.6f), modifier = Modifier.padding(vertical = 6.dp))
+
+                        // 3. Reset Buku Kas & Keuangan
+                        SelectiveResetItem(
+                            icon = Icons.Default.MonetizationOn,
+                            title = "Reset Buku Kas & Keuangan",
+                            subtitle = "Hapus catatan arus kas masuk, keluar, & beban toko",
+                            onClick = { viewModel.openResetConfirmDialog(ResetTarget.FINANCES) }
+                        )
+
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.6f), modifier = Modifier.padding(vertical = 6.dp))
+
+                        // 4. Reset Buku Hutang & Piutang
+                        SelectiveResetItem(
+                            icon = Icons.Default.Payments,
+                            title = "Reset Buku Hutang & Piutang",
+                            subtitle = "Hapus catatan piutang pelanggan & riwayat cicilan",
+                            onClick = { viewModel.openResetConfirmDialog(ResetTarget.DEBTS) }
+                        )
+
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.6f), modifier = Modifier.padding(vertical = 6.dp))
+
+                        // 5. Reset Akun Staf Kasir
+                        SelectiveResetItem(
+                            icon = Icons.Default.ManageAccounts,
+                            title = "Reset Akun Staf Kasir",
+                            subtitle = "Hapus akun staf kasir tambahan (Akun Admin tetap aman)",
+                            onClick = { viewModel.openResetConfirmDialog(ResetTarget.STAFF) }
+                        )
+
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.6f), modifier = Modifier.padding(vertical = 6.dp))
+
+                        // 6. Reset Setelan Profil Toko
+                        SelectiveResetItem(
+                            icon = Icons.Default.Storefront,
+                            title = "Reset Setelan Toko",
+                            subtitle = "Kembalikan nama toko, alamat, footer struk ke default",
+                            onClick = { viewModel.openResetConfirmDialog(ResetTarget.STORE_PREFERENCES) }
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // 7. Reset Total Pabrik
                         Button(
                             onClick = { viewModel.openFactoryResetDialog() },
-                            enabled = !uiState.isFactoryResetting,
+                            enabled = !uiState.isFactoryResetting && !uiState.isResettingModule,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -792,15 +894,9 @@ fun SettingsScreen(
                                 contentColor = Color.White
                             )
                         ) {
-                            if (uiState.isFactoryResetting) {
-                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Sedang Mereset...", fontSize = 12.sp, color = Color.White)
-                            } else {
-                                Icon(imageVector = Icons.Default.DeleteForever, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Kembalikan ke Setelan Pabrik", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
-                            }
+                            Icon(imageVector = Icons.Default.DeleteForever, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Kembalikan ke Setelan Pabrik (Reset Total)", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
                         }
                     }
                 }
@@ -812,53 +908,74 @@ fun SettingsScreen(
         }
     }
 
-    // Factory Reset Confirmation Dialog
-    if (uiState.showFactoryResetDialog) {
+    // Selective Reset & Factory Reset Confirmation Dialog
+    uiState.resetTargetToConfirm?.let { target ->
         AlertDialog(
-            onDismissRequest = { if (!uiState.isFactoryResetting) viewModel.closeFactoryResetDialog() },
-            title = { Text("Konfirmasi Setelan Pabrik", fontWeight = FontWeight.Bold, color = StatusDanger) },
+            onDismissRequest = { if (!uiState.isResettingModule) viewModel.closeResetConfirmDialog() },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = StatusDanger,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = target.title,
+                        fontWeight = FontWeight.Bold,
+                        color = StatusDanger,
+                        fontSize = 15.sp
+                    )
+                }
+            },
             text = {
                 Column {
                     Text(
-                        text = "PERINGATAN: Semua data toko, produk, riwayat penjualan, buku kas, piutang, dan akun staf kasir akan dihapus secara permanen dari perangkat ini! Akun Admin tetap dipertahankan untuk keamanan login.",
-                        color = StatusDanger,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
+                        text = target.confirmationWarning,
+                        color = TextPrimary,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Pastikan Anda sudah mencadangkan (Backup ZIP) jika masih membutuhkan data tersebut. Apakah Anda yakin ingin melanjutkan?",
-                        fontSize = 12.sp,
-                        color = TextPrimary
+                        text = "Tindakan ini tidak dapat dibatalkan. Pastikan Anda sudah membuat Backup ZIP jika masih membutuhkan data ini.",
+                        fontSize = 11.5.sp,
+                        color = TextSecondary,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.performFactoryReset(context, database) {
+                        viewModel.performSelectiveReset(target, context, database) {
                             onFactoryResetCompleted()
                         }
                     },
-                    enabled = !uiState.isFactoryResetting,
+                    enabled = !uiState.isResettingModule,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = StatusDanger,
                         contentColor = Color.White
                     )
                 ) {
-                    if (uiState.isFactoryResetting) {
+                    if (uiState.isResettingModule) {
                         CircularProgressIndicator(color = Color.White, modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Mereset...", color = Color.White)
                     } else {
-                        Text("Hapus Semua & Reset", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (target.isTotalReset) "Ya, Reset Total" else "Ya, Reset Menu Ini",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = { viewModel.closeFactoryResetDialog() },
-                    enabled = !uiState.isFactoryResetting
+                    onClick = { viewModel.closeResetConfirmDialog() },
+                    enabled = !uiState.isResettingModule
                 ) {
                     Text("Batal", color = TextSecondary)
                 }
@@ -964,5 +1081,60 @@ private fun SettingMenuTile(
             tint = OceanBluePrimary,
             modifier = Modifier.size(18.dp)
         )
+    }
+}
+
+@Composable
+private fun SelectiveResetItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(StatusDanger.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = StatusDanger,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = TextSecondary
+            )
+        }
+        OutlinedButton(
+            onClick = onClick,
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+            border = BorderStroke(1.dp, StatusDanger.copy(alpha = 0.4f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDanger)
+        ) {
+            Text("Reset", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StatusDanger)
+        }
     }
 }

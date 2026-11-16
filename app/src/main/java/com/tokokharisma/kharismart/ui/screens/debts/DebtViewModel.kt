@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tokokharisma.kharismart.domain.model.Debt
 import com.tokokharisma.kharismart.domain.repository.DebtRepository
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -108,9 +109,11 @@ class DebtViewModel(
                 notes = notes
             )
             result.onSuccess {
+                SoundEffectHelper.playSuccessChime()
                 _successMessage.value = "Pembayaran piutang berhasil dicatat"
                 _selectedDebtForPayment.value = null
             }.onFailure { e ->
+                SoundEffectHelper.playErrorAlert()
                 _errorMessage.value = e.message ?: "Gagal memproses pembayaran piutang"
             }
         }

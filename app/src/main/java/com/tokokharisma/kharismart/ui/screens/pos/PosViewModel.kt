@@ -6,6 +6,7 @@ import com.tokokharisma.kharismart.domain.model.CartItem
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
 import com.tokokharisma.kharismart.domain.repository.SaleRepository
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -77,6 +78,7 @@ class PosViewModel(
 
     fun addToCart(product: Product, quantity: Int = 1) {
         if (product.stock <= 0) {
+            SoundEffectHelper.playErrorAlert()
             _uiState.update { it.copy(userMessage = "Stok '${product.name}' sudah habis") }
             return
         }
@@ -88,6 +90,7 @@ class PosViewModel(
             val existing = currentList[existingIndex]
             val newQty = existing.quantity + quantity
             if (newQty > product.stock) {
+                SoundEffectHelper.playErrorAlert()
                 _uiState.update {
                     it.copy(userMessage = "Maksimal stok tercapai untuk '${product.name}' (${product.stock})")
                 }
@@ -99,6 +102,7 @@ class PosViewModel(
             currentList.add(CartItem(product = product, quantity = initialQty))
         }
 
+        SoundEffectHelper.playBeep()
         _uiState.update { it.copy(cartItems = currentList) }
     }
 
@@ -178,6 +182,7 @@ class PosViewModel(
                     )
                 }
             } else {
+                SoundEffectHelper.playErrorAlert()
                 _uiState.update {
                     it.copy(
                         errorMessage = "Barcode '$cleanBarcode' tidak ditemukan di master produk",
@@ -220,6 +225,7 @@ class PosViewModel(
 
             result.fold(
                 onSuccess = { transaction ->
+                    SoundEffectHelper.playSuccessChime()
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -233,6 +239,7 @@ class PosViewModel(
                     }
                 },
                 onFailure = { error ->
+                    SoundEffectHelper.playErrorAlert()
                     _uiState.update {
                         it.copy(
                             isLoading = false,

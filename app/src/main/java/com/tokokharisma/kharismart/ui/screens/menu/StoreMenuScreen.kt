@@ -98,7 +98,7 @@ fun StoreMenuScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.8.7"
+    val versionName = packageInfo?.versionName ?: "1.8.8"
 
     Box(
         modifier = modifier
@@ -426,7 +426,7 @@ fun StoreMenuScreen(
     if (showAboutDialog) {
         AboutAppDialog(
             versionName = versionName,
-            versionCode = 13L,
+            versionCode = 14L,
             onDismiss = { showAboutDialog = false }
         )
     }
