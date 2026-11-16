@@ -218,10 +218,10 @@ fun DashboardScreen(
             bottomBar = {
                 KharismartBottomBar(
                     currentRoute = Screen.Dashboard.route,
+                    onNavigateToDashboard = { /* Current Screen */ },
                     onNavigateToInventory = onNavigateToInventory,
-                    onNavigateToFinance = onNavigateToFinance,
                     onNavigateToPos = onNavigateToPos,
-                    onNavigateToDebtLedger = onNavigateToDebtLedger,
+                    onNavigateToFinance = onNavigateToFinance,
                     onNavigateToHistory = onNavigateToHistory
                 )
             },
@@ -294,7 +294,84 @@ fun DashboardScreen(
                     }
                 }
 
-                // 3. Low Stock Alerts
+                // 3. Menu & Fitur Lainnya (Akses Cepat Buku Hutang)
+                item {
+                    Text(
+                        text = "MENU & FITUR LAINNYA",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(onClick = onNavigateToDebtLedger),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        border = CardDefaults.outlinedCardBorder().copy(
+                            brush = androidx.compose.ui.graphics.SolidColor(BorderStroke)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(SkyBlueContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Payments,
+                                        contentDescription = "Buku Hutang",
+                                        tint = OceanBluePrimary,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "Buku Hutang & Piutang",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = TextPrimary
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = if (overview.totalReceivables > 0)
+                                            "Tagihan aktif: ${overview.totalReceivables.toRupiah()}"
+                                        else
+                                            "Catat tempo & kelola hutang pelanggan",
+                                        fontSize = 12.sp,
+                                        color = if (overview.totalReceivables > 0) StatusWarning else TextSecondary
+                                    )
+                                }
+                            }
+
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Buka",
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+
+                // 4. Low Stock Alerts
             if (uiState.lowStockProducts.isNotEmpty()) {
                 item {
                     Row(

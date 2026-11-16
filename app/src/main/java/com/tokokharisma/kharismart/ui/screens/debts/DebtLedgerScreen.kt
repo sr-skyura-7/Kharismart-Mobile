@@ -102,6 +102,7 @@ fun DebtLedgerScreen(
     saleRepository: SaleRepository,
     currentUser: User,
     onNavigateBack: () -> Unit,
+    onNavigateToDashboard: () -> Unit = {},
     onNavigateToInventory: () -> Unit = {},
     onNavigateToFinance: () -> Unit = {},
     onNavigateToPos: () -> Unit = {},
@@ -183,10 +184,10 @@ fun DebtLedgerScreen(
         bottomBar = {
             KharismartBottomBar(
                 currentRoute = Screen.DebtLedger.route,
+                onNavigateToDashboard = onNavigateToDashboard,
                 onNavigateToInventory = onNavigateToInventory,
-                onNavigateToFinance = onNavigateToFinance,
                 onNavigateToPos = onNavigateToPos,
-                onNavigateToDebtLedger = {},
+                onNavigateToFinance = onNavigateToFinance,
                 onNavigateToHistory = onNavigateToHistory
             )
         },

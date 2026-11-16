@@ -79,6 +79,7 @@ fun HistoryScreen(
     viewModel: HistoryViewModel,
     currentUser: User,
     onNavigateBack: () -> Unit,
+    onNavigateToDashboard: () -> Unit = {},
     onNavigateToInventory: () -> Unit = {},
     onNavigateToFinance: () -> Unit = {},
     onNavigateToPos: () -> Unit = {},
@@ -141,10 +142,10 @@ fun HistoryScreen(
         bottomBar = {
             KharismartBottomBar(
                 currentRoute = Screen.History.route,
+                onNavigateToDashboard = onNavigateToDashboard,
                 onNavigateToInventory = onNavigateToInventory,
-                onNavigateToFinance = onNavigateToFinance,
                 onNavigateToPos = onNavigateToPos,
-                onNavigateToDebtLedger = onNavigateToDebtLedger,
+                onNavigateToFinance = onNavigateToFinance,
                 onNavigateToHistory = {}
             )
         }

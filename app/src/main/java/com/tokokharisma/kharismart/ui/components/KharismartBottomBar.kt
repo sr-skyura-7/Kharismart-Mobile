@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Payments
@@ -49,15 +50,15 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 
 /**
  * Persistent Bottom Navigation Bar for Kharismart POS.
- * Stays visible across all main screens (Dashboard, Kasir, Barang, Buku Kas, Hutang, Riwayat).
+ * Stays visible across all main screens (Dashboard, Barang, Kasir, Buku Kas, Riwayat).
  */
 @Composable
 fun KharismartBottomBar(
     currentRoute: String,
+    onNavigateToDashboard: () -> Unit,
     onNavigateToInventory: () -> Unit,
-    onNavigateToFinance: () -> Unit,
     onNavigateToPos: () -> Unit,
-    onNavigateToDebtLedger: () -> Unit,
+    onNavigateToFinance: () -> Unit,
     onNavigateToHistory: () -> Unit,
     modifier: Modifier = Modifier,
     cartBadgeCount: Int = 0
@@ -75,21 +76,21 @@ fun KharismartBottomBar(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 1. Inventaris (Barang)
+            // 1. Dashboard (Paling Kiri)
+            BottomMenuItem(
+                icon = Icons.Default.Dashboard,
+                label = "Dashboard",
+                isSelected = currentRoute == Screen.Dashboard.route,
+                onClick = onNavigateToDashboard,
+                modifier = Modifier.weight(1f)
+            )
+
+            // 2. Inventaris (Barang)
             BottomMenuItem(
                 icon = Icons.Default.Inventory,
                 label = "Barang",
                 isSelected = currentRoute == Screen.Inventory.route,
                 onClick = onNavigateToInventory,
-                modifier = Modifier.weight(1f)
-            )
-
-            // 2. Buku Kas
-            BottomMenuItem(
-                icon = Icons.Default.MonetizationOn,
-                label = "Buku Kas",
-                isSelected = currentRoute == Screen.Finance.route,
-                onClick = onNavigateToFinance,
                 modifier = Modifier.weight(1f)
             )
 
@@ -101,12 +102,12 @@ fun KharismartBottomBar(
                 modifier = Modifier.weight(1.2f)
             )
 
-            // 4. Buku Hutang
+            // 4. Buku Kas
             BottomMenuItem(
-                icon = Icons.Default.Payments,
-                label = "Hutang",
-                isSelected = currentRoute == Screen.DebtLedger.route,
-                onClick = onNavigateToDebtLedger,
+                icon = Icons.Default.MonetizationOn,
+                label = "Buku Kas",
+                isSelected = currentRoute == Screen.Finance.route,
+                onClick = onNavigateToFinance,
                 modifier = Modifier.weight(1f)
             )
 

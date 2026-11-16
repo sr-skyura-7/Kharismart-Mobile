@@ -124,6 +124,7 @@ fun PosScreen(
     viewModel: PosViewModel,
     currentUser: User,
     onNavigateBack: () -> Unit,
+    onNavigateToDashboard: () -> Unit = {},
     onNavigateToInventory: () -> Unit = {},
     onNavigateToFinance: () -> Unit = {},
     onNavigateToDebtLedger: () -> Unit = {},
@@ -192,10 +193,10 @@ fun PosScreen(
                 KharismartBottomBar(
                     currentRoute = Screen.Pos.route,
                     cartBadgeCount = uiState.totalItemsCount,
+                    onNavigateToDashboard = onNavigateToDashboard,
                     onNavigateToInventory = onNavigateToInventory,
-                    onNavigateToFinance = onNavigateToFinance,
                     onNavigateToPos = {},
-                    onNavigateToDebtLedger = onNavigateToDebtLedger,
+                    onNavigateToFinance = onNavigateToFinance,
                     onNavigateToHistory = onNavigateToHistory
                 )
             },

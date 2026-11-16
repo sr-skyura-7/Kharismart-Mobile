@@ -76,6 +76,7 @@ import java.util.Locale
 fun FinanceScreen(
     viewModel: FinanceViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateToDashboard: () -> Unit = {},
     onNavigateToInventory: () -> Unit = {},
     onNavigateToPos: () -> Unit = {},
     onNavigateToDebtLedger: () -> Unit = {},
@@ -153,10 +154,10 @@ fun FinanceScreen(
         bottomBar = {
             KharismartBottomBar(
                 currentRoute = Screen.Finance.route,
+                onNavigateToDashboard = onNavigateToDashboard,
                 onNavigateToInventory = onNavigateToInventory,
-                onNavigateToFinance = {},
                 onNavigateToPos = onNavigateToPos,
-                onNavigateToDebtLedger = onNavigateToDebtLedger,
+                onNavigateToFinance = {},
                 onNavigateToHistory = onNavigateToHistory
             )
         },

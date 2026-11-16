@@ -102,6 +102,7 @@ fun InventoryScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAddProduct: () -> Unit,
     onNavigateToEditProduct: (Long) -> Unit,
+    onNavigateToDashboard: () -> Unit = {},
     onNavigateToFinance: () -> Unit = {},
     onNavigateToPos: () -> Unit = {},
     onNavigateToDebtLedger: () -> Unit = {},
@@ -169,10 +170,10 @@ fun InventoryScreen(
         bottomBar = {
             KharismartBottomBar(
                 currentRoute = Screen.Inventory.route,
+                onNavigateToDashboard = onNavigateToDashboard,
                 onNavigateToInventory = {},
-                onNavigateToFinance = onNavigateToFinance,
                 onNavigateToPos = onNavigateToPos,
-                onNavigateToDebtLedger = onNavigateToDebtLedger,
+                onNavigateToFinance = onNavigateToFinance,
                 onNavigateToHistory = onNavigateToHistory
             )
         },

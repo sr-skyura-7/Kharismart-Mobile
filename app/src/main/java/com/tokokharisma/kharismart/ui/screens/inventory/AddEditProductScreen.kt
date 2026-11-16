@@ -319,7 +319,7 @@ fun AddEditProductScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 OutlinedButton(
                     onClick = { viewModel.generateRandomBarcode() },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = OutlinedTextFieldDefaults.shape,
                     modifier = Modifier
                         .padding(top = 8.dp)
                         .height(52.dp),

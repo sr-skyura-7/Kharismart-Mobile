@@ -143,6 +143,7 @@ fun KharismartNavGraph(
             FinanceScreen(
                 viewModel = financeViewModel,
                 onNavigateBack = { navController.popBackStack() },
+                onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                 onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
                 onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
                 onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
@@ -162,6 +163,7 @@ fun KharismartNavGraph(
                     viewModel = posViewModel,
                     currentUser = user,
                     onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                     onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
@@ -181,6 +183,7 @@ fun KharismartNavGraph(
                 onNavigateToEditProduct = { productId ->
                     navController.navigate(Screen.EditProduct.createRoute(productId))
                 },
+                onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                 onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                 onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
                 onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
@@ -238,6 +241,7 @@ fun KharismartNavGraph(
                     saleRepository = app.saleRepository,
                     currentUser = user,
                     onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
@@ -258,6 +262,7 @@ fun KharismartNavGraph(
                     viewModel = historyViewModel,
                     currentUser = user,
                     onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
