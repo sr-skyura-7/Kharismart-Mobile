@@ -62,6 +62,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -80,6 +81,7 @@ import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
+import com.tokokharisma.kharismart.ui.theme.SkyBlueLight
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
@@ -120,226 +122,174 @@ fun DashboardScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = BackgroundWhite,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(SkyBlueContainer),
-                            contentAlignment = Alignment.Center
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(BackgroundWhite)
+    ) {
+        // Top Gradient Banner
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(230.dp)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            OceanBlueDark,
+                            OceanBluePrimary,
+                            SkyBlueLight.copy(alpha = 0.5f),
+                            BackgroundWhite
+                        )
+                    )
+                )
+        )
+
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.2f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Storefront,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Kharismart",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "${currentUser.name} • ${if (currentUser.role == Role.ADMIN) "Admin" else "Kasir"}",
+                                    fontSize = 12.sp,
+                                    color = SkyBlueContainer
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        if (currentUser.role == Role.ADMIN) {
+                            IconButton(onClick = onNavigateToSettings) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = "Pengaturan",
+                                    tint = Color.White
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onLockApp,
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Storefront,
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
                                 contentDescription = null,
-                                tint = OceanBluePrimary,
-                                modifier = Modifier.size(22.dp)
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
                             )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(text = "Kunci", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "Kharismart",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
-                            Text(
-                                text = "${currentUser.name} • ${if (currentUser.role == Role.ADMIN) "Admin" else "Kasir"}",
-                                fontSize = 12.sp,
-                                color = TextSecondary
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    if (currentUser.role == Role.ADMIN) {
-                        IconButton(onClick = onNavigateToSettings) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Pengaturan",
-                                tint = OceanBluePrimary
-                            )
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = onLockApp,
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                )
+            },
+            bottomBar = {
+                DashboardBottomMenu(
+                    onNavigateToInventory = onNavigateToInventory,
+                    onNavigateToFinance = onNavigateToFinance,
+                    onNavigateToPos = onNavigateToPos,
+                    onNavigateToDebtLedger = onNavigateToDebtLedger,
+                    onNavigateToHistory = onNavigateToHistory
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { innerPadding ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // 1. Target Progress Ring Hero Card
+                item {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    TargetProgressHeroCard(
+                        totalRevenue = overview.totalRevenue,
+                        monthlyTarget = overview.monthlyRevenueTarget,
+                        percentage = overview.targetProgressPercentage,
+                        onEditTarget = { viewModel.openEditTargetDialog() }
+                    )
+                }
+
+                // 2. Financial Metrics Grid
+                item {
+                    Text(
+                        text = "RINGKASAN FINANSIAL & KAS",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Physical Cash Balance (Hero Highlight)
+                    PhysicalCashDrawerCard(
+                        physicalCash = overview.physicalCashBalance,
+                        cashFromSales = overview.totalCashFromSales,
+                        debtPayments = overview.totalDebtPayments,
+                        miscIncome = overview.totalIncome,
+                        expenses = overview.totalExpense,
+                        restockCost = overview.totalRestockCost,
+                        onOpenCashBook = onNavigateToFinance
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // 3 Cards: Net Profit, Revenue, Receivables
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = null,
-                            tint = TextSecondary,
-                            modifier = Modifier.size(16.dp)
+                        MetricCard(
+                            title = "Laba Bersih",
+                            amount = overview.netProfit.toRupiah(),
+                            subtitle = "Laba kotor: ${overview.grossProfit.toRupiah()}",
+                            icon = Icons.AutoMirrored.Filled.TrendingUp,
+                            iconTint = if (overview.netProfit >= 0) StatusSafe else StatusDanger,
+                            modifier = Modifier.weight(1f)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "Kunci", fontSize = 12.sp, color = TextPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // 1. Target Progress Ring Hero Card
-            item {
-                TargetProgressHeroCard(
-                    totalRevenue = overview.totalRevenue,
-                    monthlyTarget = overview.monthlyRevenueTarget,
-                    percentage = overview.targetProgressPercentage,
-                    onEditTarget = { viewModel.openEditTargetDialog() }
-                )
-            }
 
-            // 2. Financial Metrics Grid
-            item {
-                Text(
-                    text = "RINGKASAN FINANSIAL & KAS",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Physical Cash Balance (Hero Highlight)
-                PhysicalCashDrawerCard(
-                    physicalCash = overview.physicalCashBalance,
-                    cashFromSales = overview.totalCashFromSales,
-                    debtPayments = overview.totalDebtPayments,
-                    miscIncome = overview.totalIncome,
-                    expenses = overview.totalExpense,
-                    restockCost = overview.totalRestockCost,
-                    onOpenCashBook = onNavigateToFinance
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // 3 Cards: Net Profit, Revenue, Receivables
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    MetricCard(
-                        title = "Laba Bersih",
-                        amount = overview.netProfit.toRupiah(),
-                        subtitle = "Laba kotor: ${overview.grossProfit.toRupiah()}",
-                        icon = Icons.AutoMirrored.Filled.TrendingUp,
-                        iconTint = if (overview.netProfit >= 0) StatusSafe else StatusDanger,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    MetricCard(
-                        title = "Total Piutang",
-                        amount = overview.totalReceivables.toRupiah(),
-                        subtitle = "Belum lunas (Kelola)",
-                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                        iconTint = if (overview.totalReceivables > 0) StatusWarning else StatusSafe,
-                        onClick = onNavigateToDebtLedger,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            // 3. Quick Action Buttons
-            item {
-                Text(
-                    text = "MENU UTAMA & PINTASAN",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ActionShortcutCard(
-                        title = "Kasir & POS",
-                        subtitle = "Transaksi belanja",
-                        icon = Icons.Default.ShoppingCart,
-                        containerColor = OceanBluePrimary,
-                        contentColor = Color.White,
-                        onClick = onNavigateToPos,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    ActionShortcutCard(
-                        title = "Buku Kas",
-                        subtitle = "Biaya operasional",
-                        icon = Icons.Default.MonetizationOn,
-                        containerColor = SkyBlueContainer,
-                        contentColor = OceanBluePrimary,
-                        onClick = onNavigateToFinance,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    ActionShortcutCard(
-                        title = "Inventaris",
-                        subtitle = "Stok & barang",
-                        icon = Icons.Default.Inventory,
-                        containerColor = SurfaceVariant,
-                        contentColor = TextPrimary,
-                        onClick = onNavigateToInventory,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ActionShortcutCard(
-                        title = "Buku Hutang",
-                        subtitle = "Piutang pelanggan",
-                        icon = Icons.Default.Payments,
-                        containerColor = SkyBlueContainer,
-                        contentColor = OceanBluePrimary,
-                        onClick = onNavigateToDebtLedger,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    ActionShortcutCard(
-                        title = "Riwayat Struk",
-                        subtitle = "Riwayat transaksi",
-                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                        containerColor = SurfaceVariant,
-                        contentColor = TextPrimary,
-                        onClick = onNavigateToHistory,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    if (currentUser.role == Role.ADMIN) {
-                        ActionShortcutCard(
-                            title = "Pengaturan",
-                            subtitle = "Toko & backup",
-                            icon = Icons.Default.Settings,
-                            containerColor = SkyBlueContainer,
-                            contentColor = OceanBlueDark,
-                            onClick = onNavigateToSettings,
+                        MetricCard(
+                            title = "Total Piutang",
+                            amount = overview.totalReceivables.toRupiah(),
+                            subtitle = "Belum lunas (Kelola)",
+                            icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                            iconTint = if (overview.totalReceivables > 0) StatusWarning else StatusSafe,
+                            onClick = onNavigateToDebtLedger,
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
-            }
 
-            // 4. Low Stock Alerts
+                // 3. Low Stock Alerts
             if (uiState.lowStockProducts.isNotEmpty()) {
                 item {
                     Row(
@@ -397,7 +347,7 @@ fun DashboardScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(20.dp))
             }
         }
     }
@@ -408,6 +358,7 @@ fun DashboardScreen(
             onDismiss = { viewModel.dismissEditTargetDialog() },
             onSaveTarget = { viewModel.updateMonthlyTarget(it) }
         )
+    }
     }
 }
 
@@ -430,7 +381,8 @@ private fun TargetProgressHeroCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SkyBlueContainer.copy(alpha = 0.5f)),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
     ) {
         Row(
@@ -854,5 +806,152 @@ private fun TopSellingItemRow(
                 color = OceanBluePrimary
             )
         }
+    }
+}
+
+// --- Modern Bottom Navigation Menu ---
+
+@Composable
+private fun DashboardBottomMenu(
+    onNavigateToInventory: () -> Unit,
+    onNavigateToFinance: () -> Unit,
+    onNavigateToPos: () -> Unit,
+    onNavigateToDebtLedger: () -> Unit,
+    onNavigateToHistory: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = BackgroundWhite,
+        shadowElevation = 12.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 1. Inventaris (Barang)
+            BottomMenuItem(
+                icon = Icons.Default.Inventory,
+                label = "Barang",
+                onClick = onNavigateToInventory,
+                modifier = Modifier.weight(1f)
+            )
+
+            // 2. Buku Kas
+            BottomMenuItem(
+                icon = Icons.Default.MonetizationOn,
+                label = "Buku Kas",
+                onClick = onNavigateToFinance,
+                modifier = Modifier.weight(1f)
+            )
+
+            // 3. Kasir & POS (Center Hero Button)
+            CenterPosHeroButton(
+                onClick = onNavigateToPos,
+                modifier = Modifier.weight(1.2f)
+            )
+
+            // 4. Buku Hutang
+            BottomMenuItem(
+                icon = Icons.Default.Payments,
+                label = "Hutang",
+                onClick = onNavigateToDebtLedger,
+                modifier = Modifier.weight(1f)
+            )
+
+            // 5. Riwayat Struk
+            BottomMenuItem(
+                icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                label = "Riwayat",
+                onClick = onNavigateToHistory,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BottomMenuItem(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(SurfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = TextPrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun CenterPosHeroButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(SkyBlueLight, OceanBluePrimary, OceanBlueDark)
+                    )
+                )
+                .border(2.dp, SkyBlueContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.ShoppingCart,
+                contentDescription = "Kasir & POS",
+                tint = Color.White,
+                modifier = Modifier.size(26.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = "KASIR",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = OceanBluePrimary
+        )
     }
 }
