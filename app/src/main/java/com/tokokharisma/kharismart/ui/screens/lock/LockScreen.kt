@@ -213,15 +213,23 @@ private fun LockScreenMainContent(
                 }
             }
 
-            val userName = uiState.selectedUser?.name ?: "Kasir"
-            val userRole = if (uiState.selectedUser?.role == Role.ADMIN) "Admin" else "Kasir"
-
-            Text(
-                text = "Login sebagai $userName ($userRole)",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextPrimary
-            )
+            val selectedUser = uiState.selectedUser
+            if (selectedUser != null) {
+                val userRole = if (selectedUser.role == Role.ADMIN) "Admin" else "Kasir"
+                Text(
+                    text = "Login sebagai ${selectedUser.name} ($userRole)",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary
+                )
+            } else {
+                Text(
+                    text = "Pilih profil pengguna untuk login",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = OceanBluePrimary
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 

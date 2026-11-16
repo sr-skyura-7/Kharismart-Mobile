@@ -32,12 +32,15 @@ class LockViewModel(
             _uiState.update { it.copy(isLoading = true) }
             val hasUsers = userRepository.hasUsers()
             if (!hasUsers) {
+                usersObservationJob?.cancel()
                 val recoveryCode = PasswordHasher.generateRecoveryCode()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isFirstRun = true,
-                        setupRecoveryCode = recoveryCode
+                        setupRecoveryCode = recoveryCode,
+                        selectedUser = null,
+                        activeUsers = emptyList()
                     )
                 }
             } else {
@@ -54,7 +57,7 @@ class LockViewModel(
                 _uiState.update { current ->
                     val selected = current.selectedUser?.let { prev ->
                         users.find { it.userId == prev.userId }
-                    } ?: users.firstOrNull()
+                    } ?: if (users.size == 1) users.firstOrNull() else null
 
                     current.copy(
                         isLoading = false,
@@ -82,6 +85,15 @@ class LockViewModel(
     fun onDigitEntered(digit: String) {
         val currentState = _uiState.value
         if (currentState.isLockedOut) return
+        if (currentState.selectedUser == null) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = "Pilih profil pengguna terlebih dahulu",
+                    isPinError = true
+                )
+            }
+            return
+        }
         if (currentState.enteredPin.length >= 6) return
 
         val newPin = currentState.enteredPin + digit
@@ -114,7 +126,17 @@ class LockViewModel(
     }
 
     fun onSubmitPin() {
-        val pin = _uiState.value.enteredPin
+        val currentState = _uiState.value
+        if (currentState.selectedUser == null) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = "Pilih profil pengguna terlebih dahulu",
+                    isPinError = true
+                )
+            }
+            return
+        }
+        val pin = currentState.enteredPin
         if (pin.length in 4..6) {
             verifyPin(pin)
         } else {
@@ -128,19 +150,23 @@ class LockViewModel(
         viewModelScope.launch {
             val currentState = _uiState.value
             val selected = currentState.selectedUser
-
-            val matchedUser: User? = if (selected != null) {
-                val isValid = userRepository.verifyPin(selected.userId, pin)
-                if (isValid) selected else userRepository.findUserByPin(pin)
-            } else {
-                userRepository.findUserByPin(pin)
+            if (selected == null) {
+                _uiState.update {
+                    it.copy(
+                        enteredPin = "",
+                        errorMessage = "Pilih profil pengguna terlebih dahulu",
+                        isPinError = true
+                    )
+                }
+                return@launch
             }
 
-            if (matchedUser != null) {
+            val isValid = userRepository.verifyPin(selected.userId, pin)
+            if (isValid) {
                 // Successful login
                 _uiState.update {
                     it.copy(
-                        authenticatedUser = matchedUser,
+                        authenticatedUser = selected,
                         failedAttempts = 0,
                         enteredPin = "",
                         isPinError = false,
@@ -202,6 +228,7 @@ class LockViewModel(
         _uiState.update {
             it.copy(
                 authenticatedUser = null,
+                selectedUser = null,
                 enteredPin = "",
                 errorMessage = null,
                 isPinError = false

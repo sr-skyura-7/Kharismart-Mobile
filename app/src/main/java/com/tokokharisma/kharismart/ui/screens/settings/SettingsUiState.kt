@@ -13,9 +13,12 @@ data class SettingsUiState(
     val showAddStaffDialog: Boolean = false,
     val staffForPinReset: User? = null,
     val staffToDeactivate: User? = null,
+    val staffToDelete: User? = null,
     val isBackingUp: Boolean = false,
     val isRestoring: Boolean = false,
     val backupFileReady: File? = null,
+    val showFactoryResetDialog: Boolean = false,
+    val isFactoryResetting: Boolean = false,
     val successMessage: String? = null,
     val errorMessage: String? = null
 )

@@ -159,6 +159,31 @@ class UserRepositoryImpl(
         }
     }
 
+    override suspend fun deleteStaff(userId: Long): Result<Unit> {
+        return try {
+            val user = userDao.getUserByIdDirect(userId)
+                ?: return Result.failure(IllegalArgumentException("Akun staf tidak ditemukan"))
+            if (user.role == Role.ADMIN) {
+                return Result.failure(IllegalStateException("Akun Admin utama tidak dapat dihapus"))
+            }
+
+            val txCount = userDao.getTransactionCountByUserId(userId)
+            if (txCount > 0) {
+                userDao.updateStatus(userId, 0)
+                return Result.failure(IllegalStateException("Staf memiliki $txCount riwayat transaksi penjualan. Akun telah dinonaktifkan agar data pembukuan toko tetap valid."))
+            }
+
+            val rows = userDao.deleteUserById(userId)
+            if (rows > 0) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Gagal menghapus data staf"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override fun getAllUsers(): Flow<List<User>> {
         return userDao.getAllUsers().map { list ->
             list.map { it.toDomain() }

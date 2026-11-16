@@ -227,7 +227,14 @@ fun KharismartNavGraph(
                     saleRepository = app.saleRepository,
                     financeRepository = app.financeRepository,
                     debtRepository = app.debtRepository,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onFactoryResetCompleted = {
+                        currentUser = null
+                        lockViewModel.checkInitialStatus()
+                        navController.navigate(Screen.Lock.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
                 )
             }
         }

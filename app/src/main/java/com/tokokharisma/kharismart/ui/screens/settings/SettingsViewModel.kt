@@ -9,13 +9,16 @@ import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.domain.repository.UserRepository
 import com.tokokharisma.kharismart.utils.backup.BackupRestoreManager
+import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
 import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class SettingsViewModel(
@@ -27,9 +30,12 @@ class SettingsViewModel(
     private val _showAddStaffDialog = MutableStateFlow(false)
     private val _staffForPinReset = MutableStateFlow<User?>(null)
     private val _staffToDeactivate = MutableStateFlow<User?>(null)
+    private val _staffToDelete = MutableStateFlow<User?>(null)
     private val _isBackingUp = MutableStateFlow(false)
     private val _isRestoring = MutableStateFlow(false)
     private val _backupFileReady = MutableStateFlow<File?>(null)
+    private val _showFactoryResetDialog = MutableStateFlow(false)
+    private val _isFactoryResetting = MutableStateFlow(false)
     private val _successMessage = MutableStateFlow<String?>(null)
     private val _errorMessage = MutableStateFlow<String?>(null)
 
@@ -53,12 +59,18 @@ class SettingsViewModel(
         state.copy(staffForPinReset = resetUser)
     }.combine(_staffToDeactivate) { state, deactUser ->
         state.copy(staffToDeactivate = deactUser)
+    }.combine(_staffToDelete) { state, deleteUser ->
+        state.copy(staffToDelete = deleteUser)
     }.combine(_isBackingUp) { state, backingUp ->
         state.copy(isBackingUp = backingUp)
     }.combine(_isRestoring) { state, restoring ->
         state.copy(isRestoring = restoring)
     }.combine(_backupFileReady) { state, file ->
         state.copy(backupFileReady = file)
+    }.combine(_showFactoryResetDialog) { state, showReset ->
+        state.copy(showFactoryResetDialog = showReset)
+    }.combine(_isFactoryResetting) { state, resetting ->
+        state.copy(isFactoryResetting = resetting)
     }.combine(_successMessage) { state, success ->
         state.copy(successMessage = success)
     }.combine(_errorMessage) { state, error ->
@@ -155,6 +167,72 @@ class SettingsViewModel(
                 _successMessage.value = "Akun staf berhasil diaktifkan kembali"
             }.onFailure { e ->
                 _errorMessage.value = e.message ?: "Gagal mengaktifkan akun"
+            }
+        }
+    }
+
+    fun confirmDeleteStaff(user: User) {
+        _staffToDelete.value = user
+    }
+
+    fun dismissDeleteStaffDialog() {
+        _staffToDelete.value = null
+    }
+
+    fun deleteStaff(userId: Long) {
+        viewModelScope.launch {
+            val result = userRepository.deleteStaff(userId)
+            _staffToDelete.value = null
+            result.onSuccess {
+                _successMessage.value = "Data staf berhasil dihapus dari sistem"
+            }.onFailure { e ->
+                _errorMessage.value = e.message ?: "Gagal menghapus staf"
+            }
+        }
+    }
+
+    fun openFactoryResetDialog() {
+        _showFactoryResetDialog.value = true
+    }
+
+    fun closeFactoryResetDialog() {
+        _showFactoryResetDialog.value = false
+    }
+
+    fun performFactoryReset(context: Context, database: KharismartDatabase, onResetCompleted: () -> Unit) {
+        viewModelScope.launch {
+            _isFactoryResetting.value = true
+            try {
+                // 1. Clear all Room tables and checkpoint WAL
+                withContext(Dispatchers.IO) {
+                    database.clearAllTables()
+                    try {
+                        database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+                    } catch (_: Exception) {}
+                }
+
+                // 2. Delete product photos directory
+                val photosDir = ImageStorageHelper.getPhotosDirectory(context)
+                if (photosDir.exists()) {
+                    photosDir.deleteRecursively()
+                }
+
+                // 3. Clear all Store Preferences (reset store name, target, etc.)
+                preferencesHelper.clearAllPreferences()
+
+                // 4. Clear cache directory (temp export and backup zips)
+                try {
+                    context.cacheDir.deleteRecursively()
+                } catch (_: Exception) {}
+
+                _isFactoryResetting.value = false
+                _showFactoryResetDialog.value = false
+                _successMessage.value = "Aplikasi berhasil direset ke setelan awal pabrik"
+
+                onResetCompleted()
+            } catch (e: Exception) {
+                _isFactoryResetting.value = false
+                _errorMessage.value = "Gagal mereset aplikasi: ${e.message}"
             }
         }
     }

@@ -52,4 +52,10 @@ interface UserDao {
 
     @Query("UPDATE users SET status = :status WHERE user_id = :userId")
     suspend fun updateStatus(userId: Long, status: Int): Int
+
+    @Query("DELETE FROM users WHERE user_id = :userId")
+    suspend fun deleteUserById(userId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE user_id = :userId")
+    suspend fun getTransactionCountByUserId(userId: Long): Int
 }

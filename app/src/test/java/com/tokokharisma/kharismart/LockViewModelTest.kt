@@ -176,6 +176,14 @@ class LockViewModelTest {
         val cashierUser = viewModel.uiState.value.activeUsers.find { it.role == Role.CASHIER }
         assertNotNull(cashierUser)
 
+        // Multiple users exist, selectedUser should be null until chosen
+        assertNull(viewModel.uiState.value.selectedUser)
+
+        // Attempting to enter digit without selecting profile should fail
+        viewModel.onDigitEntered("6")
+        assertEquals("", viewModel.uiState.value.enteredPin)
+        assertEquals("Pilih profil pengguna terlebih dahulu", viewModel.uiState.value.errorMessage)
+
         // Select cashier and login with cashier PIN
         viewModel.selectUser(cashierUser!!)
         for (ch in cashierPin) {
@@ -184,6 +192,39 @@ class LockViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(cashierUser.userId, viewModel.uiState.value.authenticatedUser?.userId)
+    }
+
+    @Test
+    fun `entering another user PIN while a user is selected fails and does not switch user`() = runTest {
+        val adminPin = "111111"
+        val cashierPin = "222222"
+        val adminUser = User(
+            userId = 1,
+            username = "admin",
+            name = "Owner",
+            pinHash = PasswordHasher.hashPin(adminPin),
+            role = Role.ADMIN
+        )
+        fakeRepository.users.add(adminUser)
+        fakeRepository.createStaff("Kasir", "kasir", cashierPin, Role.CASHIER)
+
+        val viewModel = LockViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Explicitly select Admin
+        viewModel.selectUser(adminUser)
+        assertEquals(adminUser, viewModel.uiState.value.selectedUser)
+
+        // Enter cashier's PIN instead
+        for (ch in cashierPin) {
+            viewModel.onDigitEntered(ch.toString())
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Should NOT log in as cashier (authenticatedUser must be null, error shown)
+        assertNull(viewModel.uiState.value.authenticatedUser)
+        assertTrue(viewModel.uiState.value.isPinError)
+        assertEquals(1, viewModel.uiState.value.failedAttempts)
     }
 }
 
@@ -278,6 +319,13 @@ class FakeUserRepository : UserRepository {
         val user = getUserById(userId) ?: return Result.failure(Exception("Not found"))
         val idx = users.indexOf(user)
         users[idx] = user.copy(status = 1)
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteStaff(userId: Long): Result<Unit> {
+        val user = getUserById(userId) ?: return Result.failure(Exception("Staff not found"))
+        users.remove(user)
+        activeUsersFlow.value = users.filter { it.status == 1 }
         return Result.success(Unit)
     }
 

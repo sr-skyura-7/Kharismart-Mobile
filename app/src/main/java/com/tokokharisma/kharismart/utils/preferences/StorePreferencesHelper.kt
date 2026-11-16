@@ -56,4 +56,10 @@ class StorePreferencesHelper(private val context: Context) {
             preferences[receiptFooterKey] = footer.trim()
         }
     }
+
+    suspend fun clearAllPreferences() {
+        context.dataStore.edit { preferences ->
+            preferences.clear()
+        }
+    }
 }

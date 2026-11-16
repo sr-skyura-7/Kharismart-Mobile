@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.People
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -111,6 +114,7 @@ fun SettingsScreen(
     financeRepository: FinanceRepository,
     debtRepository: DebtRepository,
     onNavigateBack: () -> Unit,
+    onFactoryResetCompleted: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -490,8 +494,61 @@ fun SettingsScreen(
                         } else {
                             viewModel.activateStaff(staff.userId)
                         }
-                    }
+                    },
+                    onDeleteStaff = { viewModel.confirmDeleteStaff(staff) }
                 )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            // ---------------------------------------------------------
+            // 5. SETELAN PABRIK (FACTORY RESET)
+            // ---------------------------------------------------------
+            item {
+                SectionHeader(title = "SETELAN PABRIK (FACTORY RESET)", icon = Icons.Default.Warning)
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = StatusDanger.copy(alpha = 0.05f)),
+                    border = BorderStroke(1.dp, StatusDanger.copy(alpha = 0.3f))
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = "Kembalikan Aplikasi ke Setelan Awal Pabrik",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = StatusDanger
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Tindakan ini akan MENGHAPUS SEMUA DATA secara permanen: seluruh katalog produk, foto produk, riwayat transaksi kasir, buku kas, catatan hutang, akun staf, serta setelan toko. Aplikasi akan kembali seperti saat pertama kali diinstal.",
+                            fontSize = 11.sp,
+                            color = TextSecondary,
+                            lineHeight = 16.sp
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = { viewModel.openFactoryResetDialog() },
+                            enabled = !uiState.isFactoryResetting,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                        ) {
+                            if (uiState.isFactoryResetting) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Sedang Mereset...", fontSize = 12.sp)
+                            } else {
+                                Icon(imageVector = Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Kembalikan ke Setelan Pabrik", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
             }
 
             item {
@@ -537,6 +594,79 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.closeDeactivateDialog() }) {
+                    Text("Batal", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    uiState.staffToDelete?.let { staff ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissDeleteStaffDialog() },
+            title = { Text("Hapus Akun Staf?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Apakah Anda yakin ingin menghapus staf '${staff.name}' (@${staff.username})? Data staf yang belum memiliki riwayat transaksi penjualan akan dihapus permanen dari sistem. Jika staf sudah pernah bertransaksi, akun otomatis dinonaktifkan demi integritas audit pembukuan.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.deleteStaff(staff.userId) },
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                ) {
+                    Text("Ya, Hapus Staf", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissDeleteStaffDialog() }) {
+                    Text("Batal", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (uiState.showFactoryResetDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!uiState.isFactoryResetting) viewModel.closeFactoryResetDialog() },
+            title = { Text("Konfirmasi Setelan Pabrik", fontWeight = FontWeight.Bold, color = StatusDanger) },
+            text = {
+                Column {
+                    Text(
+                        text = "PERINGATAN KERAS: Semua data toko, riwayat penjualan, kas, piutang pelanggan, produk, foto, dan akun staf akan dihapus secara permanen dari perangkat ini!",
+                        color = StatusDanger,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Pastikan Anda sudah mencadangkan (Backup ZIP) jika masih membutuhkan data tersebut. Apakah Anda benar-benar yakin ingin melanjutkan?",
+                        fontSize = 12.sp,
+                        color = TextPrimary
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.performFactoryReset(context, database) {
+                            onFactoryResetCompleted()
+                        }
+                    },
+                    enabled = !uiState.isFactoryResetting,
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                ) {
+                    if (uiState.isFactoryResetting) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Mereset...", color = Color.White)
+                    } else {
+                        Text("Hapus Semua & Reset", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.closeFactoryResetDialog() },
+                    enabled = !uiState.isFactoryResetting
+                ) {
                     Text("Batal", color = TextSecondary)
                 }
             }
@@ -626,7 +756,8 @@ private fun ExportCsvItem(
 private fun StaffCardItem(
     staff: User,
     onResetPin: () -> Unit,
-    onToggleStatus: () -> Unit
+    onToggleStatus: () -> Unit,
+    onDeleteStaff: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -723,6 +854,25 @@ private fun StaffCardItem(
                         fontWeight = FontWeight.SemiBold,
                         color = if (staff.status == 1) StatusDanger else StatusSafe
                     )
+                }
+
+                if (staff.role != Role.ADMIN) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = onDeleteStaff,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, StatusDanger),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Icon(imageVector = Icons.Default.DeleteOutline, contentDescription = null, tint = StatusDanger, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Hapus",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = StatusDanger
+                        )
+                    }
                 }
             }
         }
