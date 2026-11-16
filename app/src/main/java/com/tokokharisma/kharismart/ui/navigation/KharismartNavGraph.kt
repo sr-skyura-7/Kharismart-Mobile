@@ -6,10 +6,8 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,34 +73,28 @@ fun KharismartNavGraph(
         startDestination = Screen.Lock.route,
         modifier = modifier,
         enterTransition = {
-            scaleIn(
-                initialScale = 0.90f,
-                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
-            ) + slideInVertically(
-                initialOffsetY = { (it * 0.08f).toInt() },
-                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+            slideInHorizontally(
+                initialOffsetX = { (it * 0.10f).toInt() },
+                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
             ) + fadeIn(animationSpec = tween(durationMillis = 180))
         },
         exitTransition = {
-            scaleOut(
-                targetScale = 0.95f,
+            slideOutHorizontally(
+                targetOffsetX = { (-it * 0.08f).toInt() },
                 animationSpec = tween(durationMillis = 200, easing = FastOutLinearInEasing)
-            ) + fadeOut(animationSpec = tween(durationMillis = 150))
+            ) + fadeOut(animationSpec = tween(durationMillis = 160))
         },
         popEnterTransition = {
-            scaleIn(
-                initialScale = 0.95f,
-                animationSpec = tween(durationMillis = 250, easing = LinearOutSlowInEasing)
+            slideInHorizontally(
+                initialOffsetX = { (-it * 0.08f).toInt() },
+                animationSpec = tween(durationMillis = 220, easing = LinearOutSlowInEasing)
             ) + fadeIn(animationSpec = tween(durationMillis = 180))
         },
         popExitTransition = {
-            scaleOut(
-                targetScale = 0.90f,
-                animationSpec = tween(durationMillis = 250, easing = FastOutLinearInEasing)
-            ) + slideOutVertically(
-                targetOffsetY = { (it * 0.08f).toInt() },
-                animationSpec = tween(durationMillis = 250, easing = FastOutLinearInEasing)
-            ) + fadeOut(animationSpec = tween(durationMillis = 150))
+            slideOutHorizontally(
+                targetOffsetX = { (it * 0.10f).toInt() },
+                animationSpec = tween(durationMillis = 200, easing = FastOutLinearInEasing)
+            ) + fadeOut(animationSpec = tween(durationMillis = 160))
         }
     ) {
         composable(Screen.Lock.route) {
