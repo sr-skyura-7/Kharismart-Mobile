@@ -60,8 +60,10 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 
 /**
  * Persistent Bottom Navigation Bar for Kharismart POS.
- * Features WhatsApp-style click inversion (outlined -> filled + contrast color)
- * with a highlighted, distinctive hero button for the primary POS & Cashier feature.
+ * Features:
+ * - WhatsApp-style click inversion (outlined -> filled + contrast color) for tabs.
+ * - Dominant, floating center Kasir & POS hero button that extends/protrudes above
+ *   the top border line of the bottom bar with a sleek, minimalist aesthetic.
  */
 @Composable
 fun KharismartBottomBar(
@@ -74,67 +76,106 @@ fun KharismartBottomBar(
     modifier: Modifier = Modifier,
     cartBadgeCount: Int = 0
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = BackgroundWhite,
-        shadowElevation = 8.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
+    val isPosSelected = currentRoute == Screen.Pos.route
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(72.dp),
+        contentAlignment = Alignment.BottomCenter
     ) {
-        Row(
+        // Base Navigation Bar Surface (height = 58.dp, pinned to bottom)
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
+                .height(58.dp)
+                .align(Alignment.BottomCenter),
+            color = BackgroundWhite,
+            shadowElevation = 8.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
         ) {
-            // 1. Dashboard (Paling Kiri)
-            WhatsAppBottomNavItem(
-                selectedIcon = Icons.Filled.Dashboard,
-                unselectedIcon = Icons.Outlined.Dashboard,
-                label = "Dashboard",
-                isSelected = currentRoute == Screen.Dashboard.route,
-                onClick = onNavigateToDashboard,
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // 1. Dashboard (Paling Kiri)
+                WhatsAppBottomNavItem(
+                    selectedIcon = Icons.Filled.Dashboard,
+                    unselectedIcon = Icons.Outlined.Dashboard,
+                    label = "Dashboard",
+                    isSelected = currentRoute == Screen.Dashboard.route,
+                    onClick = onNavigateToDashboard,
+                    modifier = Modifier.weight(1f)
+                )
 
-            // 2. Inventaris (Barang)
-            WhatsAppBottomNavItem(
-                selectedIcon = Icons.Filled.Inventory,
-                unselectedIcon = Icons.Outlined.Inventory2,
-                label = "Barang",
-                isSelected = currentRoute == Screen.Inventory.route,
-                onClick = onNavigateToInventory,
-                modifier = Modifier.weight(1f)
-            )
+                // 2. Inventaris (Barang)
+                WhatsAppBottomNavItem(
+                    selectedIcon = Icons.Filled.Inventory,
+                    unselectedIcon = Icons.Outlined.Inventory2,
+                    label = "Barang",
+                    isSelected = currentRoute == Screen.Inventory.route,
+                    onClick = onNavigateToInventory,
+                    modifier = Modifier.weight(1f)
+                )
 
-            // 3. Kasir & POS (Fitur Utama, Paling Mencolok dengan Icon Khusus PointOfSale & Efek Klik Inverted)
-            CenterPosHeroNavItem(
-                isSelected = currentRoute == Screen.Pos.route,
-                onClick = onNavigateToPos,
-                cartBadgeCount = cartBadgeCount,
-                modifier = Modifier.weight(1.15f)
-            )
+                // 3. Kasir Slot (Label space beneath the floating hero button)
+                Column(
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onNavigateToPos
+                        )
+                        .padding(bottom = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = if (isPosSelected) "KASIR" else "Kasir",
+                        fontSize = 11.sp,
+                        fontWeight = if (isPosSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        color = OceanBluePrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
-            // 4. Buku Kas
-            WhatsAppBottomNavItem(
-                selectedIcon = Icons.Filled.MonetizationOn,
-                unselectedIcon = Icons.Outlined.MonetizationOn,
-                label = "Buku Kas",
-                isSelected = currentRoute == Screen.Finance.route,
-                onClick = onNavigateToFinance,
-                modifier = Modifier.weight(1f)
-            )
+                // 4. Buku Kas
+                WhatsAppBottomNavItem(
+                    selectedIcon = Icons.Filled.MonetizationOn,
+                    unselectedIcon = Icons.Outlined.MonetizationOn,
+                    label = "Buku Kas",
+                    isSelected = currentRoute == Screen.Finance.route,
+                    onClick = onNavigateToFinance,
+                    modifier = Modifier.weight(1f)
+                )
 
-            // 5. Riwayat Struk
-            WhatsAppBottomNavItem(
-                selectedIcon = Icons.AutoMirrored.Filled.ReceiptLong,
-                unselectedIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                label = "Riwayat",
-                isSelected = currentRoute == Screen.History.route,
-                onClick = onNavigateToHistory,
-                modifier = Modifier.weight(1f)
-            )
+                // 5. Riwayat Struk
+                WhatsAppBottomNavItem(
+                    selectedIcon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    unselectedIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                    label = "Riwayat",
+                    isSelected = currentRoute == Screen.History.route,
+                    onClick = onNavigateToHistory,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
+
+        // Floating Hero Kasir Button (Protrudes gracefully above the top border line)
+        FloatingPosHeroButton(
+            isSelected = isPosSelected,
+            onClick = onNavigateToPos,
+            cartBadgeCount = cartBadgeCount,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 2.dp)
+        )
     }
 }
 
@@ -193,7 +234,7 @@ private fun WhatsAppBottomNavItem(
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(3.dp))
 
         Text(
             text = label,
@@ -207,54 +248,53 @@ private fun WhatsAppBottomNavItem(
 }
 
 /**
- * Prominent Kasir & POS Hero item:
- * - Distinctive PointOfSale (cash register) icon
- * - Visual prominence: stands out prominently from standard tabs
- * - Preserves click inversion effect:
- *   - Unselected: Soft SkyBlueContainer, outlined PointOfSale icon, OceanBluePrimary tint
- *   - Selected: Solid OceanBlue gradient container, crisp white filled PointOfSale icon, elevation
+ * Prominent Floating Kasir Hero Button:
+ * - Protrudes above the top border of the bottom bar (classic floating action dock).
+ * - Bordered with BackgroundWhite to cleanly cut across the bottom bar's top border.
+ * - When Unselected: Soft SkyBlueContainer, outlined PointOfSale icon, OceanBluePrimary tint.
+ * - When Selected: Solid vibrant OceanBlue gradient, crisp pure white filled PointOfSale icon, elevation.
  */
 @Composable
-private fun CenterPosHeroNavItem(
+private fun FloatingPosHeroButton(
     isSelected: Boolean,
     onClick: () -> Unit,
     cartBadgeCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
-    val containerSize by animateDpAsState(
-        targetValue = if (isSelected) 46.dp else 42.dp,
+    val buttonSize by animateDpAsState(
+        targetValue = if (isSelected) 54.dp else 50.dp,
         animationSpec = tween(durationMillis = 200),
-        label = "heroContainerSize"
+        label = "heroButtonSize"
     )
 
     val iconSize by animateDpAsState(
-        targetValue = if (isSelected) 24.dp else 22.dp,
+        targetValue = if (isSelected) 28.dp else 25.dp,
         animationSpec = tween(durationMillis = 200),
         label = "heroIconSize"
     )
 
     val elevation by animateDpAsState(
-        targetValue = if (isSelected) 6.dp else 0.dp,
+        targetValue = if (isSelected) 8.dp else 4.dp,
         animationSpec = tween(durationMillis = 200),
         label = "heroElevation"
     )
 
-    Column(
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .shadow(elevation = elevation, shape = CircleShape)
+            .clip(CircleShape)
+            .background(Color.White) // Outer cutout ring
+            .border(width = 3.dp, color = Color.White, shape = CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick
-            )
-            .padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            ),
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .size(containerSize)
-                .shadow(elevation = elevation, shape = CircleShape)
+                .size(buttonSize)
                 .clip(CircleShape)
                 .background(
                     if (isSelected) {
@@ -264,8 +304,8 @@ private fun CenterPosHeroNavItem(
                     }
                 )
                 .border(
-                    width = if (isSelected) 2.dp else 1.5.dp,
-                    color = if (isSelected) Color.White else OceanBluePrimary.copy(alpha = 0.5f),
+                    width = if (isSelected) 1.5.dp else 1.5.dp,
+                    color = if (isSelected) Color.White.copy(alpha = 0.8f) else OceanBluePrimary.copy(alpha = 0.6f),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -304,16 +344,5 @@ private fun CenterPosHeroNavItem(
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        Text(
-            text = "KASIR",
-            fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-            color = OceanBluePrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
