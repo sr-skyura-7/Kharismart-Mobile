@@ -13,11 +13,8 @@ android {
         applicationId = "com.tokokharisma.kharismart"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.8.3"
-
-        // Dynamic app name with version for launcher and OS info
-        resValue("string", "app_name", "Kharismart v$versionName")
+        versionCode = 11
+        versionName = "1.8.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

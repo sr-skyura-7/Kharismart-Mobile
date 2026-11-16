@@ -53,6 +53,8 @@ class SettingsViewModel(
             monthlyRevenueTarget = target,
             staffList = users
         )
+    }.combine(preferencesHelper.fontScale) { state, scale ->
+        state.copy(fontScale = scale)
     }.combine(_showAddStaffDialog) { state, showAdd ->
         state.copy(showAddStaffDialog = showAdd)
     }.combine(_staffForPinReset) { state, resetUser ->
@@ -91,6 +93,17 @@ class SettingsViewModel(
                 _successMessage.value = "Pengaturan toko berhasil disimpan"
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Gagal menyimpan pengaturan toko"
+            }
+        }
+    }
+
+    fun setFontScale(scale: Float) {
+        viewModelScope.launch {
+            try {
+                preferencesHelper.setFontScale(scale)
+                _successMessage.value = "Ukuran huruf aplikasi berhasil diubah"
+            } catch (e: Exception) {
+                _errorMessage.value = e.message ?: "Gagal mengubah ukuran huruf"
             }
         }
     }

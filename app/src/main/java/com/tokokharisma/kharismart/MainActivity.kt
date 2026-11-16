@@ -4,6 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.tokokharisma.kharismart.ui.navigation.KharismartNavGraph
@@ -24,9 +29,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val app = application as KharismartApp
+
         setContent {
-            KharismartTheme {
-                KharismartNavGraph(lockViewModel = lockViewModel)
+            val appFontScaleMultiplier by app.preferencesHelper.fontScale.collectAsState(initial = 1.0f)
+            val currentDensity = LocalDensity.current
+            val customDensity = Density(
+                density = currentDensity.density,
+                fontScale = currentDensity.fontScale * appFontScaleMultiplier
+            )
+
+            CompositionLocalProvider(LocalDensity provides customDensity) {
+                KharismartTheme {
+                    KharismartNavGraph(lockViewModel = lockViewModel)
+                }
             }
         }
     }

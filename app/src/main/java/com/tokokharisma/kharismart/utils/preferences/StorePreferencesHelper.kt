@@ -2,6 +2,7 @@ package com.tokokharisma.kharismart.utils.preferences
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -16,6 +17,11 @@ class StorePreferencesHelper(private val context: Context) {
     private val storeNameKey = stringPreferencesKey("store_name")
     private val storeAddressKey = stringPreferencesKey("store_address")
     private val receiptFooterKey = stringPreferencesKey("receipt_footer")
+    private val fontScaleKey = floatPreferencesKey("app_font_scale")
+
+    val fontScale: Flow<Float> = context.dataStore.data.map { preferences ->
+        preferences[fontScaleKey] ?: 1.0f
+    }
 
     val monthlyRevenueTarget: Flow<Long> = context.dataStore.data.map { preferences ->
         preferences[targetKey] ?: 10_000_000L
@@ -54,6 +60,12 @@ class StorePreferencesHelper(private val context: Context) {
     suspend fun setReceiptFooter(footer: String) {
         context.dataStore.edit { preferences ->
             preferences[receiptFooterKey] = footer.trim()
+        }
+    }
+
+    suspend fun setFontScale(scale: Float) {
+        context.dataStore.edit { preferences ->
+            preferences[fontScaleKey] = scale
         }
     }
 

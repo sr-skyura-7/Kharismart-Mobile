@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MonetizationOn
@@ -137,12 +139,12 @@ fun SettingsScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.8.3"
+    val versionName = packageInfo?.versionName ?: "1.8.4"
     val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-        packageInfo?.longVersionCode ?: 10L
+        packageInfo?.longVersionCode ?: 11L
     } else {
         @Suppress("DEPRECATION")
-        packageInfo?.versionCode?.toLong() ?: 10L
+        packageInfo?.versionCode?.toLong() ?: 11L
     }
 
     // Sync input fields when uiState emits initial preferences
@@ -334,7 +336,119 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 2. DISASTER RECOVERY (BACKUP & RESTORE ZIP)
+            // 2. PENGATURAN UKURAN HURUF (GUI FONT SCALE)
+            // ---------------------------------------------------------
+            item {
+                SectionTitle(title = "UKURAN HURUF APLIKASI (GUI FONT)", icon = Icons.Default.FormatSize)
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+                    border = BorderStroke(1.dp, BorderStroke)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Sesuaikan ukuran huruf tampilan agar nyaman dibaca untuk berbagai kalangan usia tanpa merusak tata letak aplikasi.",
+                            fontSize = 12.sp,
+                            color = TextSecondary,
+                            lineHeight = 17.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // 4 Font Scale Options
+                        val fontOptions = listOf(
+                            Triple(0.9f, "Kecil", "Ringkas"),
+                            Triple(1.0f, "Standar", "Normal"),
+                            Triple(1.15f, "Besar", "Jelas"),
+                            Triple(1.25f, "Sangat Besar", "Lansia")
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            fontOptions.forEach { (scale, label, sub) ->
+                                val isSelected = kotlin.math.abs(uiState.fontScale - scale) < 0.05f
+                                Surface(
+                                    onClick = { viewModel.setFontScale(scale) },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isSelected) SkyBlueContainer else SurfaceVariant,
+                                    border = BorderStroke(
+                                        width = if (isSelected) 1.5.dp else 1.dp,
+                                        color = if (isSelected) OceanBluePrimary else BorderStroke
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) OceanBluePrimary else TextPrimary,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "${(scale * 100).toInt()}%",
+                                            fontSize = 10.sp,
+                                            color = if (isSelected) OceanBluePrimary else TextSecondary,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Live Preview Box
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(SkyBlueContainer.copy(alpha = 0.4f))
+                                .border(1.dp, OceanBluePrimary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                                .padding(12.dp)
+                        ) {
+                            Column {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Pratinjau Teks Kasir",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = OceanBluePrimary
+                                    )
+                                    Text(
+                                        text = "Rp 45.000",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.sp,
+                                        color = OceanBluePrimary
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "1x Beras Ramos 5kg • Transaksi Kasir Sukses",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------------------------------------------------------
+            // 3. DISASTER RECOVERY (BACKUP & RESTORE ZIP)
             // ---------------------------------------------------------
             item {
                 SectionTitle(title = "CADANGKAN & PULIHKAN (DISASTER RECOVERY)", icon = Icons.Default.Backup)
@@ -446,7 +560,7 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 3. EKSPOR LAPORAN SPREADSHEET (.CSV)
+            // 4. EKSPOR LAPORAN SPREADSHEET (.CSV)
             // ---------------------------------------------------------
             item {
                 SectionTitle(title = "EKSPOR LAPORAN SPREADSHEET (.CSV)", icon = Icons.Default.TableChart)
@@ -511,7 +625,7 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 4. PANDUAN PENGGUNA & INFORMASI APLIKASI
+            // 5. PANDUAN PENGGUNA & INFORMASI APLIKASI
             // ---------------------------------------------------------
             item {
                 SectionTitle(title = "BANTUAN & INFORMASI", icon = Icons.Default.Info)
@@ -547,7 +661,7 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 5. SETELAN PABRIK (FACTORY RESET)
+            // 6. SETELAN PABRIK (FACTORY RESET)
             // ---------------------------------------------------------
             item {
                 SectionTitle(title = "ZONA BAHAYA", icon = Icons.Default.Warning)
