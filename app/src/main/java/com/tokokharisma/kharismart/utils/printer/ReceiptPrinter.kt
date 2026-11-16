@@ -108,7 +108,7 @@ object ReceiptPrinter {
         val methodLabel = when (transaction.method.lowercase()) {
             "cash" -> "TUNAI"
             "qris" -> "QRIS"
-            "credit" -> "KREDIT / HUTANG"
+            "credit", "debt" -> "KREDIT / HUTANG"
             else -> transaction.method.uppercase()
         }
 
@@ -152,11 +152,11 @@ object ReceiptPrinter {
                     <td style="text-align: right; font-weight: bold;">${transaction.changeDue.toRupiah()}</td>
                 </tr>
             """.trimIndent()
-            "credit" -> {
+            "credit", "debt" -> {
                 val remaining = transaction.total - transaction.paid
                 """
                 <tr>
-                    <td style="color: #d32f2f; font-weight: bold;">Sisa Piutang:</td>
+                    <td style="color: #d32f2f; font-weight: bold;">Sisa Hutang:</td>
                     <td style="text-align: right; color: #d32f2f; font-weight: bold;">${remaining.toRupiah()}</td>
                 </tr>
                 """.trimIndent()
@@ -300,7 +300,7 @@ object ReceiptPrinter {
         val methodLabel = when (transaction.method.lowercase()) {
             "cash" -> "TUNAI"
             "qris" -> "QRIS"
-            "credit" -> "KREDIT"
+            "credit", "debt" -> "KREDIT / HUTANG"
             else -> transaction.method.uppercase()
         }
 
@@ -331,7 +331,7 @@ object ReceiptPrinter {
 
             when (transaction.method.lowercase()) {
                 "cash" -> appendLine(padLine("Kembalian:", transaction.changeDue.toRupiah()))
-                "credit" -> {
+                "credit", "debt" -> {
                     val remaining = transaction.total - transaction.paid
                     appendLine(padLine("Sisa Hutang:", remaining.toRupiah()))
                 }

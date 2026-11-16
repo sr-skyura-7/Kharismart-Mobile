@@ -196,7 +196,7 @@ private fun LockScreenMainContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     modifier = Modifier.padding(bottom = 12.dp)
                 ) {
-                    items(uiState.activeUsers) { user ->
+                    items(uiState.activeUsers, key = { it.userId }) { user ->
                         val isSelected = uiState.selectedUser?.userId == user.userId
                         UserChip(
                             user = user,

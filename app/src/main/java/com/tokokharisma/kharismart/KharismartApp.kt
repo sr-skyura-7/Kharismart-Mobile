@@ -1,6 +1,10 @@
 package com.tokokharisma.kharismart
 
 import android.app.Application
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
 import com.tokokharisma.kharismart.data.repository.DashboardRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.DebtRepositoryImpl
@@ -16,7 +20,7 @@ import com.tokokharisma.kharismart.domain.repository.SaleRepository
 import com.tokokharisma.kharismart.domain.repository.UserRepository
 import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
 
-class KharismartApp : Application() {
+class KharismartApp : Application(), ImageLoaderFactory {
 
     lateinit var database: KharismartDatabase
         private set
@@ -41,6 +45,24 @@ class KharismartApp : Application() {
 
     lateinit var preferencesHelper: StorePreferencesHelper
         private set
+
+    override fun newImageLoader(): ImageLoader {
+        return ImageLoader.Builder(this)
+            .memoryCache {
+                MemoryCache.Builder(this)
+                    .maxSizePercent(0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("image_cache"))
+                    .maxSizeBytes(50L * 1024 * 1024)
+                    .build()
+            }
+            .crossfade(true)
+            .respectCacheHeaders(false)
+            .build()
+    }
 
     override fun onCreate() {
         super.onCreate()
