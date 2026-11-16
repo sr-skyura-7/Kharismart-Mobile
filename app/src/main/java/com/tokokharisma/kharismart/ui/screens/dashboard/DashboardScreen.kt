@@ -74,7 +74,9 @@ import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.TopSellingProduct
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
+import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.dashboard.dialogs.EditTargetDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -212,7 +214,8 @@ fun DashboardScreen(
                 )
             },
             bottomBar = {
-                DashboardBottomMenu(
+                KharismartBottomBar(
+                    currentRoute = Screen.Dashboard.route,
                     onNavigateToInventory = onNavigateToInventory,
                     onNavigateToFinance = onNavigateToFinance,
                     onNavigateToPos = onNavigateToPos,
@@ -806,152 +809,5 @@ private fun TopSellingItemRow(
                 color = OceanBluePrimary
             )
         }
-    }
-}
-
-// --- Modern Bottom Navigation Menu ---
-
-@Composable
-private fun DashboardBottomMenu(
-    onNavigateToInventory: () -> Unit,
-    onNavigateToFinance: () -> Unit,
-    onNavigateToPos: () -> Unit,
-    onNavigateToDebtLedger: () -> Unit,
-    onNavigateToHistory: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = BackgroundWhite,
-        shadowElevation = 12.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // 1. Inventaris (Barang)
-            BottomMenuItem(
-                icon = Icons.Default.Inventory,
-                label = "Barang",
-                onClick = onNavigateToInventory,
-                modifier = Modifier.weight(1f)
-            )
-
-            // 2. Buku Kas
-            BottomMenuItem(
-                icon = Icons.Default.MonetizationOn,
-                label = "Buku Kas",
-                onClick = onNavigateToFinance,
-                modifier = Modifier.weight(1f)
-            )
-
-            // 3. Kasir & POS (Center Hero Button)
-            CenterPosHeroButton(
-                onClick = onNavigateToPos,
-                modifier = Modifier.weight(1.2f)
-            )
-
-            // 4. Buku Hutang
-            BottomMenuItem(
-                icon = Icons.Default.Payments,
-                label = "Hutang",
-                onClick = onNavigateToDebtLedger,
-                modifier = Modifier.weight(1f)
-            )
-
-            // 5. Riwayat Struk
-            BottomMenuItem(
-                icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                label = "Riwayat",
-                onClick = onNavigateToHistory,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun BottomMenuItem(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(SurfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = TextPrimary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            color = TextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun CenterPosHeroButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(SkyBlueLight, OceanBluePrimary, OceanBlueDark)
-                    )
-                )
-                .border(2.dp, SkyBlueContainer, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.ShoppingCart,
-                contentDescription = "Kasir & POS",
-                tint = Color.White,
-                modifier = Modifier.size(26.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(
-            text = "KASIR",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = OceanBluePrimary
-        )
     }
 }

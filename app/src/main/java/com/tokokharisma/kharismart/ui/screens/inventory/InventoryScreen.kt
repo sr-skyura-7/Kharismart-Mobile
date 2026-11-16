@@ -74,7 +74,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
+import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.CategoryManageDialog
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.RestockDialog
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.StockOpnameDialog
@@ -100,6 +102,10 @@ fun InventoryScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAddProduct: () -> Unit,
     onNavigateToEditProduct: (Long) -> Unit,
+    onNavigateToFinance: () -> Unit = {},
+    onNavigateToPos: () -> Unit = {},
+    onNavigateToDebtLedger: () -> Unit = {},
+    onNavigateToHistory: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -158,6 +164,16 @@ fun InventoryScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+            )
+        },
+        bottomBar = {
+            KharismartBottomBar(
+                currentRoute = Screen.Inventory.route,
+                onNavigateToInventory = {},
+                onNavigateToFinance = onNavigateToFinance,
+                onNavigateToPos = onNavigateToPos,
+                onNavigateToDebtLedger = onNavigateToDebtLedger,
+                onNavigateToHistory = onNavigateToHistory
             )
         },
         floatingActionButton = {

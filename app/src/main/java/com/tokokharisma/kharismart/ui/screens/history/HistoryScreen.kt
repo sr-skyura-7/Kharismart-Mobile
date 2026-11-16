@@ -55,7 +55,9 @@ import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.TransactionRecord
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.ReceiptDetailsDialog
+import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
@@ -77,6 +79,10 @@ fun HistoryScreen(
     viewModel: HistoryViewModel,
     currentUser: User,
     onNavigateBack: () -> Unit,
+    onNavigateToInventory: () -> Unit = {},
+    onNavigateToFinance: () -> Unit = {},
+    onNavigateToPos: () -> Unit = {},
+    onNavigateToDebtLedger: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -130,6 +136,16 @@ fun HistoryScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+            )
+        },
+        bottomBar = {
+            KharismartBottomBar(
+                currentRoute = Screen.History.route,
+                onNavigateToInventory = onNavigateToInventory,
+                onNavigateToFinance = onNavigateToFinance,
+                onNavigateToPos = onNavigateToPos,
+                onNavigateToDebtLedger = onNavigateToDebtLedger,
+                onNavigateToHistory = {}
             )
         }
     ) { innerPadding ->

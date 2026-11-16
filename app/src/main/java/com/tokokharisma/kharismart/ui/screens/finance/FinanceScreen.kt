@@ -54,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.FinanceRecord
+import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
+import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.finance.dialogs.AddFinanceDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -74,6 +76,10 @@ import java.util.Locale
 fun FinanceScreen(
     viewModel: FinanceViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateToInventory: () -> Unit = {},
+    onNavigateToPos: () -> Unit = {},
+    onNavigateToDebtLedger: () -> Unit = {},
+    onNavigateToHistory: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -142,6 +148,16 @@ fun FinanceScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+            )
+        },
+        bottomBar = {
+            KharismartBottomBar(
+                currentRoute = Screen.Finance.route,
+                onNavigateToInventory = onNavigateToInventory,
+                onNavigateToFinance = {},
+                onNavigateToPos = onNavigateToPos,
+                onNavigateToDebtLedger = onNavigateToDebtLedger,
+                onNavigateToHistory = onNavigateToHistory
             )
         },
         floatingActionButton = {

@@ -74,7 +74,9 @@ import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.TransactionRecord
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.domain.repository.SaleRepository
+import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.ReceiptDetailsDialog
+import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.debts.dialogs.AddManualDebtDialog
 import com.tokokharisma.kharismart.ui.screens.debts.dialogs.PayDebtDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
@@ -100,6 +102,10 @@ fun DebtLedgerScreen(
     saleRepository: SaleRepository,
     currentUser: User,
     onNavigateBack: () -> Unit,
+    onNavigateToInventory: () -> Unit = {},
+    onNavigateToFinance: () -> Unit = {},
+    onNavigateToPos: () -> Unit = {},
+    onNavigateToHistory: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -172,6 +178,16 @@ fun DebtLedgerScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+            )
+        },
+        bottomBar = {
+            KharismartBottomBar(
+                currentRoute = Screen.DebtLedger.route,
+                onNavigateToInventory = onNavigateToInventory,
+                onNavigateToFinance = onNavigateToFinance,
+                onNavigateToPos = onNavigateToPos,
+                onNavigateToDebtLedger = {},
+                onNavigateToHistory = onNavigateToHistory
             )
         },
         floatingActionButton = {

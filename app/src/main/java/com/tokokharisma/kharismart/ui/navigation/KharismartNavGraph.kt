@@ -48,6 +48,18 @@ fun KharismartNavGraph(
     val app = context.applicationContext as KharismartApp
     var currentUser by remember { mutableStateOf<User?>(null) }
 
+    fun navigateToMainTab(route: String) {
+        if (navController.currentDestination?.route != route) {
+            navController.navigate(route) {
+                popUpTo(Screen.Dashboard.route) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = Screen.Lock.route,
@@ -73,21 +85,11 @@ fun KharismartNavGraph(
                 DashboardScreen(
                     viewModel = dashboardViewModel,
                     currentUser = user,
-                    onNavigateToPos = {
-                        navController.navigate(Screen.Pos.route)
-                    },
-                    onNavigateToFinance = {
-                        navController.navigate(Screen.Finance.route)
-                    },
-                    onNavigateToInventory = {
-                        navController.navigate(Screen.Inventory.route)
-                    },
-                    onNavigateToDebtLedger = {
-                        navController.navigate(Screen.DebtLedger.route)
-                    },
-                    onNavigateToHistory = {
-                        navController.navigate(Screen.History.route)
-                    },
+                    onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                    onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
+                    onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
+                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
                     onNavigateToSettings = {
                         navController.navigate(Screen.Settings.route)
                     },
@@ -108,7 +110,11 @@ fun KharismartNavGraph(
             }
             FinanceScreen(
                 viewModel = financeViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
+                onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
             )
         }
 
@@ -123,7 +129,11 @@ fun KharismartNavGraph(
                 PosScreen(
                     viewModel = posViewModel,
                     currentUser = user,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
+                    onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
+                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
                 )
             }
         }
@@ -138,7 +148,11 @@ fun KharismartNavGraph(
                 onNavigateToAddProduct = { navController.navigate(Screen.AddProduct.route) },
                 onNavigateToEditProduct = { productId ->
                     navController.navigate(Screen.EditProduct.createRoute(productId))
-                }
+                },
+                onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
+                onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
             )
         }
 
@@ -191,7 +205,11 @@ fun KharismartNavGraph(
                     viewModel = debtViewModel,
                     saleRepository = app.saleRepository,
                     currentUser = user,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
+                    onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
+                    onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
                 )
             }
         }
@@ -207,7 +225,11 @@ fun KharismartNavGraph(
                 HistoryScreen(
                     viewModel = historyViewModel,
                     currentUser = user,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
+                    onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
+                    onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) }
                 )
             }
         }

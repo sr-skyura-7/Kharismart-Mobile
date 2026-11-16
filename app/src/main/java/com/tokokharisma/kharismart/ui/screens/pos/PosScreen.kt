@@ -93,7 +93,9 @@ import coil.compose.AsyncImage
 import com.tokokharisma.kharismart.domain.model.CartItem
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
+import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CameraScannerDialog
 import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CheckoutDialog
 import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CheckoutSuccessDialog
@@ -122,6 +124,10 @@ fun PosScreen(
     viewModel: PosViewModel,
     currentUser: User,
     onNavigateBack: () -> Unit,
+    onNavigateToInventory: () -> Unit = {},
+    onNavigateToFinance: () -> Unit = {},
+    onNavigateToDebtLedger: () -> Unit = {},
+    onNavigateToHistory: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -180,6 +186,17 @@ fun PosScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
+                )
+            },
+            bottomBar = {
+                KharismartBottomBar(
+                    currentRoute = Screen.Pos.route,
+                    cartBadgeCount = uiState.totalItemsCount,
+                    onNavigateToInventory = onNavigateToInventory,
+                    onNavigateToFinance = onNavigateToFinance,
+                    onNavigateToPos = {},
+                    onNavigateToDebtLedger = onNavigateToDebtLedger,
+                    onNavigateToHistory = onNavigateToHistory
                 )
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
