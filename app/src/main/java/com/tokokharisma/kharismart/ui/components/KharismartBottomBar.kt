@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,9 +64,12 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 /**
  * Persistent Bottom Navigation Bar for Kharismart POS.
  * Features:
- * - WhatsApp-style click inversion (outlined -> filled + contrast color) for tabs.
- * - Dominant, floating center Kasir & POS hero button that extends/protrudes above
- *   the top border line of the bottom bar with a sleek, minimalist aesthetic.
+ * - Dynamic height adjustment that automatically adapts to device system navigation bars
+ *   (3-button or gesture navigation insets) so it is never too close to device buttons.
+ * - WhatsApp-style click inversion (outlined -> filled + contrast color) for standard tabs.
+ * - Dominant, floating center Kasir hero button that extends/protrudes above
+ *   the top border line of the bottom bar, with the text label placed safely
+ *   INSIDE the circular icon to prevent overlap.
  */
 @Composable
 fun KharismartBottomBar(
@@ -78,96 +84,99 @@ fun KharismartBottomBar(
 ) {
     val isPosSelected = currentRoute == Screen.Pos.route
 
+    // Read device navigation bar insets dynamically (supports 3-button, gesture, and tablet insets)
+    val navBarInsetBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    // Comfortable spacious content height (68.dp) + device system navigation insets
+    val baseBarHeight = 68.dp + navBarInsetBottom
+    // Outer Box height accommodates the protruding floating hero button (16.dp above the bar)
+    val totalBarHeight = baseBarHeight + 16.dp
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(72.dp),
+            .height(totalBarHeight),
         contentAlignment = Alignment.BottomCenter
     ) {
-        // Base Navigation Bar Surface (height = 58.dp, pinned to bottom)
+        // Base Navigation Bar Surface (extends to the very bottom of the screen covering system nav area)
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(58.dp)
+                .height(baseBarHeight)
                 .align(Alignment.BottomCenter),
             color = BackgroundWhite,
             shadowElevation = 8.dp,
             border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(bottom = navBarInsetBottom),
+                verticalArrangement = Arrangement.Center
             ) {
-                // 1. Dashboard (Paling Kiri)
-                WhatsAppBottomNavItem(
-                    selectedIcon = Icons.Filled.Dashboard,
-                    unselectedIcon = Icons.Outlined.Dashboard,
-                    label = "Dashboard",
-                    isSelected = currentRoute == Screen.Dashboard.route,
-                    onClick = onNavigateToDashboard,
-                    modifier = Modifier.weight(1f)
-                )
-
-                // 2. Inventaris (Barang)
-                WhatsAppBottomNavItem(
-                    selectedIcon = Icons.Filled.Inventory,
-                    unselectedIcon = Icons.Outlined.Inventory2,
-                    label = "Barang",
-                    isSelected = currentRoute == Screen.Inventory.route,
-                    onClick = onNavigateToInventory,
-                    modifier = Modifier.weight(1f)
-                )
-
-                // 3. Kasir Slot (Label space beneath the floating hero button)
-                Column(
+                Row(
                     modifier = Modifier
-                        .weight(1.2f)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onNavigateToPos
-                        )
-                        .padding(bottom = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Bottom
+                        .fillMaxWidth()
+                        .height(68.dp)
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = if (isPosSelected) "KASIR" else "Kasir",
-                        fontSize = 11.sp,
-                        fontWeight = if (isPosSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        color = OceanBluePrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    // 1. Dashboard (Paling Kiri)
+                    WhatsAppBottomNavItem(
+                        selectedIcon = Icons.Filled.Dashboard,
+                        unselectedIcon = Icons.Outlined.Dashboard,
+                        label = "Dashboard",
+                        isSelected = currentRoute == Screen.Dashboard.route,
+                        onClick = onNavigateToDashboard,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    // 2. Inventaris (Barang)
+                    WhatsAppBottomNavItem(
+                        selectedIcon = Icons.Filled.Inventory,
+                        unselectedIcon = Icons.Outlined.Inventory2,
+                        label = "Barang",
+                        isSelected = currentRoute == Screen.Inventory.route,
+                        onClick = onNavigateToInventory,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    // 3. Kasir Slot Placeholder (Free of text so no overlap occurs)
+                    Box(
+                        modifier = Modifier
+                            .weight(1.2f)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onNavigateToPos
+                            )
+                    )
+
+                    // 4. Buku Kas
+                    WhatsAppBottomNavItem(
+                        selectedIcon = Icons.Filled.MonetizationOn,
+                        unselectedIcon = Icons.Outlined.MonetizationOn,
+                        label = "Buku Kas",
+                        isSelected = currentRoute == Screen.Finance.route,
+                        onClick = onNavigateToFinance,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    // 5. Riwayat Struk
+                    WhatsAppBottomNavItem(
+                        selectedIcon = Icons.AutoMirrored.Filled.ReceiptLong,
+                        unselectedIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                        label = "Riwayat",
+                        isSelected = currentRoute == Screen.History.route,
+                        onClick = onNavigateToHistory,
+                        modifier = Modifier.weight(1f)
                     )
                 }
-
-                // 4. Buku Kas
-                WhatsAppBottomNavItem(
-                    selectedIcon = Icons.Filled.MonetizationOn,
-                    unselectedIcon = Icons.Outlined.MonetizationOn,
-                    label = "Buku Kas",
-                    isSelected = currentRoute == Screen.Finance.route,
-                    onClick = onNavigateToFinance,
-                    modifier = Modifier.weight(1f)
-                )
-
-                // 5. Riwayat Struk
-                WhatsAppBottomNavItem(
-                    selectedIcon = Icons.AutoMirrored.Filled.ReceiptLong,
-                    unselectedIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                    label = "Riwayat",
-                    isSelected = currentRoute == Screen.History.route,
-                    onClick = onNavigateToHistory,
-                    modifier = Modifier.weight(1f)
-                )
             }
         }
 
-        // Floating Hero Kasir Button (Protrudes gracefully above the top border line)
+        // Floating Hero Kasir Button (protrudes above top border line, text is INSIDE the circle)
         FloatingPosHeroButton(
             isSelected = isPosSelected,
             onClick = onNavigateToPos,
@@ -249,10 +258,10 @@ private fun WhatsAppBottomNavItem(
 
 /**
  * Prominent Floating Kasir Hero Button:
- * - Protrudes above the top border of the bottom bar (classic floating action dock).
- * - Bordered with BackgroundWhite to cleanly cut across the bottom bar's top border.
+ * - Protrudes above the top border of the bottom bar.
+ * - Icon and "KASIR" text are combined INSIDE the circular button to avoid overlap.
  * - When Unselected: Soft SkyBlueContainer, outlined PointOfSale icon, OceanBluePrimary tint.
- * - When Selected: Solid vibrant OceanBlue gradient, crisp pure white filled PointOfSale icon, elevation.
+ * - When Selected: Solid vibrant OceanBlue gradient, crisp pure white filled PointOfSale icon & text, elevation.
  */
 @Composable
 private fun FloatingPosHeroButton(
@@ -262,13 +271,13 @@ private fun FloatingPosHeroButton(
     modifier: Modifier = Modifier
 ) {
     val buttonSize by animateDpAsState(
-        targetValue = if (isSelected) 54.dp else 50.dp,
+        targetValue = if (isSelected) 58.dp else 54.dp,
         animationSpec = tween(durationMillis = 200),
         label = "heroButtonSize"
     )
 
     val iconSize by animateDpAsState(
-        targetValue = if (isSelected) 28.dp else 25.dp,
+        targetValue = if (isSelected) 23.dp else 21.dp,
         animationSpec = tween(durationMillis = 200),
         label = "heroIconSize"
     )
@@ -304,43 +313,59 @@ private fun FloatingPosHeroButton(
                     }
                 )
                 .border(
-                    width = if (isSelected) 1.5.dp else 1.5.dp,
+                    width = 1.5.dp,
                     color = if (isSelected) Color.White.copy(alpha = 0.8f) else OceanBluePrimary.copy(alpha = 0.6f),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
             val iconVector = if (isSelected) Icons.Filled.PointOfSale else Icons.Outlined.PointOfSale
-            val iconTint = if (isSelected) Color.White else OceanBluePrimary
+            val contentColor = if (isSelected) Color.White else OceanBluePrimary
 
-            if (cartBadgeCount > 0) {
-                BadgedBox(
-                    badge = {
-                        Badge(
-                            containerColor = if (isSelected) Color.White else OceanBluePrimary,
-                            contentColor = if (isSelected) OceanBluePrimary else Color.White
-                        ) {
-                            Text(
-                                text = if (cartBadgeCount > 99) "99+" else cartBadgeCount.toString(),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
-                            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (cartBadgeCount > 0) {
+                    BadgedBox(
+                        badge = {
+                            Badge(
+                                containerColor = if (isSelected) Color.White else OceanBluePrimary,
+                                contentColor = if (isSelected) OceanBluePrimary else Color.White
+                            ) {
+                                Text(
+                                    text = if (cartBadgeCount > 99) "99+" else cartBadgeCount.toString(),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp
+                                )
+                            }
                         }
+                    ) {
+                        Icon(
+                            imageVector = iconVector,
+                            contentDescription = "Kasir & POS",
+                            tint = contentColor,
+                            modifier = Modifier.size(iconSize)
+                        )
                     }
-                ) {
+                } else {
                     Icon(
                         imageVector = iconVector,
                         contentDescription = "Kasir & POS",
-                        tint = iconTint,
+                        tint = contentColor,
                         modifier = Modifier.size(iconSize)
                     )
                 }
-            } else {
-                Icon(
-                    imageVector = iconVector,
-                    contentDescription = "Kasir & POS",
-                    tint = iconTint,
-                    modifier = Modifier.size(iconSize)
+
+                Spacer(modifier = Modifier.height(1.dp))
+
+                Text(
+                    text = "KASIR",
+                    fontSize = if (isSelected) 9.5.sp else 9.sp,
+                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

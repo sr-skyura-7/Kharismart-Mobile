@@ -37,7 +37,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -217,31 +216,16 @@ fun StaffManagementScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "DAFTAR AKUN STAF ($totalStaff)",
+                        text = "DAFTAR AKUN STAF",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextSecondary
                     )
-                    OutlinedButton(
-                        onClick = { viewModel.openAddStaffDialog() },
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, OceanBluePrimary),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PersonAdd,
-                            contentDescription = null,
-                            tint = OceanBluePrimary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "Tambah Staf",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = OceanBluePrimary
-                        )
-                    }
+                    Text(
+                        text = "$totalStaff Akun Terdaftar",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
                 }
             }
 
