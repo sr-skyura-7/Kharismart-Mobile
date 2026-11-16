@@ -145,12 +145,12 @@ fun SettingsScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.0.0"
+    val versionName = packageInfo?.versionName ?: "1.8.0"
     val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-        packageInfo?.longVersionCode ?: 1L
+        packageInfo?.longVersionCode ?: 8L
     } else {
         @Suppress("DEPRECATION")
-        packageInfo?.versionCode?.toLong() ?: 1L
+        packageInfo?.versionCode?.toLong() ?: 8L
     }
 
     // Sync input fields when uiState emits initial preferences
