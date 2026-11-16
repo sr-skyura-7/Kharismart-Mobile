@@ -59,6 +59,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -67,9 +69,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,10 +84,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
 import com.tokokharisma.kharismart.domain.repository.DebtRepository
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
@@ -336,7 +343,7 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 2. PENGATURAN UKURAN HURUF (GUI FONT SCALE)
+            // 2. PENGATURAN UKURAN HURUF (GUI FONT SCALE) - SLIDER
             // ---------------------------------------------------------
             item {
                 SectionTitle(title = "UKURAN HURUF APLIKASI (GUI FONT)", icon = Icons.Default.FormatSize)
@@ -349,7 +356,7 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Sesuaikan ukuran huruf tampilan agar nyaman dibaca untuk berbagai kalangan usia tanpa merusak tata letak aplikasi.",
+                            text = "Geser slider untuk menyesuaikan ukuran teks agar nyaman dibaca oleh semua usia tanpa merusak tata letak aplikasi.",
                             fontSize = 12.sp,
                             color = TextSecondary,
                             lineHeight = 17.sp
@@ -357,90 +364,160 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        // 4 Font Scale Options
-                        val fontOptions = listOf(
-                            Triple(0.9f, "Kecil", "Ringkas"),
-                            Triple(1.0f, "Standar", "Normal"),
-                            Triple(1.15f, "Besar", "Jelas"),
-                            Triple(1.25f, "Sangat Besar", "Lansia")
-                        )
+                        var sliderPosition by remember(uiState.fontScale) { mutableFloatStateOf(uiState.fontScale) }
+                        val currentPercentage = (sliderPosition * 100).roundToInt()
+                        val scaleCategory = when {
+                            sliderPosition <= 0.90f -> "Kecil (Ringkas)"
+                            sliderPosition in 0.91f..1.05f -> "Standar (Bawaan)"
+                            sliderPosition in 1.06f..1.18f -> "Besar (Jelas)"
+                            else -> "Sangat Besar (Lansia)"
+                        }
 
+                        // Header with dynamic badge
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            fontOptions.forEach { (scale, label, sub) ->
-                                val isSelected = kotlin.math.abs(uiState.fontScale - scale) < 0.05f
-                                Surface(
-                                    onClick = { viewModel.setFontScale(scale) },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isSelected) SkyBlueContainer else SurfaceVariant,
-                                    border = BorderStroke(
-                                        width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) OceanBluePrimary else BorderStroke
-                                    )
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isSelected) OceanBluePrimary else TextPrimary,
-                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "${(scale * 100).toInt()}%",
-                                            fontSize = 10.sp,
-                                            color = if (isSelected) OceanBluePrimary else TextSecondary,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                        )
+                            Text(
+                                text = "Skala Huruf",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = SkyBlueContainer,
+                                border = BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.35f))
+                            ) {
+                                Text(
+                                    text = "$currentPercentage% • $scaleCategory",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = OceanBluePrimary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // Material 3 Slider with 5% increments
+                        Slider(
+                            value = sliderPosition,
+                            onValueChange = { newValue ->
+                                sliderPosition = (newValue * 20f).roundToInt() / 20f
+                            },
+                            onValueChangeFinished = {
+                                viewModel.setFontScale(sliderPosition)
+                            },
+                            valueRange = 0.85f..1.25f,
+                            steps = 7, // 0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15, 1.20, 1.25
+                            colors = SliderDefaults.colors(
+                                thumbColor = OceanBluePrimary,
+                                activeTrackColor = OceanBluePrimary,
+                                inactiveTrackColor = SkyBlueContainer,
+                                activeTickColor = Color.White.copy(alpha = 0.7f),
+                                inactiveTickColor = OceanBluePrimary.copy(alpha = 0.4f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        // Helper scale indicators below slider
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("A (85%)", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
+                            Text(
+                                text = "100% (Standar)",
+                                fontSize = 11.sp,
+                                color = if (currentPercentage == 100) OceanBluePrimary else TextSecondary,
+                                fontWeight = if (currentPercentage == 100) FontWeight.Bold else FontWeight.Normal
+                            )
+                            Text("A (125%)", fontSize = 13.sp, color = TextSecondary, fontWeight = FontWeight.Bold)
+                        }
+
+                        // Reset button if different from default 100%
+                        if (kotlin.math.abs(sliderPosition - 1.0f) > 0.02f) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        sliderPosition = 1.0f
+                                        viewModel.setFontScale(1.0f)
                                     }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Restore,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = OceanBluePrimary
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Reset ke Standar (100%)",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = OceanBluePrimary
+                                    )
                                 }
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                        // Live Preview Box
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(SkyBlueContainer.copy(alpha = 0.4f))
-                                .border(1.dp, OceanBluePrimary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                                .padding(12.dp)
-                        ) {
-                            Column {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                        // Dynamic Live Preview Box using sliderPosition
+                        val currentDensity = LocalDensity.current
+                        val effectiveUiScale = if (uiState.fontScale > 0f) uiState.fontScale else 1.0f
+                        val livePreviewDensity = remember(currentDensity, sliderPosition, effectiveUiScale) {
+                            Density(
+                                density = currentDensity.density,
+                                fontScale = (currentDensity.fontScale / effectiveUiScale) * sliderPosition
+                            )
+                        }
+
+                        CompositionLocalProvider(LocalDensity provides livePreviewDensity) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(SkyBlueContainer.copy(alpha = 0.4f))
+                                    .border(1.dp, OceanBluePrimary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                                    .padding(12.dp)
+                            ) {
+                                Column {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Pratinjau Teks Kasir",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            color = OceanBluePrimary
+                                        )
+                                        Text(
+                                            text = "Rp 45.000",
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.sp,
+                                            color = OceanBluePrimary
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "Pratinjau Teks Kasir",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = OceanBluePrimary
-                                    )
-                                    Text(
-                                        text = "Rp 45.000",
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.sp,
-                                        color = OceanBluePrimary
+                                        text = "1x Beras Ramos 5kg • Transaksi Kasir Sukses",
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "1x Beras Ramos 5kg • Transaksi Kasir Sukses",
-                                    fontSize = 11.sp,
-                                    color = TextSecondary
-                                )
                             }
                         }
                     }

@@ -67,9 +67,9 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
  * - Dynamic height adjustment adapting to device system navigation bars.
  * - WhatsApp-style click inversion (outlined -> filled + contrast color) for standard tabs.
  * - Proportional Kasir Hero Button:
- *   - The bottom of the enlarged icon aligns with the bottom of the other menu icons.
- *   - The text label sits on the exact same baseline as the other 4 menu labels.
- *   - The top of the button protrudes above the bottom bar's top border line.
+ *   - Circular hero button with PointOfSale icon and "Kasir" text integrated inside the circle.
+ *   - Protrudes dominantly above the bottom bar's top border line.
+ *   - Symmetrically balanced with adjacent menu tabs.
  */
 @Composable
 fun KharismartBottomBar(
@@ -89,8 +89,8 @@ fun KharismartBottomBar(
 
     // Comfortable spacious content height (68.dp) + device system navigation insets
     val baseBarHeight = 68.dp + navBarInsetBottom
-    // Outer Box height accommodates the protruding floating hero button (16.dp above the bar)
-    val protrusionHeight = 16.dp
+    // Outer Box height accommodates the protruding floating hero button (20.dp above the bar)
+    val protrusionHeight = 20.dp
     val totalBarHeight = baseBarHeight + protrusionHeight
 
     Box(
@@ -143,32 +143,20 @@ fun KharismartBottomBar(
                         modifier = Modifier.weight(1f)
                     )
 
-                    // 3. Kasir Slot (Label sits on exact same baseline as other tabs; top space reserved for hero button)
-                    Column(
+                    // 3. Kasir Slot (Reserves equal center column space for the floating hero button)
+                    Box(
                         modifier = Modifier
-                            .weight(1.15f)
+                            .weight(1f)
+                            .height(56.dp)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                                 onClick = onNavigateToPos
-                            )
-                            .padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
-                        // Invisible spacer matching the height of other tabs' pill capsule (32.dp)
-                        Spacer(modifier = Modifier.height(32.dp))
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text(
-                            text = if (isPosSelected) "KASIR" else "Kasir",
-                            fontSize = 11.sp,
-                            fontWeight = if (isPosSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                            color = OceanBluePrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        // Invisible placeholder maintaining 5-column symmetry
+                        Spacer(modifier = Modifier.size(56.dp))
                     }
 
                     // 4. Buku Kas
@@ -194,16 +182,14 @@ fun KharismartBottomBar(
             }
         }
 
-        // Floating Hero Kasir Button
-        // Positioned so the bottom of the button aligns with the bottom of the other capsules (32.dp)
-        // and the bottom of the enlarged 28.dp icon aligns with the other icons!
+        // Floating Hero Kasir Button (Icon + Text integrated inside the circle)
         FloatingPosHeroButton(
             isSelected = isPosSelected,
             onClick = onNavigateToPos,
             cartBadgeCount = cartBadgeCount,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = navBarInsetBottom + 27.dp)
+                .padding(bottom = navBarInsetBottom + 14.dp)
         )
     }
 }
@@ -278,10 +264,10 @@ private fun WhatsAppBottomNavItem(
 
 /**
  * Prominent Floating Kasir Hero Button:
- * - Enlarged icon (28.dp) with its bottom horizontally aligned with the other icons.
- * - Sits directly above its label on the bottom bar, protruding above the top border.
- * - When Unselected: Soft SkyBlueContainer, outlined PointOfSale icon, OceanBluePrimary tint.
- * - When Selected: Solid vibrant OceanBlue gradient, crisp pure white filled PointOfSale icon, elevation.
+ * - Circular hero button with both PointOfSale Icon and "Kasir" Text label inside the circle.
+ * - Sits prominently at the center, protruding above the bottom bar top border line.
+ * - When Unselected: Soft SkyBlueContainer, outlined PointOfSale icon + "Kasir" label, OceanBluePrimary tint.
+ * - When Selected: Solid vibrant OceanBlue gradient, crisp pure white filled PointOfSale icon + bold label, elevation.
  */
 @Composable
 private fun FloatingPosHeroButton(
@@ -291,13 +277,13 @@ private fun FloatingPosHeroButton(
     modifier: Modifier = Modifier
 ) {
     val buttonSize by animateDpAsState(
-        targetValue = if (isSelected) 52.dp else 48.dp,
+        targetValue = if (isSelected) 62.dp else 58.dp,
         animationSpec = tween(durationMillis = 200),
         label = "heroButtonSize"
     )
 
     val iconSize by animateDpAsState(
-        targetValue = if (isSelected) 28.dp else 26.dp,
+        targetValue = if (isSelected) 24.dp else 22.dp,
         animationSpec = tween(durationMillis = 200),
         label = "heroIconSize"
     )
@@ -308,12 +294,14 @@ private fun FloatingPosHeroButton(
         label = "heroElevation"
     )
 
+    val ringSize = buttonSize + 6.dp
+
     Box(
         modifier = modifier
+            .size(ringSize)
             .shadow(elevation = elevation, shape = CircleShape)
             .clip(CircleShape)
             .background(Color.White) // Outer cutout ring
-            .border(width = 2.5.dp, color = Color.White, shape = CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -334,7 +322,7 @@ private fun FloatingPosHeroButton(
                 )
                 .border(
                     width = 1.5.dp,
-                    color = if (isSelected) Color.White.copy(alpha = 0.8f) else OceanBluePrimary.copy(alpha = 0.5f),
+                    color = if (isSelected) Color.White.copy(alpha = 0.8f) else OceanBluePrimary.copy(alpha = 0.35f),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -342,21 +330,34 @@ private fun FloatingPosHeroButton(
             val iconVector = if (isSelected) Icons.Filled.PointOfSale else Icons.Outlined.PointOfSale
             val contentColor = if (isSelected) Color.White else OceanBluePrimary
 
-            if (cartBadgeCount > 0) {
-                BadgedBox(
-                    badge = {
-                        Badge(
-                            containerColor = if (isSelected) Color.White else OceanBluePrimary,
-                            contentColor = if (isSelected) OceanBluePrimary else Color.White
-                        ) {
-                            Text(
-                                text = if (cartBadgeCount > 99) "99+" else cartBadgeCount.toString(),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
-                            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            ) {
+                if (cartBadgeCount > 0) {
+                    BadgedBox(
+                        badge = {
+                            Badge(
+                                containerColor = if (isSelected) Color.White else OceanBluePrimary,
+                                contentColor = if (isSelected) OceanBluePrimary else Color.White
+                            ) {
+                                Text(
+                                    text = if (cartBadgeCount > 99) "99+" else cartBadgeCount.toString(),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp
+                                )
+                            }
                         }
+                    ) {
+                        Icon(
+                            imageVector = iconVector,
+                            contentDescription = "Kasir & POS",
+                            tint = contentColor,
+                            modifier = Modifier.size(iconSize)
+                        )
                     }
-                ) {
+                } else {
                     Icon(
                         imageVector = iconVector,
                         contentDescription = "Kasir & POS",
@@ -364,12 +365,17 @@ private fun FloatingPosHeroButton(
                         modifier = Modifier.size(iconSize)
                     )
                 }
-            } else {
-                Icon(
-                    imageVector = iconVector,
-                    contentDescription = "Kasir & POS",
-                    tint = contentColor,
-                    modifier = Modifier.size(iconSize)
+
+                Spacer(modifier = Modifier.height(1.dp))
+
+                Text(
+                    text = if (isSelected) "KASIR" else "Kasir",
+                    fontSize = 9.5.sp,
+                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                    color = contentColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
