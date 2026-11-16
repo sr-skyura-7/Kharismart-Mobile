@@ -1,6 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.settings
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -141,6 +142,22 @@ fun SettingsScreen(
         uri?.let {
             selectedRestoreUri = it
             showRestoreConfirmDialog = true
+        }
+    }
+
+    // SAF Document Creator for saving Backup ZIP to local storage (Downloads/Documents)
+    val saveBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { targetUri: Uri? ->
+        if (targetUri != null) {
+            uiState.backupFileReady?.let { file ->
+                val result = BackupRestoreManager.writeBackupToUri(context, file, targetUri)
+                if (result.isSuccess) {
+                    Toast.makeText(context, "File backup berhasil disimpan ke penyimpanan perangkat!", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(context, "Gagal menyimpan file: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 
@@ -330,7 +347,7 @@ fun SettingsScreen(
                             }
                         }
 
-                        // Share Backup File prompt if ready
+                        // Backup File ready prompt: Simpan ke Perangkat / Bagikan
                         uiState.backupFileReady?.let { file ->
                             Spacer(modifier = Modifier.height(10.dp))
                             Row(
@@ -346,15 +363,28 @@ fun SettingsScreen(
                                     Text(text = "File Backup Siap:", fontSize = 11.sp, color = OceanBlueDark, fontWeight = FontWeight.Bold)
                                     Text(text = file.name, fontSize = 10.sp, color = TextPrimary)
                                 }
-                                Button(
-                                    onClick = { BackupRestoreManager.shareBackupZip(context, file) },
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                                ) {
-                                    Icon(imageVector = Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Bagikan", fontSize = 11.sp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Button(
+                                        onClick = { saveBackupLauncher.launch(file.name) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                    ) {
+                                        Icon(imageVector = Icons.Default.Save, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text("Simpan", fontSize = 11.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = { BackupRestoreManager.shareBackupZip(context, file) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(1.dp, OceanBluePrimary),
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                    ) {
+                                        Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(14.dp))
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text("Bagikan", fontSize = 11.sp, color = OceanBluePrimary)
+                                    }
                                 }
                             }
                         }
