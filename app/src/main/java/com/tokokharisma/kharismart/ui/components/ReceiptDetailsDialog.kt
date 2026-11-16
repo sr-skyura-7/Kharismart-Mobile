@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -328,17 +329,8 @@ fun ReceiptDetailsDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(0.9f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, BorderStroke)
-                    ) {
-                        Text("Tutup", color = TextSecondary, fontSize = 12.sp)
-                    }
-
                     OutlinedButton(
                         onClick = {
                             ReceiptPrinter.shareReceiptText(
@@ -350,13 +342,19 @@ fun ReceiptDetailsDialog(
                                 footerText = receiptFooter
                             )
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, OceanBluePrimary)
+                        border = BorderStroke(1.dp, BorderStroke),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = SurfaceVariant.copy(alpha = 0.6f),
+                            contentColor = TextPrimary
+                        )
                     ) {
                         Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Bagikan", fontSize = 12.sp, color = OceanBluePrimary)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Bagikan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
                     }
 
                     Button(
@@ -370,14 +368,27 @@ fun ReceiptDetailsDialog(
                                 footerText = receiptFooter
                             )
                         },
-                        modifier = Modifier.weight(1.2f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
                     ) {
                         Icon(imageVector = Icons.Default.Print, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Cetak", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Cetak Struk", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp)
+                ) {
+                    Text("Tutup", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }

@@ -137,55 +137,67 @@ fun CheckoutSuccessDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                // Action Buttons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    onShareReceipt?.let { shareAction ->
-                        OutlinedButton(
-                            onClick = shareAction,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, BorderStroke)
-                        ) {
-                            Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Bagikan", fontSize = 12.sp, color = TextPrimary)
-                        }
-                    }
-
-                    onPrintReceipt?.let { printAction ->
-                        OutlinedButton(
-                            onClick = printAction,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, OceanBluePrimary)
-                        ) {
-                            Icon(imageVector = Icons.Default.Print, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Cetak", fontSize = 12.sp, color = OceanBluePrimary, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    Button(
-                        onClick = onNewTransaction,
-                        modifier = Modifier
-                            .weight(1.3f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                // Action Buttons: Minimalist & Harmonious 2-tier layout
+                if (onShareReceipt != null || onPrintReceipt != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.AddShoppingCart, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Selesai", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        onShareReceipt?.let { shareAction ->
+                            OutlinedButton(
+                                onClick = shareAction,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, BorderStroke),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = SurfaceVariant.copy(alpha = 0.6f),
+                                    contentColor = TextPrimary
+                                )
+                            ) {
+                                Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Bagikan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                            }
+                        }
+
+                        onPrintReceipt?.let { printAction ->
+                            OutlinedButton(
+                                onClick = printAction,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, BorderStroke),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = SurfaceVariant.copy(alpha = 0.6f),
+                                    contentColor = TextPrimary
+                                )
+                            ) {
+                                Icon(imageVector = Icons.Default.Print, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Cetak Struk", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                            }
+                        }
                     }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
+                Button(
+                    onClick = onNewTransaction,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                ) {
+                    Icon(imageVector = Icons.Default.AddShoppingCart, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Selesai & Transaksi Baru", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }
