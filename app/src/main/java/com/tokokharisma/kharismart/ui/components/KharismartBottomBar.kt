@@ -89,8 +89,8 @@ fun KharismartBottomBar(
 
     // Comfortable spacious content height (68.dp) + device system navigation insets
     val baseBarHeight = 68.dp + navBarInsetBottom
-    // Outer Box height accommodates the protruding DANA-style floating hero button (28.dp above the bar)
-    val protrusionHeight = 28.dp
+    // Outer Box height accommodates the protruding DANA-style floating hero button (20.dp above the bar)
+    val protrusionHeight = 20.dp
     val totalBarHeight = baseBarHeight + protrusionHeight
 
     Box(
@@ -189,7 +189,7 @@ fun KharismartBottomBar(
             cartBadgeCount = cartBadgeCount,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = navBarInsetBottom + 16.dp)
+                .padding(bottom = navBarInsetBottom + 8.dp)
         )
     }
 }
