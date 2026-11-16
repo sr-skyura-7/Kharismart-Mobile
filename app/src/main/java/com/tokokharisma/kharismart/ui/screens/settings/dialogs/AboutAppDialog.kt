@@ -66,10 +66,13 @@ fun AboutAppDialog(
             Button(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OceanBluePrimary,
+                    contentColor = Color.White
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Tutup", fontWeight = FontWeight.Bold)
+                Text("Tutup", fontWeight = FontWeight.Bold, color = Color.White)
             }
         },
         title = null,

@@ -474,7 +474,10 @@ fun DashboardScreen(
                     }
                 }
 
-                itemsIndexed(uiState.lowStockProducts.take(3), key = { _, prod -> prod.productId }) { _, product ->
+                itemsIndexed(
+                    uiState.lowStockProducts.take(3),
+                    key = { _, prod -> "low_stock_${prod.productId}" }
+                ) { _, product ->
                     LowStockProductRow(product = product, onRestock = onNavigateToInventory)
                 }
             }
@@ -497,7 +500,10 @@ fun DashboardScreen(
                     }
                 }
 
-                itemsIndexed(overview.topSellingProducts, key = { _, item -> item.productId }) { index, item ->
+                itemsIndexed(
+                    overview.topSellingProducts,
+                    key = { index, item -> "top_selling_${item.productId}_$index" }
+                ) { index, item ->
                     TopSellingItemRow(rank = index + 1, item = item)
                 }
             }
@@ -527,7 +533,8 @@ private fun TargetProgressHeroCard(
     percentage: Float,
     onEditTarget: () -> Unit
 ) {
-    val progressNormalized = (percentage / 100f).coerceIn(0f, 1f)
+    val safePercentage = if (percentage.isNaN() || percentage.isInfinite()) 0f else percentage
+    val progressNormalized = (safePercentage / 100f).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
         targetValue = progressNormalized,
         animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,

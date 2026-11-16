@@ -193,9 +193,9 @@ fun DebtLedgerScreen(
                         modifier = Modifier.padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.White)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Catat Piutang", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Catat Piutang", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.White)
                     }
                 }
             }
@@ -430,7 +430,10 @@ fun DebtLedgerScreen(
                         viewModel.deleteManualDebt(debt.debtId)
                         debtToDelete = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = StatusDanger,
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Hapus", color = Color.White)
                 }

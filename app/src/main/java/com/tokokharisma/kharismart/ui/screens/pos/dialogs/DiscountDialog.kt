@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -139,9 +140,12 @@ fun DiscountDialog(
                         },
                         modifier = Modifier.weight(1.2f),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OceanBluePrimary,
+                            contentColor = Color.White
+                        )
                     ) {
-                        Text("Terapkan", fontWeight = FontWeight.Bold)
+                        Text("Terapkan", fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }

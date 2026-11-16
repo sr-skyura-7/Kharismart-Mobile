@@ -443,10 +443,13 @@ private fun FirstRunSetupContent(
                         Button(
                             onClick = { viewModel.proceedToPinSetup() },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = OceanBluePrimary,
+                                contentColor = Color.White
+                            ),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Lanjut ke Pembuatan PIN", fontWeight = FontWeight.SemiBold)
+                            Text("Lanjut ke Pembuatan PIN", fontWeight = FontWeight.SemiBold, color = Color.White)
                         }
                     }
                 }
@@ -566,10 +569,13 @@ private fun FirstRunSetupContent(
                         Button(
                             onClick = { viewModel.finishAdminSetup() },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = OceanBluePrimary,
+                                contentColor = Color.White
+                            ),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Saya Sudah Menyimpan Kode & Mulai", fontWeight = FontWeight.SemiBold)
+                            Text("Saya Sudah Menyimpan Kode & Mulai", fontWeight = FontWeight.SemiBold, color = Color.White)
                         }
                     }
                 }
@@ -650,9 +656,12 @@ private fun RecoveryDialog(
         confirmButton = {
             Button(
                 onClick = onSubmit,
-                colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OceanBluePrimary,
+                    contentColor = Color.White
+                )
             ) {
-                Text("Reset PIN")
+                Text("Reset PIN", color = Color.White)
             }
         },
         dismissButton = {

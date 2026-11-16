@@ -204,9 +204,12 @@ fun CameraScannerDialog(
                     Spacer(modifier = Modifier.height(20.dp))
                     Button(
                         onClick = { launcher.launch(Manifest.permission.CAMERA) },
-                        colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OceanBluePrimary,
+                            contentColor = Color.White
+                        )
                     ) {
-                        Text("Berikan Izin Kamera")
+                        Text("Berikan Izin Kamera", color = Color.White)
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(

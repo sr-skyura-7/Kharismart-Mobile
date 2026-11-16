@@ -1,6 +1,5 @@
 package com.tokokharisma.kharismart.ui.components
 
-import android.app.DatePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,28 +9,42 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 /**
- * Reusable Date Picker input field that displays a native calendar dialog on click.
- * Works seamlessly across all Android devices, formatting the selected date as YYYY-MM-DD.
+ * Reusable Material 3 Date Picker input field that displays a themed blue calendar dialog on click.
+ * Custom styled using Kharismart's OceanBluePrimary palette, formatting the selected date as YYYY-MM-DD.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KharismartDatePickerField(
     value: String,
@@ -43,26 +56,82 @@ fun KharismartDatePickerField(
     isError: Boolean = false,
     supportingText: @Composable (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
-    val calendar = remember { Calendar.getInstance() }
+    var showDialog by remember { mutableStateOf(false) }
 
-    // Parse existing date if valid (YYYY-MM-DD), otherwise default to current date
-    val parts = value.split("-")
-    val initYear = if (parts.size == 3) parts[0].toIntOrNull() ?: calendar.get(Calendar.YEAR) else calendar.get(Calendar.YEAR)
-    val initMonth = if (parts.size == 3) (parts[1].toIntOrNull()?.minus(1) ?: calendar.get(Calendar.MONTH)) else calendar.get(Calendar.MONTH)
-    val initDay = if (parts.size == 3) parts[2].toIntOrNull() ?: calendar.get(Calendar.DAY_OF_MONTH) else calendar.get(Calendar.DAY_OF_MONTH)
+    // Parse existing date (YYYY-MM-DD) into UTC epoch millis for Material 3 DatePicker
+    val initialMillis = remember(value) {
+        if (value.isNotBlank()) {
+            val parts = value.split("-")
+            if (parts.size == 3) {
+                val y = parts[0].toIntOrNull()
+                val m = parts[1].toIntOrNull()
+                val d = parts[2].toIntOrNull()
+                if (y != null && m != null && d != null) {
+                    val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+                    cal.clear()
+                    cal.set(y, m - 1, d)
+                    cal.timeInMillis
+                } else null
+            } else null
+        } else null
+    }
 
-    val showDatePicker = {
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initialMillis ?: System.currentTimeMillis()
+    )
+
+    if (showDialog) {
         DatePickerDialog(
-            context,
-            { _, year, month, dayOfMonth ->
-                val formatted = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayOfMonth)
-                onValueChange(formatted)
+            onDismissRequest = { showDialog = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+                            cal.timeInMillis = millis
+                            val year = cal.get(Calendar.YEAR)
+                            val month = cal.get(Calendar.MONTH) + 1
+                            val day = cal.get(Calendar.DAY_OF_MONTH)
+                            val formatted = String.format(Locale.US, "%04d-%02d-%02d", year, month, day)
+                            onValueChange(formatted)
+                        }
+                        showDialog = false
+                    }
+                ) {
+                    Text("Pilih", color = OceanBluePrimary, fontWeight = FontWeight.Bold)
+                }
             },
-            initYear,
-            initMonth,
-            initDay
-        ).show()
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text("Batal", color = TextSecondary)
+                }
+            },
+            colors = DatePickerDefaults.colors(
+                containerColor = BackgroundWhite
+            ),
+            shape = RoundedCornerShape(24.dp)
+        ) {
+            DatePicker(
+                state = datePickerState,
+                colors = DatePickerDefaults.colors(
+                    containerColor = BackgroundWhite,
+                    titleContentColor = OceanBluePrimary,
+                    headlineContentColor = OceanBluePrimary,
+                    weekdayContentColor = TextSecondary,
+                    subheadContentColor = TextPrimary,
+                    yearContentColor = TextPrimary,
+                    currentYearContentColor = OceanBluePrimary,
+                    selectedYearContentColor = Color.White,
+                    selectedYearContainerColor = OceanBluePrimary,
+                    dayContentColor = TextPrimary,
+                    disabledDayContentColor = TextSecondary.copy(alpha = 0.38f),
+                    selectedDayContentColor = Color.White,
+                    selectedDayContainerColor = OceanBluePrimary,
+                    todayContentColor = OceanBluePrimary,
+                    todayDateBorderColor = OceanBluePrimary
+                )
+            )
+        }
     }
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -84,7 +153,7 @@ fun KharismartDatePickerField(
                             )
                         }
                     }
-                    IconButton(onClick = showDatePicker) {
+                    IconButton(onClick = { showDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.CalendarMonth,
                             contentDescription = "Pilih Kalender",
@@ -104,12 +173,12 @@ fun KharismartDatePickerField(
             )
         )
 
-        // Overlay transparent clickable layer so any click anywhere on the input opens the calendar popup!
+        // Overlay transparent clickable layer so any click anywhere on the input opens the themed calendar popup!
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .clip(RoundedCornerShape(12.dp))
-                .clickable { showDatePicker() }
+                .clickable { showDialog = true }
         )
     }
 }

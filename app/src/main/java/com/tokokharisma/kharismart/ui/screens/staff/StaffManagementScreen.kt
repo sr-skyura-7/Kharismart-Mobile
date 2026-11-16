@@ -293,7 +293,10 @@ fun StaffManagementScreen(
             confirmButton = {
                 Button(
                     onClick = { viewModel.deactivateStaff(staff.userId) },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = StatusDanger,
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Nonaktifkan", color = Color.White)
                 }
@@ -316,7 +319,10 @@ fun StaffManagementScreen(
             confirmButton = {
                 Button(
                     onClick = { viewModel.deleteStaff(staff.userId) },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = StatusDanger,
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Ya, Hapus Staf", color = Color.White)
                 }

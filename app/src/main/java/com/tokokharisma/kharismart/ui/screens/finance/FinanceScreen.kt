@@ -158,7 +158,7 @@ fun FinanceScreen(
                 contentColor = Color.White,
                 shape = CircleShape
             ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Catat Kas", modifier = Modifier.size(26.dp))
+                Icon(imageVector = Icons.Default.Add, contentDescription = "Catat Kas", tint = Color.White, modifier = Modifier.size(26.dp))
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }

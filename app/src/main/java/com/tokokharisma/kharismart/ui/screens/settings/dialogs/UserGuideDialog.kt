@@ -62,16 +62,20 @@ fun UserGuideDialog(
             Button(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OceanBluePrimary,
+                    contentColor = Color.White
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
+                    tint = Color.White,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Saya Mengerti, Mulai Pakai", fontWeight = FontWeight.Bold)
+                Text("Saya Mengerti, Mulai Pakai", fontWeight = FontWeight.Bold, color = Color.White)
             }
         },
         title = {

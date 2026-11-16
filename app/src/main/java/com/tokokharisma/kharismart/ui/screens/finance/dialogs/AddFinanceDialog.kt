@@ -298,7 +298,8 @@ fun AddFinanceDialog(
                             .height(48.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selectedTypeIndex == 0) StatusDanger else StatusSafe
+                            containerColor = if (selectedTypeIndex == 0) StatusDanger else StatusSafe,
+                            contentColor = Color.White
                         )
                     ) {
                         if (isLoading) {
@@ -307,7 +308,8 @@ fun AddFinanceDialog(
                             Text(
                                 text = "Simpan Kas",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
+                                fontSize = 14.sp,
+                                color = Color.White
                             )
                         }
                     }

@@ -185,6 +185,7 @@ fun InventoryScreen(
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Tambah Produk",
+                        tint = Color.White,
                         modifier = Modifier.size(28.dp)
                     )
                 }

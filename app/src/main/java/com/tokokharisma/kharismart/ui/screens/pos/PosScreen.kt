@@ -890,19 +890,22 @@ private fun CartPanel(
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = OceanBluePrimary,
+                    contentColor = Color.White,
                     disabledContainerColor = SurfaceVariant
                 )
             ) {
                 Icon(
                     imageVector = Icons.Default.Payments,
                     contentDescription = null,
+                    tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Bayar / Checkout",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontSize = 15.sp,
+                    color = Color.White
                 )
             }
         }

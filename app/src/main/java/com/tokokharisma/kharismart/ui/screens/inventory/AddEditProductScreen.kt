@@ -429,7 +429,10 @@ fun AddEditProductScreen(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OceanBluePrimary,
+                    contentColor = Color.White
+                )
             ) {
                 if (uiState.isLoading) {
                     CircularProgressIndicator(
@@ -440,7 +443,8 @@ fun AddEditProductScreen(
                     Text(
                         text = if (uiState.isEditMode) "Perbarui Produk" else "Simpan Produk Baru",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        color = Color.White
                     )
                 }
             }
@@ -475,9 +479,12 @@ fun AddEditProductScreen(
                         showDeleteConfirm = false
                         onDeleteProduct?.invoke(uiState.productId!!)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = StatusDanger,
+                        contentColor = Color.White
+                    )
                 ) {
-                    Text("Lanjutkan Hapus")
+                    Text("Lanjutkan Hapus", color = Color.White)
                 }
             },
             dismissButton = {

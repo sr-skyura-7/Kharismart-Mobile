@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -106,11 +107,14 @@ fun CategoryManageDialog(
                             }
                         },
                         enabled = newCategoryName.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OceanBluePrimary,
+                            contentColor = Color.White
+                        ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(54.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = "Tambah")
+                        Icon(imageVector = Icons.Default.Add, contentDescription = "Tambah", tint = Color.White)
                     }
                 }
 
@@ -185,9 +189,12 @@ fun CategoryManageDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OceanBluePrimary,
+                    contentColor = Color.White
+                )
             ) {
-                Text("Selesai")
+                Text("Selesai", color = Color.White)
             }
         }
     )
@@ -206,9 +213,12 @@ fun CategoryManageDialog(
                         onDeleteCategory(cat.categoryId)
                         categoryToDelete = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = StatusDanger,
+                        contentColor = Color.White
+                    )
                 ) {
-                    Text("Hapus")
+                    Text("Hapus", color = Color.White)
                 }
             },
             dismissButton = {

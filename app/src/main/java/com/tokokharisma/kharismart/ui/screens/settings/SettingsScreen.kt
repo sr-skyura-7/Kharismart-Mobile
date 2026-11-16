@@ -332,11 +332,14 @@ fun SettingsScreen(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = OceanBluePrimary,
+                                contentColor = Color.White
+                            )
                         ) {
-                            Icon(imageVector = Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Simpan Pengaturan Toko", fontWeight = FontWeight.Bold)
+                            Text("Simpan Pengaturan Toko", fontWeight = FontWeight.Bold, color = Color.White)
                         }
                     }
                 }
@@ -556,16 +559,19 @@ fun SettingsScreen(
                                 enabled = !uiState.isBackingUp && !uiState.isRestoring,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = OceanBluePrimary,
+                                    contentColor = Color.White
+                                )
                             ) {
                                 if (uiState.isBackingUp) {
                                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Memproses...", fontSize = 12.sp)
+                                    Text("Memproses...", fontSize = 12.sp, color = Color.White)
                                 } else {
-                                    Icon(imageVector = Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(imageVector = Icons.Default.CloudDownload, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Backup ZIP", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("Backup ZIP", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
                                 }
                             }
 
@@ -612,12 +618,15 @@ fun SettingsScreen(
                                     Button(
                                         onClick = { saveBackupLauncher.launch(file.name) },
                                         shape = RoundedCornerShape(8.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = OceanBluePrimary,
+                                            contentColor = Color.White
+                                        ),
                                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                     ) {
-                                        Icon(imageVector = Icons.Default.Save, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                                         Spacer(modifier = Modifier.width(3.dp))
-                                        Text("Simpan", fontSize = 11.sp)
+                                        Text("Simpan", fontSize = 11.sp, color = Color.White)
                                     }
                                     OutlinedButton(
                                         onClick = { BackupRestoreManager.shareBackupZip(context, file) },
@@ -778,16 +787,19 @@ fun SettingsScreen(
                             enabled = !uiState.isFactoryResetting,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = StatusDanger,
+                                contentColor = Color.White
+                            )
                         ) {
                             if (uiState.isFactoryResetting) {
                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Sedang Mereset...", fontSize = 12.sp)
+                                Text("Sedang Mereset...", fontSize = 12.sp, color = Color.White)
                             } else {
-                                Icon(imageVector = Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(imageVector = Icons.Default.DeleteForever, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Kembalikan ke Setelan Pabrik", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("Kembalikan ke Setelan Pabrik", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
                             }
                         }
                     }
@@ -829,7 +841,10 @@ fun SettingsScreen(
                         }
                     },
                     enabled = !uiState.isFactoryResetting,
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = StatusDanger,
+                        contentColor = Color.White
+                    )
                 ) {
                     if (uiState.isFactoryResetting) {
                         CircularProgressIndicator(color = Color.White, modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
