@@ -50,6 +50,16 @@ class ReceiptPrinterTest {
     }
 
     @Test
+    fun `generateReceiptHtml formats debit method properly`() {
+        val debitTx = dummyTransaction.copy(method = "debit")
+        val html = ReceiptPrinter.generateReceiptHtml(transaction = debitTx)
+        assertTrue(html.contains("DEBIT"))
+
+        val plain = ReceiptPrinter.generateReceiptPlainText(transaction = debitTx)
+        assertTrue(plain.contains("DEBIT"))
+    }
+
+    @Test
     fun `generateReceiptHtml includes reprint watermark when isReprint is true`() {
         val html = ReceiptPrinter.generateReceiptHtml(
             transaction = dummyTransaction,

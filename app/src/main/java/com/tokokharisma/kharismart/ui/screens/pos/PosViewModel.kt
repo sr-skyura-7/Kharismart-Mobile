@@ -116,25 +116,34 @@ class PosViewModel(
 
         if (newQty <= 0) {
             currentList.removeAt(index)
+            SoundEffectHelper.playCartRemove()
         } else if (newQty > item.product.stock) {
+            SoundEffectHelper.playErrorAlert()
             _uiState.update {
                 it.copy(userMessage = "Stok maksimal '${item.product.name}' adalah ${item.product.stock}")
             }
             return
         } else {
             currentList[index] = item.copy(quantity = newQty)
+            if (delta > 0) {
+                SoundEffectHelper.playQuantityIncrease()
+            } else {
+                SoundEffectHelper.playQuantityDecrease()
+            }
         }
 
         _uiState.update { it.copy(cartItems = currentList) }
     }
 
     fun removeFromCart(productId: Long) {
+        SoundEffectHelper.playCartRemove()
         _uiState.update { state ->
             state.copy(cartItems = state.cartItems.filterNot { it.product.productId == productId })
         }
     }
 
     fun clearCart() {
+        SoundEffectHelper.playCartRemove()
         _uiState.update {
             it.copy(
                 cartItems = emptyList(),
@@ -225,7 +234,11 @@ class PosViewModel(
 
             result.fold(
                 onSuccess = { transaction ->
-                    SoundEffectHelper.playSuccessChime()
+                    when (transaction.method.lowercase()) {
+                        "cash" -> SoundEffectHelper.playCashPaymentSuccess()
+                        "debit" -> SoundEffectHelper.playDebitPaymentSuccess()
+                        else -> SoundEffectHelper.playSuccessChime()
+                    }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -255,6 +268,7 @@ class PosViewModel(
 
     fun openCheckoutDialog() {
         if (_uiState.value.cartItems.isNotEmpty()) {
+            SoundEffectHelper.playCashTabSelected()
             _uiState.update { it.copy(isCheckoutDialogOpen = true) }
         }
     }

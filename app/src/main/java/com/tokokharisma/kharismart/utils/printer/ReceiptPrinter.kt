@@ -107,6 +107,7 @@ object ReceiptPrinter {
     ): String {
         val methodLabel = when (transaction.method.lowercase()) {
             "cash" -> "TUNAI"
+            "debit" -> "DEBIT"
             "qris" -> "QRIS"
             "credit", "debt" -> "KREDIT / HUTANG"
             else -> transaction.method.uppercase()
@@ -299,6 +300,7 @@ object ReceiptPrinter {
         val divider = "-".repeat(width)
         val methodLabel = when (transaction.method.lowercase()) {
             "cash" -> "TUNAI"
+            "debit" -> "DEBIT"
             "qris" -> "QRIS"
             "credit", "debt" -> "KREDIT / HUTANG"
             else -> transaction.method.uppercase()

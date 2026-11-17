@@ -19,12 +19,26 @@ class SoundEffectAndResetTest {
         SoundEffectHelper.playBeep()
         SoundEffectHelper.playSuccessChime()
         SoundEffectHelper.playErrorAlert()
+        SoundEffectHelper.playQuantityIncrease()
+        SoundEffectHelper.playQuantityDecrease()
+        SoundEffectHelper.playCartRemove()
+        SoundEffectHelper.playCashPaymentSuccess()
+        SoundEffectHelper.playDebitPaymentSuccess()
+        SoundEffectHelper.playCashTabSelected()
+        SoundEffectHelper.playDebitTabSelected()
 
         // Test with sound effects enabled (must catch Throwable on JVM test environment)
         SoundEffectHelper.isEnabled = true
         SoundEffectHelper.playBeep()
         SoundEffectHelper.playSuccessChime()
         SoundEffectHelper.playErrorAlert()
+        SoundEffectHelper.playQuantityIncrease()
+        SoundEffectHelper.playQuantityDecrease()
+        SoundEffectHelper.playCartRemove()
+        SoundEffectHelper.playCashPaymentSuccess()
+        SoundEffectHelper.playDebitPaymentSuccess()
+        SoundEffectHelper.playCashTabSelected()
+        SoundEffectHelper.playDebitTabSelected()
 
         assertTrue(SoundEffectHelper.isEnabled)
     }

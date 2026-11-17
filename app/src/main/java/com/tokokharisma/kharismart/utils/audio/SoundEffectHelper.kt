@@ -16,8 +16,15 @@ import kotlin.math.sin
  * Employs direct PCM synthesis played through Android AudioTrack on STREAM_MUSIC (Media Volume)
  * with ToneGenerator as an immediate fail-safe fallback:
  * - Barcode scan / add to cart: Crisp, pleasant retail supermarket laser scanner beep (~65ms)
- * - Successful checkout & debt payment: Joyous 3-note ascending fintech payment chime (~650ms)
- * - Error / invalid barcode / stock alert: Gentle, non-aggressive soft double-pulse alert (~280ms)
+ * - Cart quantity increase (+): Crisp, bright ascending pop/pip (~50ms)
+ * - Cart quantity decrease (-): Soft, mellow descending tap/plop (~60ms)
+ * - Cart remove item / clear cart: Subtle descending whoosh & release (~90ms)
+ * - Dialog Cash tab & quick chips: Metallic coin clink (~80ms)
+ * - Dialog Debit tab: Electronic card terminal pulse (~65ms)
+ * - Successful Cash checkout: Iconic retail cash register "Ka-Ching!" with brass bell ring (~550ms)
+ * - Successful Debit checkout: Modern EDC digital authorization & approval chime (~500ms)
+ * - Generic success chime: Joyous 3-note ascending fintech payment chime (~650ms)
+ * - Error / stock alert / invalid input: Gentle soft double-pulse alert (~280ms)
  *
  * Guaranteed to never be silent, never clip or click, and work across 100% of Android devices.
  */
@@ -30,10 +37,24 @@ object SoundEffectHelper {
     private val beepPcm: ShortArray by lazy { generateScannerBeepPcm() }
     private val successPcm: ShortArray by lazy { generateSuccessChimePcm() }
     private val errorPcm: ShortArray by lazy { generateErrorAlertPcm() }
+    private val qtyIncreasePcm: ShortArray by lazy { generateQtyIncreasePcm() }
+    private val qtyDecreasePcm: ShortArray by lazy { generateQtyDecreasePcm() }
+    private val cartRemovePcm: ShortArray by lazy { generateCartRemovePcm() }
+    private val cashPaymentPcm: ShortArray by lazy { generateCashRegisterChimePcm() }
+    private val debitPaymentPcm: ShortArray by lazy { generateDebitPaymentChimePcm() }
+    private val cashTabPcm: ShortArray by lazy { generateCoinClinkPcm() }
+    private val debitTabPcm: ShortArray by lazy { generateDigitalClickPcm() }
 
     private var beepTrack: AudioTrack? = null
     private var successTrack: AudioTrack? = null
     private var errorTrack: AudioTrack? = null
+    private var qtyIncreaseTrack: AudioTrack? = null
+    private var qtyDecreaseTrack: AudioTrack? = null
+    private var cartRemoveTrack: AudioTrack? = null
+    private var cashPaymentTrack: AudioTrack? = null
+    private var debitPaymentTrack: AudioTrack? = null
+    private var cashTabTrack: AudioTrack? = null
+    private var debitTabTrack: AudioTrack? = null
 
     private var toneGenerator: ToneGenerator? = null
 
@@ -53,6 +74,13 @@ object SoundEffectHelper {
             if (beepTrack == null) beepTrack = createStaticTrack(beepPcm)
             if (successTrack == null) successTrack = createStaticTrack(successPcm)
             if (errorTrack == null) errorTrack = createStaticTrack(errorPcm)
+            if (qtyIncreaseTrack == null) qtyIncreaseTrack = createStaticTrack(qtyIncreasePcm)
+            if (qtyDecreaseTrack == null) qtyDecreaseTrack = createStaticTrack(qtyDecreasePcm)
+            if (cartRemoveTrack == null) cartRemoveTrack = createStaticTrack(cartRemovePcm)
+            if (cashPaymentTrack == null) cashPaymentTrack = createStaticTrack(cashPaymentPcm)
+            if (debitPaymentTrack == null) debitPaymentTrack = createStaticTrack(debitPaymentPcm)
+            if (cashTabTrack == null) cashTabTrack = createStaticTrack(cashTabPcm)
+            if (debitTabTrack == null) debitTabTrack = createStaticTrack(debitTabPcm)
         } catch (_: Throwable) {
             // Graceful fallback for JVM unit test environments
         }
@@ -147,7 +175,7 @@ object SoundEffectHelper {
 
     /**
      * Joyous 3-note ascending fintech payment chime (~650ms).
-     * Used for successful sale checkout and debt payment completion.
+     * Used for successful debt payment completion and general success.
      */
     fun playSuccessChime() {
         playTrack(successTrack, successPcm, ToneGenerator.TONE_PROP_ACK, 200) { successTrack = it }
@@ -155,10 +183,66 @@ object SoundEffectHelper {
 
     /**
      * Gentle, non-aggressive soft double-pulse alert (~280ms).
-     * Used for invalid barcode, out of stock attempts, or incorrect PIN.
+     * Used for invalid barcode, out of stock attempts, or exceeding stock limits.
      */
     fun playErrorAlert() {
         playTrack(errorTrack, errorPcm, ToneGenerator.TONE_PROP_NACK, 220) { errorTrack = it }
+    }
+
+    /**
+     * Crisp, bright ascending pop/pip (~50ms).
+     * Triggered when incrementing item quantity in cart (+).
+     */
+    fun playQuantityIncrease() {
+        playTrack(qtyIncreaseTrack, qtyIncreasePcm, ToneGenerator.TONE_PROP_BEEP, 50) { qtyIncreaseTrack = it }
+    }
+
+    /**
+     * Soft, mellow descending tap/plop (~60ms).
+     * Triggered when decrementing item quantity in cart (-).
+     */
+    fun playQuantityDecrease() {
+        playTrack(qtyDecreaseTrack, qtyDecreasePcm, ToneGenerator.TONE_PROP_BEEP, 50) { qtyDecreaseTrack = it }
+    }
+
+    /**
+     * Subtle descending whoosh & release (~90ms).
+     * Triggered when deleting an item from cart or clearing the cart.
+     */
+    fun playCartRemove() {
+        playTrack(cartRemoveTrack, cartRemovePcm, ToneGenerator.TONE_PROP_BEEP, 60) { cartRemoveTrack = it }
+    }
+
+    /**
+     * Classic retail cash register "Ka-Ching!" with authentic brass bell ring (~550ms).
+     * Triggered on successful Tunai (Cash) sale checkout.
+     */
+    fun playCashPaymentSuccess() {
+        playTrack(cashPaymentTrack, cashPaymentPcm, ToneGenerator.TONE_PROP_ACK, 250) { cashPaymentTrack = it }
+    }
+
+    /**
+     * Modern electronic EDC digital authorization & approval chime (~500ms).
+     * Triggered on successful Debit card sale checkout.
+     */
+    fun playDebitPaymentSuccess() {
+        playTrack(debitPaymentTrack, debitPaymentPcm, ToneGenerator.TONE_PROP_ACK, 220) { debitPaymentTrack = it }
+    }
+
+    /**
+     * Metallic coin clink (~80ms).
+     * Triggered when selecting Tunai tab or clicking cash suggestion chips in checkout dialog.
+     */
+    fun playCashTabSelected() {
+        playTrack(cashTabTrack, cashTabPcm, ToneGenerator.TONE_PROP_BEEP, 40) { cashTabTrack = it }
+    }
+
+    /**
+     * Sleek electronic card terminal pulse (~65ms).
+     * Triggered when selecting Debit tab in checkout dialog.
+     */
+    fun playDebitTabSelected() {
+        playTrack(debitTabTrack, debitTabPcm, ToneGenerator.TONE_PROP_BEEP, 40) { debitTabTrack = it }
     }
 
     // ==========================================
@@ -248,6 +332,163 @@ object SoundEffectHelper {
         return samples
     }
 
+    private fun generateQtyIncreasePcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.050
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            val env = when {
+                t < 0.003 -> t / 0.003
+                else -> exp(-65.0 * (t - 0.003))
+            }
+            // Upward pitch chirp 1700 Hz rising to 2300 Hz: bright & positive
+            val freq = 1700.0 + 600.0 * (t / durationSec)
+            val signal = 0.80 * sin(2.0 * PI * freq * t) + 0.15 * sin(2.0 * PI * freq * 2.0 * t)
+            val v = (signal * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateQtyDecreasePcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.060
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            val env = when {
+                t < 0.004 -> t / 0.004
+                else -> exp(-50.0 * (t - 0.004))
+            }
+            // Downward pitch 1150 Hz falling to 720 Hz: soft & distinct from increase
+            val freq = 1150.0 - 430.0 * (t / durationSec)
+            val signal = 0.85 * sin(2.0 * PI * freq * t) + 0.10 * sin(2.0 * PI * freq * 2.0 * t)
+            val v = (signal * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateCartRemovePcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.090
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            val rel = t / durationSec
+            val env = when {
+                rel < 0.05 -> rel / 0.05
+                else -> exp(-35.0 * (t - 0.005))
+            }
+            // Rapid pitch drop 1350 Hz to 420 Hz with soft subtle warble
+            val freq = 1350.0 - 930.0 * rel
+            val signal = 0.70 * sin(2.0 * PI * freq * t) + 0.20 * sin(2.0 * PI * 880.0 * t)
+            val v = (signal * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateCoinClinkPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.080
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            val env = if (t < 0.002) t / 0.002 else exp(-55.0 * t)
+            // Dual high metallic ring: 2900 Hz & 4350 Hz
+            val sig = 0.60 * sin(2.0 * PI * 2900.0 * t) + 0.35 * sin(2.0 * PI * 4350.0 * t)
+            val v = (sig * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateDigitalClickPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.065
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            val env = if (t < 0.003) t / 0.003 else exp(-60.0 * t)
+            // Clean electronic pulse: 1580 Hz with harmonic 3160 Hz
+            val sig = 0.70 * sin(2.0 * PI * 1580.0 * t) + 0.25 * sin(2.0 * PI * 3160.0 * t)
+            val v = (sig * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateCashRegisterChimePcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.55
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            var sum = 0.0
+
+            // Part 1: Quick drawer roll / coin shuffle at 0.00 - 0.10s
+            if (t < 0.10) {
+                val rel = t / 0.10
+                val envRoll = if (rel < 0.05) rel / 0.05 else exp(-20.0 * (rel - 0.05))
+                sum += (0.25 * sin(2.0 * PI * 2400.0 * t) + 0.20 * sin(2.0 * PI * 3600.0 * t)) * envRoll
+            }
+
+            // Part 2: Metallic cash drawer spring "clink" at 0.06s
+            if (t in 0.06..0.20) {
+                val rel = t - 0.06
+                val envClink = if (rel < 0.002) rel / 0.002 else exp(-35.0 * rel)
+                sum += (0.35 * sin(2.0 * PI * 1850.0 * rel) + 0.20 * sin(2.0 * PI * 3700.0 * rel)) * envClink
+            }
+
+            // Part 3: Bright, cheerful brass bell ring (C7 ~2093 Hz & G7 ~3135 Hz) from 0.08s
+            if (t >= 0.08) {
+                val rel = t - 0.08
+                val envBell = if (rel < 0.003) rel / 0.003 else exp(-7.5 * rel)
+                sum += (0.50 * sin(2.0 * PI * 2093.0 * rel) + 0.25 * sin(2.0 * PI * 3135.96 * rel) + 0.10 * sin(2.0 * PI * 4186.0 * rel)) * envBell
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateDebitPaymentChimePcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.50
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            var sum = 0.0
+
+            // Pulse 1: Modern EDC terminal beep (A6 ~1760 Hz) at 0.00 - 0.07s
+            if (t < 0.07) {
+                val env1 = if (t < 0.003) t / 0.003 else exp(-18.0 * t)
+                sum += (0.55 * sin(2.0 * PI * 1760.0 * t) + 0.20 * sin(2.0 * PI * 3520.0 * t)) * env1
+            }
+
+            // Pulse 2: Second authorization beep (E7 ~2637 Hz) at 0.08 - 0.18s
+            if (t in 0.08..0.18) {
+                val rel = t - 0.08
+                val env2 = if (rel < 0.003) rel / 0.003 else exp(-18.0 * rel)
+                sum += (0.60 * sin(2.0 * PI * 2637.0 * rel) + 0.20 * sin(2.0 * PI * 5274.0 * rel)) * env2
+            }
+
+            // Pulse 3: Payment approved high resolution confirmation chord (A7 ~3520 Hz + E7 ~2637 Hz) from 0.16s
+            if (t >= 0.16) {
+                val rel = t - 0.16
+                val env3 = if (rel < 0.003) rel / 0.003 else exp(-8.0 * rel)
+                sum += (0.45 * sin(2.0 * PI * 3520.0 * rel) + 0.30 * sin(2.0 * PI * 2637.0 * rel) + 0.15 * sin(2.0 * PI * 1760.0 * rel)) * env3
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
     fun release() {
         try {
             beepTrack?.release()
@@ -256,6 +497,20 @@ object SoundEffectHelper {
             successTrack = null
             errorTrack?.release()
             errorTrack = null
+            qtyIncreaseTrack?.release()
+            qtyIncreaseTrack = null
+            qtyDecreaseTrack?.release()
+            qtyDecreaseTrack = null
+            cartRemoveTrack?.release()
+            cartRemoveTrack = null
+            cashPaymentTrack?.release()
+            cashPaymentTrack = null
+            debitPaymentTrack?.release()
+            debitPaymentTrack = null
+            cashTabTrack?.release()
+            cashTabTrack = null
+            debitTabTrack?.release()
+            debitTabTrack = null
             toneGenerator?.release()
             toneGenerator = null
         } catch (_: Throwable) {}

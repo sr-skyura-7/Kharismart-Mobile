@@ -115,6 +115,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import com.tokokharisma.kharismart.utils.hardware.HardwareBarcodeScannerListener
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
@@ -280,7 +281,10 @@ fun PosScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(16.dp))
-                                    .clickable { isPhoneCartSheetOpen = true },
+                                    .clickable {
+                                        SoundEffectHelper.playQuantityIncrease()
+                                        isPhoneCartSheetOpen = true
+                                    },
                                 color = OceanBluePrimary,
                                 shadowElevation = 8.dp
                             ) {

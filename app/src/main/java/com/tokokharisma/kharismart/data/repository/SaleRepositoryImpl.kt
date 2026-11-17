@@ -95,7 +95,7 @@ class SaleRepositoryImpl(
             }
 
             val validMethod = method.lowercase().trim()
-            if (validMethod !in listOf("cash", "qris", "credit")) {
+            if (validMethod !in listOf("cash", "qris", "credit", "debit")) {
                 return Result.failure(IllegalArgumentException("Metode pembayaran '$method' tidak valid"))
             }
 
@@ -163,7 +163,7 @@ class SaleRepositoryImpl(
                         actualPaid = paidAmount
                         changeDue = paidAmount - finalTotal
                     }
-                    "qris" -> {
+                    "debit", "qris" -> {
                         actualPaid = finalTotal
                         changeDue = 0L
                     }

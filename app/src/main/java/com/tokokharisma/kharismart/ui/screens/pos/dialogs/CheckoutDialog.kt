@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -72,6 +73,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -86,12 +88,17 @@ fun CheckoutDialog(
     onDismiss: () -> Unit,
     onConfirmCheckout: (method: String, paidAmount: Long, customerName: String?, dueDate: String?, notes: String?) -> Unit
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) } // 0: Cash, 1: QRIS, 2: Credit
+    var selectedTab by remember { mutableIntStateOf(0) } // 0: Tunai, 1: Debit, 2: QRIS, 3: Kredit
 
     // Cash state
     var cashPaidInput by remember { mutableStateOf(totalAmount.toString()) }
     val cashPaid = cashPaidInput.toLongOrNull() ?: 0L
     val changeDue = cashPaid - totalAmount
+
+    // Debit state
+    var selectedDebitBank by remember { mutableStateOf("") }
+    var debitApprovalCode by remember { mutableStateOf("") }
+    var debitConfirmed by remember { mutableStateOf(false) }
 
     // QRIS state
     var qrisConfirmed by remember { mutableStateOf(false) }
@@ -106,7 +113,7 @@ fun CheckoutDialog(
     // Common notes
     var generalNotes by remember { mutableStateOf("") }
 
-    val tabs = listOf("Tunai", "QRIS", "Kredit / Hutang")
+    val tabs = listOf("Tunai", "Debit", "QRIS", "Kredit / Hutang")
 
     Dialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
@@ -196,11 +203,21 @@ fun CheckoutDialog(
                     tabs.forEachIndexed { index, title ->
                         Tab(
                             selected = selectedTab == index,
-                            onClick = { selectedTab = index },
+                            onClick = {
+                                if (selectedTab != index) {
+                                    selectedTab = index
+                                    when (index) {
+                                        0 -> SoundEffectHelper.playCashTabSelected()
+                                        1 -> SoundEffectHelper.playDebitTabSelected()
+                                        2 -> SoundEffectHelper.playDebitTabSelected()
+                                        else -> SoundEffectHelper.playQuantityIncrease()
+                                    }
+                                }
+                            },
                             text = {
                                 Text(
                                     text = title,
-                                    fontSize = 14.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
                                     color = if (selectedTab == index) OceanBluePrimary else TextSecondary
                                 )
@@ -255,6 +272,7 @@ fun CheckoutDialog(
                                     label = "Uang Pas (${totalAmount.toRupiah()})",
                                     isSelected = cashPaidInput == totalAmount.toString()
                                 ) {
+                                    SoundEffectHelper.playCashTabSelected()
                                     cashPaidInput = totalAmount.toString()
                                 }
 
@@ -264,6 +282,7 @@ fun CheckoutDialog(
                                         label = nearest10k.toRupiah(),
                                         isSelected = cashPaidInput == nearest10k.toString()
                                     ) {
+                                        SoundEffectHelper.playCashTabSelected()
                                         cashPaidInput = nearest10k.toString()
                                     }
                                 }
@@ -274,6 +293,7 @@ fun CheckoutDialog(
                                         label = nearest50k.toRupiah(),
                                         isSelected = cashPaidInput == nearest50k.toString()
                                     ) {
+                                        SoundEffectHelper.playCashTabSelected()
                                         cashPaidInput = nearest50k.toString()
                                     }
                                 }
@@ -284,6 +304,7 @@ fun CheckoutDialog(
                                             label = bill.toRupiah(),
                                             isSelected = cashPaidInput == bill.toString()
                                         ) {
+                                            SoundEffectHelper.playCashTabSelected()
                                             cashPaidInput = bill.toString()
                                         }
                                     }
@@ -352,7 +373,151 @@ fun CheckoutDialog(
                     }
 
                     1 -> {
-                        // --- 2. QRIS ---
+                        // --- 2. DEBIT (KARTU DEBIT / EDC) ---
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, BorderStroke, RoundedCornerShape(16.dp)),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = SurfaceVariant.copy(alpha = 0.5f))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .clip(CircleShape)
+                                            .background(OceanBluePrimary.copy(alpha = 0.12f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CreditCard,
+                                            contentDescription = null,
+                                            tint = OceanBluePrimary,
+                                            modifier = Modifier.size(36.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = "Pembayaran Kartu Debit / EDC",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        color = TextPrimary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Gesek atau tap kartu debit pelanggan pada mesin EDC kasir",
+                                        fontSize = 12.sp,
+                                        color = TextSecondary,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "Nominal Tagihan: ${totalAmount.toRupiah()}",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = OceanBluePrimary
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Text(
+                                text = "Pilih Bank Mesin EDC (Opsional):",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                listOf("BCA", "Mandiri", "BRI", "BNI", "Lainnya").forEach { bank ->
+                                    val isSelected = selectedDebitBank == bank
+                                    Surface(
+                                        onClick = {
+                                            SoundEffectHelper.playDebitTabSelected()
+                                            selectedDebitBank = if (isSelected) "" else bank
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (isSelected) OceanBluePrimary else SkyBlueContainer,
+                                        contentColor = if (isSelected) Color.White else OceanBluePrimary
+                                    ) {
+                                        Text(
+                                            text = bank,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) Color.White else OceanBluePrimary,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            OutlinedTextField(
+                                value = debitApprovalCode,
+                                onValueChange = { debitApprovalCode = it },
+                                label = { Text("No. Referensi / Approval Code EDC (Opsional)") },
+                                placeholder = { Text("Contoh: 123456") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = OceanBluePrimary,
+                                    focusedLabelColor = OceanBluePrimary
+                                )
+                            )
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        SoundEffectHelper.playDebitTabSelected()
+                                        debitConfirmed = !debitConfirmed
+                                    }
+                                    .background(if (debitConfirmed) SkyBlueContainer else SurfaceVariant),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = debitConfirmed,
+                                        onCheckedChange = {
+                                            SoundEffectHelper.playDebitTabSelected()
+                                            debitConfirmed = it
+                                        },
+                                        colors = CheckboxDefaults.colors(checkedColor = OceanBluePrimary)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Transaksi EDC telah disetujui & struk EDC tercetak",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (debitConfirmed) OceanBluePrimary else TextPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    2 -> {
+                        // --- 3. QRIS ---
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -412,7 +577,10 @@ fun CheckoutDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .clickable { qrisConfirmed = !qrisConfirmed }
+                                    .clickable {
+                                        SoundEffectHelper.playDebitTabSelected()
+                                        qrisConfirmed = !qrisConfirmed
+                                    }
                                     .background(if (qrisConfirmed) SkyBlueContainer else SurfaceVariant),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
@@ -422,7 +590,10 @@ fun CheckoutDialog(
                                 ) {
                                     Checkbox(
                                         checked = qrisConfirmed,
-                                        onCheckedChange = { qrisConfirmed = it },
+                                        onCheckedChange = {
+                                            SoundEffectHelper.playDebitTabSelected()
+                                            qrisConfirmed = it
+                                        },
                                         colors = CheckboxDefaults.colors(checkedColor = OceanBluePrimary)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -437,8 +608,8 @@ fun CheckoutDialog(
                         }
                     }
 
-                    2 -> {
-                        // --- 3. KREDIT / HUTANG ---
+                    3 -> {
+                        // --- 4. KREDIT / HUTANG ---
                         Column {
                             OutlinedTextField(
                                 value = customerName,
@@ -525,6 +696,7 @@ fun CheckoutDialog(
                                     val isSelected = dueDate == dateStr
                                     Surface(
                                         onClick = {
+                                            SoundEffectHelper.playQuantityIncrease()
                                             dueDate = if (isSelected) "" else dateStr
                                         },
                                         shape = RoundedCornerShape(8.dp),
@@ -592,8 +764,9 @@ fun CheckoutDialog(
 
                     val canConfirm = when (selectedTab) {
                         0 -> cashPaid >= totalAmount && !isLoading
-                        1 -> qrisConfirmed && !isLoading
-                        2 -> customerName.isNotBlank() && !isLoading
+                        1 -> debitConfirmed && !isLoading
+                        2 -> qrisConfirmed && !isLoading
+                        3 -> customerName.isNotBlank() && !isLoading
                         else -> false
                     }
 
@@ -601,8 +774,16 @@ fun CheckoutDialog(
                         onClick = {
                             when (selectedTab) {
                                 0 -> onConfirmCheckout("cash", cashPaid, null, null, generalNotes)
-                                1 -> onConfirmCheckout("qris", totalAmount, null, null, generalNotes)
-                                2 -> onConfirmCheckout("credit", dpAmount.coerceIn(0L, totalAmount), customerName, dueDate, generalNotes)
+                                1 -> {
+                                    val debitNotes = buildString {
+                                        if (selectedDebitBank.isNotBlank()) append("Bank: $selectedDebitBank. ")
+                                        if (debitApprovalCode.isNotBlank()) append("Ref: $debitApprovalCode. ")
+                                        if (generalNotes.isNotBlank()) append(generalNotes)
+                                    }.trim()
+                                    onConfirmCheckout("debit", totalAmount, null, null, debitNotes.ifBlank { null })
+                                }
+                                2 -> onConfirmCheckout("qris", totalAmount, null, null, generalNotes)
+                                3 -> onConfirmCheckout("credit", dpAmount.coerceIn(0L, totalAmount), customerName, dueDate, generalNotes)
                             }
                         },
                         enabled = canConfirm,
@@ -622,7 +803,13 @@ fun CheckoutDialog(
                             Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (selectedTab == 2) "Catat Hutang" else "Selesaikan",
+                                text = when (selectedTab) {
+                                    0 -> "Selesaikan Tunai"
+                                    1 -> "Selesaikan Debit"
+                                    2 -> "Selesaikan QRIS"
+                                    3 -> "Catat Hutang"
+                                    else -> "Selesaikan"
+                                },
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 color = Color.White
