@@ -93,6 +93,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.ui.theme.oceanicToWhiteGradient
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -140,7 +141,7 @@ fun DashboardScreen(
         }
     }
 
-    val topBarContainerColor = lerp(Color.Transparent, BackgroundWhite, scrollFraction)
+    val topBarContainerColor = BackgroundWhite.copy(alpha = scrollFraction)
     val titleTextColor = lerp(Color.White, TextPrimary, scrollFraction)
     val subtitleTextColor = lerp(SkyBlueContainer, TextSecondary, scrollFraction)
     val storeIconTintColor = lerp(Color.White, OceanBluePrimary, scrollFraction)
@@ -148,31 +149,22 @@ fun DashboardScreen(
     val settingsIconColor = lerp(Color.White, TextPrimary, scrollFraction)
     val lockBorderColor = lerp(Color.White.copy(alpha = 0.6f), StatusDanger.copy(alpha = 0.5f), scrollFraction)
     val lockContentColor = lerp(Color.White, StatusDanger, scrollFraction)
-    val lockBgColor = lerp(Color.Transparent, StatusDanger.copy(alpha = 0.08f), scrollFraction)
+    val lockBgColor = StatusDanger.copy(alpha = 0.08f * scrollFraction)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(BackgroundWhite)
     ) {
-        // Top Gradient Banner (smoothly transitions to white as user scrolls down)
+        // Top Gradient Banner (smoothly transitions to white like magic without any gray dead zone)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(230.dp)
+                .height(250.dp)
                 .graphicsLayer {
                     alpha = (1f - scrollFraction * 1.3f).coerceIn(0f, 1f)
                 }
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            OceanBlueDark,
-                            OceanBluePrimary,
-                            SkyBlueLight.copy(alpha = 0.5f),
-                            BackgroundWhite
-                        )
-                    )
-                )
+                .background(brush = oceanicToWhiteGradient())
         )
 
         Scaffold(

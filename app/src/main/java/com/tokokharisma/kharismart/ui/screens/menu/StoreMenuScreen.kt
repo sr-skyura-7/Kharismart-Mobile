@@ -69,6 +69,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.ui.theme.oceanicToWhiteGradient
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
 /**
@@ -98,28 +99,19 @@ fun StoreMenuScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.8.8"
+    val versionName = packageInfo?.versionName ?: "1.8.9"
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(BackgroundWhite)
     ) {
-        // Top Gradient Banner
+        // Top Gradient Banner (smooth magical transition without gray dead zone)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(220.dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            OceanBlueDark,
-                            OceanBluePrimary,
-                            SkyBlueLight.copy(alpha = 0.4f),
-                            BackgroundWhite
-                        )
-                    )
-                )
+                .height(240.dp)
+                .background(brush = oceanicToWhiteGradient())
         )
 
         Scaffold(
