@@ -282,7 +282,6 @@ fun PosScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(16.dp))
                                     .clickable {
-                                        SoundEffectHelper.playQuantityIncrease()
                                         isPhoneCartSheetOpen = true
                                     },
                                 color = OceanBluePrimary,

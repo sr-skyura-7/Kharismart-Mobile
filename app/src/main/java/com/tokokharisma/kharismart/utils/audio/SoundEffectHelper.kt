@@ -190,15 +190,15 @@ object SoundEffectHelper {
     }
 
     /**
-     * Crisp, bright ascending pop/pip (~50ms).
-     * Triggered when incrementing item quantity in cart (+).
+     * Crisp retail laser scanner beep (~65ms).
+     * Triggered when incrementing item quantity in cart (+), identical to pressing a product card in the cashier menu.
      */
     fun playQuantityIncrease() {
-        playTrack(qtyIncreaseTrack, qtyIncreasePcm, ToneGenerator.TONE_PROP_BEEP, 50) { qtyIncreaseTrack = it }
+        playBeep()
     }
 
     /**
-     * Soft, mellow descending tap/plop (~60ms).
+     * Crisp, mellow tactile counter-tone (~55ms).
      * Triggered when decrementing item quantity in cart (-).
      */
     fun playQuantityDecrease() {
@@ -352,18 +352,18 @@ object SoundEffectHelper {
     }
 
     private fun generateQtyDecreasePcm(sampleRate: Int = 44100): ShortArray {
-        val durationSec = 0.060
+        val durationSec = 0.055
         val numSamples = (sampleRate * durationSec).toInt()
         val samples = ShortArray(numSamples)
         for (i in 0 until numSamples) {
             val t = i.toDouble() / sampleRate
             val env = when {
-                t < 0.004 -> t / 0.004
-                else -> exp(-50.0 * (t - 0.004))
+                t < 0.003 -> t / 0.003
+                else -> exp(-60.0 * (t - 0.003))
             }
-            // Downward pitch 1150 Hz falling to 720 Hz: soft & distinct from increase
-            val freq = 1150.0 - 430.0 * (t / durationSec)
-            val signal = 0.85 * sin(2.0 * PI * freq * t) + 0.10 * sin(2.0 * PI * freq * 2.0 * t)
+            // Crisp downward retail tick: 1280 Hz glides cleanly to 880 Hz
+            val freq = 1280.0 - 400.0 * (t / durationSec)
+            val signal = 0.80 * sin(2.0 * PI * freq * t) + 0.15 * sin(2.0 * PI * freq * 2.0 * t)
             val v = (signal * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
             samples[i] = v.toShort()
         }
