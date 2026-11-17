@@ -11,13 +11,36 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /**
+ * Sound effect style options for decreasing quantity in cart.
+ */
+enum class DecreaseSoundStyle {
+    /**
+     * Harmonic Octave Retail Tone (1075 Hz).
+     * Steady pure tone exactly one octave below the 2150 Hz laser scanner beep, with a subtle 2150 Hz overtone.
+     * Perfectly pairs with the (+) scan beep as a calm, professional retail decrement audio cue.
+     */
+    HARMONIC_BEEP,
+
+    /**
+     * Tactile Mechanical Tock (620 Hz).
+     * Ultra-short, damped physical tap resembling a premium mechanical counter clicker.
+     */
+    TACTILE_TOCK,
+
+    /**
+     * Soft Low Pip (880 Hz / A5).
+     * Gentle, non-intrusive pure blip with quick decay.
+     */
+    SOFT_PIP
+}
+
+/**
  * Sound effect utility for Kharismart POS.
  *
  * Employs direct PCM synthesis played through Android AudioTrack on STREAM_MUSIC (Media Volume)
  * with ToneGenerator as an immediate fail-safe fallback:
- * - Barcode scan / add to cart: Crisp, pleasant retail supermarket laser scanner beep (~65ms)
- * - Cart quantity increase (+): Crisp, bright ascending pop/pip (~50ms)
- * - Cart quantity decrease (-): Soft, mellow descending tap/plop (~60ms)
+ * - Barcode scan & Card click & Cart (+): Crisp, pleasant retail supermarket laser scanner beep (~65ms)
+ * - Cart quantity decrease (-): Clean, non-sliding retail counter-tone or tactile tock
  * - Cart remove item / clear cart: Subtle descending whoosh & release (~90ms)
  * - Dialog Cash tab & quick chips: Metallic coin clink (~80ms)
  * - Dialog Debit tab: Electronic card terminal pulse (~65ms)
@@ -33,12 +56,16 @@ object SoundEffectHelper {
     @Volatile
     var isEnabled: Boolean = true
 
+    @Volatile
+    var decreaseSoundStyle: DecreaseSoundStyle = DecreaseSoundStyle.HARMONIC_BEEP
+
     // Pre-synthesized PCM audio buffers (16-bit 44.1kHz mono)
     private val beepPcm: ShortArray by lazy { generateScannerBeepPcm() }
     private val successPcm: ShortArray by lazy { generateSuccessChimePcm() }
     private val errorPcm: ShortArray by lazy { generateErrorAlertPcm() }
-    private val qtyIncreasePcm: ShortArray by lazy { generateQtyIncreasePcm() }
-    private val qtyDecreasePcm: ShortArray by lazy { generateQtyDecreasePcm() }
+    private val qtyDecreaseHarmonicPcm: ShortArray by lazy { generateQtyDecreaseHarmonicPcm() }
+    private val qtyDecreaseTactilePcm: ShortArray by lazy { generateQtyDecreaseTactilePcm() }
+    private val qtyDecreaseSoftPcm: ShortArray by lazy { generateQtyDecreaseSoftPcm() }
     private val cartRemovePcm: ShortArray by lazy { generateCartRemovePcm() }
     private val cashPaymentPcm: ShortArray by lazy { generateCashRegisterChimePcm() }
     private val debitPaymentPcm: ShortArray by lazy { generateDebitPaymentChimePcm() }
@@ -48,8 +75,9 @@ object SoundEffectHelper {
     private var beepTrack: AudioTrack? = null
     private var successTrack: AudioTrack? = null
     private var errorTrack: AudioTrack? = null
-    private var qtyIncreaseTrack: AudioTrack? = null
-    private var qtyDecreaseTrack: AudioTrack? = null
+    private var qtyDecreaseHarmonicTrack: AudioTrack? = null
+    private var qtyDecreaseTactileTrack: AudioTrack? = null
+    private var qtyDecreaseSoftTrack: AudioTrack? = null
     private var cartRemoveTrack: AudioTrack? = null
     private var cashPaymentTrack: AudioTrack? = null
     private var debitPaymentTrack: AudioTrack? = null
@@ -74,8 +102,9 @@ object SoundEffectHelper {
             if (beepTrack == null) beepTrack = createStaticTrack(beepPcm)
             if (successTrack == null) successTrack = createStaticTrack(successPcm)
             if (errorTrack == null) errorTrack = createStaticTrack(errorPcm)
-            if (qtyIncreaseTrack == null) qtyIncreaseTrack = createStaticTrack(qtyIncreasePcm)
-            if (qtyDecreaseTrack == null) qtyDecreaseTrack = createStaticTrack(qtyDecreasePcm)
+            if (qtyDecreaseHarmonicTrack == null) qtyDecreaseHarmonicTrack = createStaticTrack(qtyDecreaseHarmonicPcm)
+            if (qtyDecreaseTactileTrack == null) qtyDecreaseTactileTrack = createStaticTrack(qtyDecreaseTactilePcm)
+            if (qtyDecreaseSoftTrack == null) qtyDecreaseSoftTrack = createStaticTrack(qtyDecreaseSoftPcm)
             if (cartRemoveTrack == null) cartRemoveTrack = createStaticTrack(cartRemovePcm)
             if (cashPaymentTrack == null) cashPaymentTrack = createStaticTrack(cashPaymentPcm)
             if (debitPaymentTrack == null) debitPaymentTrack = createStaticTrack(debitPaymentPcm)
@@ -167,7 +196,7 @@ object SoundEffectHelper {
 
     /**
      * Crisp, pleasant retail supermarket scanner beep (~65ms).
-     * Used for barcode scanning and tapping a product to add to cart.
+     * Used for barcode scanning, tapping a product card in cashier menu, and tapping (+) in cart.
      */
     fun playBeep() {
         playTrack(beepTrack, beepPcm, ToneGenerator.TONE_PROP_BEEP, 70) { beepTrack = it }
@@ -198,12 +227,37 @@ object SoundEffectHelper {
     }
 
     /**
-     * Crisp, mellow tactile counter-tone (~55ms).
      * Triggered when decrementing item quantity in cart (-).
+     * Plays the configured decrease sound style (default: HARMONIC_BEEP).
      */
-    fun playQuantityDecrease() {
-        playTrack(qtyDecreaseTrack, qtyDecreasePcm, ToneGenerator.TONE_PROP_BEEP, 50) { qtyDecreaseTrack = it }
+    fun playQuantityDecrease(style: DecreaseSoundStyle = decreaseSoundStyle) {
+        when (style) {
+            DecreaseSoundStyle.HARMONIC_BEEP -> playTrack(
+                qtyDecreaseHarmonicTrack,
+                qtyDecreaseHarmonicPcm,
+                ToneGenerator.TONE_PROP_BEEP,
+                45
+            ) { qtyDecreaseHarmonicTrack = it }
+
+            DecreaseSoundStyle.TACTILE_TOCK -> playTrack(
+                qtyDecreaseTactileTrack,
+                qtyDecreaseTactilePcm,
+                ToneGenerator.TONE_PROP_BEEP,
+                35
+            ) { qtyDecreaseTactileTrack = it }
+
+            DecreaseSoundStyle.SOFT_PIP -> playTrack(
+                qtyDecreaseSoftTrack,
+                qtyDecreaseSoftPcm,
+                ToneGenerator.TONE_PROP_BEEP,
+                40
+            ) { qtyDecreaseSoftTrack = it }
+        }
     }
+
+    fun playQuantityDecreaseHarmonic() = playQuantityDecrease(DecreaseSoundStyle.HARMONIC_BEEP)
+    fun playQuantityDecreaseTactile() = playQuantityDecrease(DecreaseSoundStyle.TACTILE_TOCK)
+    fun playQuantityDecreaseSoft() = playQuantityDecrease(DecreaseSoundStyle.SOFT_PIP)
 
     /**
      * Subtle descending whoosh & release (~90ms).
@@ -332,38 +386,63 @@ object SoundEffectHelper {
         return samples
     }
 
-    private fun generateQtyIncreasePcm(sampleRate: Int = 44100): ShortArray {
+    /**
+     * Style 1: Harmonic Octave Retail Tone (1075 Hz).
+     * Steady pure tone exactly 1 octave lower than the scanner beep (2150 Hz) with subtle 2150 Hz harmonic overtone.
+     * Clean, stable, and naturally pairs with the (+) beep without any awkward pitch slide.
+     */
+    private fun generateQtyDecreaseHarmonicPcm(sampleRate: Int = 44100): ShortArray {
         val durationSec = 0.050
         val numSamples = (sampleRate * durationSec).toInt()
         val samples = ShortArray(numSamples)
         for (i in 0 until numSamples) {
             val t = i.toDouble() / sampleRate
             val env = when {
-                t < 0.003 -> t / 0.003
-                else -> exp(-65.0 * (t - 0.003))
+                t < 0.004 -> t / 0.004
+                t > 0.025 -> exp(-80.0 * (t - 0.025))
+                else -> 1.0
             }
-            // Upward pitch chirp 1700 Hz rising to 2300 Hz: bright & positive
-            val freq = 1700.0 + 600.0 * (t / durationSec)
-            val signal = 0.80 * sin(2.0 * PI * freq * t) + 0.15 * sin(2.0 * PI * freq * 2.0 * t)
+            val signal = 0.78 * sin(2.0 * PI * 1075.0 * t) + 0.15 * sin(2.0 * PI * 2150.0 * t)
             val v = (signal * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
             samples[i] = v.toShort()
         }
         return samples
     }
 
-    private fun generateQtyDecreasePcm(sampleRate: Int = 44100): ShortArray {
-        val durationSec = 0.055
+    /**
+     * Style 2: Tactile Mechanical Tock (620 Hz).
+     * Crisp, damped physical tap resembling a premium mechanical counter clicker.
+     */
+    private fun generateQtyDecreaseTactilePcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.038
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            val env = if (t < 0.002) t / 0.002 else exp(-90.0 * t)
+            val signal = 0.85 * sin(2.0 * PI * 620.0 * t) + 0.10 * sin(2.0 * PI * 1240.0 * t)
+            val v = (signal * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    /**
+     * Style 3: Soft Low Pip (880 Hz / A5).
+     * Gentle, non-intrusive pure blip with quick decay.
+     */
+    private fun generateQtyDecreaseSoftPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.042
         val numSamples = (sampleRate * durationSec).toInt()
         val samples = ShortArray(numSamples)
         for (i in 0 until numSamples) {
             val t = i.toDouble() / sampleRate
             val env = when {
                 t < 0.003 -> t / 0.003
-                else -> exp(-60.0 * (t - 0.003))
+                t > 0.020 -> exp(-85.0 * (t - 0.020))
+                else -> 1.0
             }
-            // Crisp downward retail tick: 1280 Hz glides cleanly to 880 Hz
-            val freq = 1280.0 - 400.0 * (t / durationSec)
-            val signal = 0.80 * sin(2.0 * PI * freq * t) + 0.15 * sin(2.0 * PI * freq * 2.0 * t)
+            val signal = 0.82 * sin(2.0 * PI * 880.0 * t) + 0.10 * sin(2.0 * PI * 1760.0 * t)
             val v = (signal * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
             samples[i] = v.toShort()
         }
@@ -497,10 +576,12 @@ object SoundEffectHelper {
             successTrack = null
             errorTrack?.release()
             errorTrack = null
-            qtyIncreaseTrack?.release()
-            qtyIncreaseTrack = null
-            qtyDecreaseTrack?.release()
-            qtyDecreaseTrack = null
+            qtyDecreaseHarmonicTrack?.release()
+            qtyDecreaseHarmonicTrack = null
+            qtyDecreaseTactileTrack?.release()
+            qtyDecreaseTactileTrack = null
+            qtyDecreaseSoftTrack?.release()
+            qtyDecreaseSoftTrack = null
             cartRemoveTrack?.release()
             cartRemoveTrack = null
             cashPaymentTrack?.release()
