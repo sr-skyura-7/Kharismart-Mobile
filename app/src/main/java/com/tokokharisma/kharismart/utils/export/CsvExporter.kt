@@ -19,8 +19,26 @@ object CsvExporter {
 
     private fun escapeCsv(value: Any?): String {
         if (value == null) return "\"\""
-        val str = value.toString().replace("\"", "\"\"")
-        return "\"$str\""
+        val str = value.toString()
+        return if (str.indexOf('"') >= 0) {
+            "\"${str.replace("\"", "\"\"")}\""
+        } else {
+            "\"$str\""
+        }
+    }
+
+    private fun appendEscapedCsv(sb: StringBuilder, value: Any?): StringBuilder {
+        sb.append('"')
+        if (value != null) {
+            val str = value.toString()
+            if (str.indexOf('"') >= 0) {
+                sb.append(str.replace("\"", "\"\""))
+            } else {
+                sb.append(str)
+            }
+        }
+        sb.append('"')
+        return sb
     }
 
     private fun getExportDir(context: Context): File {
@@ -32,32 +50,33 @@ object CsvExporter {
     }
 
     fun buildTransactionsCsv(transactions: List<TransactionRecord>): String {
-        val sb = StringBuilder()
+        val sb = StringBuilder(transactions.size * 128)
         // Write UTF-8 BOM for Excel compatibility
         sb.append("\uFEFF")
         sb.append("No. Struk,Tanggal,Kasir,Metode,Total Tagihan,Nominal Bayar,Kembalian/Sisa,Total Modal,Laba Kotor,Diskon,Catatan,Rincian Barang\n")
 
         for (tx in transactions) {
-            val itemsSummary = tx.items.joinToString(" ; ") { item ->
-                "${item.productName} (${item.quantity}x${item.price})"
+            val itemsSummary = if (tx.items.size == 1) {
+                val itm = tx.items[0]
+                "${itm.productName} (${itm.quantity}x${itm.price})"
+            } else {
+                tx.items.joinToString(" ; ") { item ->
+                    "${item.productName} (${item.quantity}x${item.price})"
+                }
             }
 
-            val row = listOf(
-                escapeCsv(tx.receiptNo),
-                escapeCsv(tx.date.toFormattedDate()),
-                escapeCsv(tx.cashierName.ifBlank { "Kasir" }),
-                escapeCsv(tx.method.uppercase()),
-                escapeCsv(tx.total),
-                escapeCsv(tx.paid),
-                escapeCsv(if (tx.method.lowercase() == "cash") tx.changeDue else (tx.total - tx.paid)),
-                escapeCsv(tx.totalCost),
-                escapeCsv(tx.grossProfit),
-                escapeCsv(tx.discount),
-                escapeCsv(tx.notes ?: ""),
-                escapeCsv(itemsSummary)
-            ).joinToString(",")
-
-            sb.append(row).append("\n")
+            appendEscapedCsv(sb, tx.receiptNo).append(',')
+            appendEscapedCsv(sb, tx.date.toFormattedDate()).append(',')
+            appendEscapedCsv(sb, tx.cashierName.ifBlank { "Kasir" }).append(',')
+            appendEscapedCsv(sb, tx.method.uppercase()).append(',')
+            sb.append(tx.total).append(',')
+            sb.append(tx.paid).append(',')
+            sb.append(if (tx.method.lowercase() == "cash") tx.changeDue else (tx.total - tx.paid)).append(',')
+            sb.append(tx.totalCost).append(',')
+            sb.append(tx.grossProfit).append(',')
+            sb.append(tx.discount).append(',')
+            appendEscapedCsv(sb, tx.notes ?: "").append(',')
+            appendEscapedCsv(sb, itemsSummary).append('\n')
         }
         return sb.toString()
     }

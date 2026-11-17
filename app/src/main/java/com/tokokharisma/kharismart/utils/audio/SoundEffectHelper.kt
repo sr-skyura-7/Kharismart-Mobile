@@ -260,11 +260,11 @@ object SoundEffectHelper {
     fun playQuantityDecreaseSoft() = playQuantityDecrease(DecreaseSoundStyle.SOFT_PIP)
 
     /**
-     * Subtle descending whoosh & release (~90ms).
-     * Triggered when deleting an item from cart or clearing the cart.
+     * Harmonic Descending Resolution Chime (~160ms, G5 -> C5).
+     * Triggered when emptying the cart or deleting an item, resolving smoothly in harmony with the POS audio scale.
      */
     fun playCartRemove() {
-        playTrack(cartRemoveTrack, cartRemovePcm, ToneGenerator.TONE_PROP_BEEP, 60) { cartRemoveTrack = it }
+        playTrack(cartRemoveTrack, cartRemovePcm, ToneGenerator.TONE_PROP_ACK, 120) { cartRemoveTrack = it }
     }
 
     /**
@@ -449,21 +449,33 @@ object SoundEffectHelper {
         return samples
     }
 
+    /**
+     * Harmonic Descending Resolution Chime (G5 -> C5, Perfect 5th Cadence ~160ms).
+     * Musically harmonizes with the POS C-Major scale (mirror of the ascending checkout chime).
+     * Pure, soothing, and elegant audio cue for clearing or resetting the cart.
+     */
     private fun generateCartRemovePcm(sampleRate: Int = 44100): ShortArray {
-        val durationSec = 0.090
+        val durationSec = 0.16
         val numSamples = (sampleRate * durationSec).toInt()
         val samples = ShortArray(numSamples)
         for (i in 0 until numSamples) {
             val t = i.toDouble() / sampleRate
-            val rel = t / durationSec
-            val env = when {
-                rel < 0.05 -> rel / 0.05
-                else -> exp(-35.0 * (t - 0.005))
+            var sum = 0.0
+
+            // Tone 1: G5 (783.99 Hz), starts at 0.00s, gentle bell envelope
+            if (t < 0.07) {
+                val env1 = if (t < 0.003) t / 0.003 else exp(-28.0 * t)
+                sum += (0.45 * sin(2.0 * PI * 783.99 * t) + 0.12 * sin(2.0 * PI * 1567.98 * t)) * env1
             }
-            // Rapid pitch drop 1350 Hz to 420 Hz with soft subtle warble
-            val freq = 1350.0 - 930.0 * rel
-            val signal = 0.70 * sin(2.0 * PI * freq * t) + 0.20 * sin(2.0 * PI * 880.0 * t)
-            val v = (signal * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+
+            // Tone 2: C5 (523.25 Hz), enters at 0.035s, resolving gracefully to tonic root
+            if (t >= 0.035) {
+                val rel = t - 0.035
+                val env2 = if (rel < 0.004) rel / 0.004 else exp(-18.0 * rel)
+                sum += (0.50 * sin(2.0 * PI * 523.25 * rel) + 0.14 * sin(2.0 * PI * 1046.50 * rel)) * env2
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
             samples[i] = v.toShort()
         }
         return samples
