@@ -107,7 +107,13 @@ fun StoreMenuScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.10.2"
+    val versionName = packageInfo?.versionName ?: "1.10.4"
+    val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+        packageInfo?.longVersionCode ?: 18L
+    } else {
+        @Suppress("DEPRECATION")
+        packageInfo?.versionCode?.toLong() ?: 18L
+    }
     val isDark = LocalIsDarkTheme.current
 
     Box(
@@ -446,7 +452,7 @@ fun StoreMenuScreen(
     if (showAboutDialog) {
         AboutAppDialog(
             versionName = versionName,
-            versionCode = 17L,
+            versionCode = versionCode,
             onDismiss = { showAboutDialog = false }
         )
     }

@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,14 @@ fun SplashScreen(
     onSplashFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val versionName = remember {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0)?.versionName ?: "1.10.4"
+        } catch (_: Exception) {
+            "1.10.4"
+        }
+    }
     val scale = remember { Animatable(0.85f) }
     val alpha = remember { Animatable(0f) }
 
@@ -133,7 +142,7 @@ fun SplashScreen(
 
             // Minimalist Footer Tag
             Text(
-                text = "v1.10.1",
+                text = "v$versionName",
                 fontSize = 11.sp,
                 color = TextTertiary,
                 modifier = Modifier.alpha(alpha.value)

@@ -29,6 +29,26 @@ class FinanceRepositoryImpl(
         }
     }
 
+    override fun getFinanceFiltered(type: String, datePrefix: String?): Flow<List<FinanceRecord>> {
+        val flow = when {
+            datePrefix == null -> {
+                when (type) {
+                    "expense" -> financeDao.getFinanceByType("expense")
+                    "income" -> financeDao.getFinanceByType("income")
+                    else -> financeDao.getAllFinance()
+                }
+            }
+            else -> {
+                when (type) {
+                    "expense" -> financeDao.getFinanceByTypeAndDatePrefix("expense", datePrefix)
+                    "income" -> financeDao.getFinanceByTypeAndDatePrefix("income", datePrefix)
+                    else -> financeDao.getFinanceByDatePrefix(datePrefix)
+                }
+            }
+        }
+        return flow.map { list -> list.map { it.toDomain() } }
+    }
+
     override suspend fun addFinance(
         type: String,
         category: String,
@@ -85,6 +105,14 @@ class FinanceRepositoryImpl(
 
     override fun getTotalExpense(): Flow<Long> {
         return financeDao.getTotalExpense().map { it ?: 0L }
+    }
+
+    override fun getTotalIncomeByDatePrefix(datePrefix: String): Flow<Long> {
+        return financeDao.getTotalIncomeByDatePrefix(datePrefix).map { it ?: 0L }
+    }
+
+    override fun getTotalExpenseByDatePrefix(datePrefix: String): Flow<Long> {
+        return financeDao.getTotalExpenseByDatePrefix(datePrefix).map { it ?: 0L }
     }
 
     private fun FinanceEntity.toDomain() = FinanceRecord(

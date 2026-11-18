@@ -28,6 +28,9 @@ interface FinanceDao {
     @Query("SELECT * FROM finance WHERE date LIKE :datePrefix || '%' ORDER BY date DESC, finance_id DESC")
     fun getFinanceByDatePrefix(datePrefix: String): Flow<List<FinanceEntity>>
 
+    @Query("SELECT * FROM finance WHERE type = :type AND date LIKE :datePrefix || '%' ORDER BY date DESC, finance_id DESC")
+    fun getFinanceByTypeAndDatePrefix(type: String, datePrefix: String): Flow<List<FinanceEntity>>
+
     @Query("SELECT SUM(amount) FROM finance WHERE type = 'income'")
     fun getTotalIncome(): Flow<Long?>
 

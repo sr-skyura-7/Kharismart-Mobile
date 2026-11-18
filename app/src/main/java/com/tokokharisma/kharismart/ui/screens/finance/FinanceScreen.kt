@@ -21,9 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Share
@@ -31,6 +33,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -54,8 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.FinanceRecord
-import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
-import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.finance.dialogs.AddFinanceDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -66,9 +67,9 @@ import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.export.CsvExporter
-import com.tokokharisma.kharismart.utils.ext.toHumanReceiptDate
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,7 +138,7 @@ fun FinanceScreen(
                                 Toast.makeText(context, "Tidak ada data kas untuk diekspor", Toast.LENGTH_SHORT).show()
                             } else {
                                 val file = CsvExporter.exportFinanceToCsv(context, uiState.records)
-                                CsvExporter.shareCsvFile(context, file, "Ekspor Buku Kas CSV")
+                                CsvExporter.shareCsvFile(context, file, "Ekspor Buku Kas (${uiState.monthDisplayLabel})")
                             }
                         }
                     ) {
@@ -169,16 +170,109 @@ fun FinanceScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp)
         ) {
+            // Month Navigator Bar (◀  Bulan Tahun  ▶)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceVariant.copy(alpha = 0.5f)),
+                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    IconButton(
+                        onClick = { viewModel.goToPreviousMonth() },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Bulan Sebelumnya",
+                            tint = TextPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { viewModel.goToCurrentMonth() }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarMonth,
+                            contentDescription = null,
+                            tint = OceanBluePrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = uiState.monthDisplayLabel,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = TextPrimary
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { viewModel.goToNextMonth() },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "Bulan Berikutnya",
+                            tint = TextPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Quick Month Filter Shortcuts (Bulan Ini vs Semua Waktu)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val currentMonthStr = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+                val isCurrentMonth = uiState.selectedMonthPrefix == currentMonthStr
+                val isAllTime = uiState.selectedMonthPrefix == null
+
+                FilterPeriodChip(
+                    label = "Bulan Ini",
+                    isSelected = isCurrentMonth,
+                    onClick = { viewModel.goToCurrentMonth() },
+                    modifier = Modifier.weight(1f)
+                )
+
+                FilterPeriodChip(
+                    label = "Semua Waktu",
+                    isSelected = isAllTime,
+                    onClick = { viewModel.selectAllTime() },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             // Finance Summary Card (Income, Expense, Net)
             FinanceSummaryHeader(
+                monthLabel = uiState.monthDisplayLabel,
                 totalIncome = uiState.totalIncome,
                 totalExpense = uiState.totalExpense,
-                netBalance = uiState.netBalance
+                netBalance = uiState.netBalance,
+                allTimeNetBalance = uiState.allTimeNetBalance
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Filter Tabs (Semua, Pengeluaran, Pemasukan)
+            // Type Filter Tabs (Semua, Pengeluaran, Pemasukan)
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -227,7 +321,7 @@ fun FinanceScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Belum ada catatan kas",
+                            text = "Belum ada catatan kas untuk ${uiState.monthDisplayLabel}",
                             fontWeight = FontWeight.SemiBold,
                             color = TextPrimary
                         )
@@ -270,9 +364,11 @@ fun FinanceScreen(
 
 @Composable
 private fun FinanceSummaryHeader(
+    monthLabel: String,
     totalIncome: Long,
     totalExpense: Long,
-    netBalance: Long
+    netBalance: Long,
+    allTimeNetBalance: Long
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -281,14 +377,32 @@ private fun FinanceSummaryHeader(
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "RINGKASAN BUKU KAS OPERASIONAL",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextSecondary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "RINGKASAN KAS • ${monthLabel.uppercase()}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextSecondary
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = OceanBluePrimary.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = "Periode Aktif",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = OceanBluePrimary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -302,7 +416,7 @@ private fun FinanceSummaryHeader(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(text = "Pemasukan", fontSize = 12.sp, color = TextSecondary)
                     }
-                    Text(text = totalIncome.toRupiah(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = StatusSafe)
+                    Text(text = totalIncome.toRupiah(), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = StatusSafe)
                 }
 
                 // Expense
@@ -312,7 +426,7 @@ private fun FinanceSummaryHeader(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(text = "Pengeluaran", fontSize = 12.sp, color = TextSecondary)
                     }
-                    Text(text = totalExpense.toRupiah(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = StatusDanger)
+                    Text(text = totalExpense.toRupiah(), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = StatusDanger)
                 }
 
                 // Net Balance
@@ -320,12 +434,63 @@ private fun FinanceSummaryHeader(
                     Text(text = "Selisih Kas", fontSize = 12.sp, color = TextSecondary)
                     Text(
                         text = (if (netBalance >= 0) "+" else "") + netBalance.toRupiah(),
-                        fontSize = 14.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = if (netBalance >= 0) OceanBluePrimary else StatusDanger
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = BorderStroke.copy(alpha = 0.6f))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // All-time balance drawer footnote
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Total Saldo Kas Berjalan Toko:",
+                    fontSize = 11.5.sp,
+                    color = TextSecondary
+                )
+                Text(
+                    text = allTimeNetBalance.toRupiah(),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (allTimeNetBalance >= 0) TextPrimary else StatusDanger
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterPeriodChip(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = if (isSelected) OceanBluePrimary else SurfaceVariant.copy(alpha = 0.7f),
+        contentColor = if (isSelected) Color.White else TextPrimary,
+        modifier = modifier
+    ) {
+        Box(
+            modifier = Modifier.padding(vertical = 7.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = if (isSelected) Color.White else TextPrimary
+            )
         }
     }
 }
