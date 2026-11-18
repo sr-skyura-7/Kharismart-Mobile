@@ -1,5 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.history
 
+import androidx.activity.compose.BackHandler
+
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -88,6 +90,10 @@ fun HistoryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+
+    BackHandler(enabled = true) {
+        onNavigateBack()
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

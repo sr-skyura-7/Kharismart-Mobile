@@ -1,6 +1,7 @@
 package com.tokokharisma.kharismart.ui.navigation
 
 sealed class Screen(val route: String) {
+    object Splash : Screen("splash_screen")
     object Lock : Screen("lock_screen")
     object Dashboard : Screen("dashboard_screen")
     object Pos : Screen("pos_screen")

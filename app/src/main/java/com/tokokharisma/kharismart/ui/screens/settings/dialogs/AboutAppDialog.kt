@@ -39,18 +39,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tokokharisma.kharismart.R
+import com.tokokharisma.kharismart.ui.components.KharismartBrandText
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.SkyBlueLight
+import com.tokokharisma.kharismart.ui.theme.SkyBlueText
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.SurfaceWhite
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 
@@ -99,8 +104,8 @@ fun AboutAppDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Storefront,
-                        contentDescription = "Kharismart Logo",
+                        painter = painterResource(id = R.drawable.ic_km_logo),
+                        contentDescription = "Kharismart Logo KM",
                         tint = Color.White,
                         modifier = Modifier.size(36.dp)
                     )
@@ -108,12 +113,20 @@ fun AboutAppDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = "Kharismart POS Mobile",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    KharismartBrandText(
+                        fontSize = 18.sp,
+                        textColor = TextPrimary,
+                        accentColor = OceanBluePrimary
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "POS",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                }
 
                 Text(
                     text = "Aplikasi Kasir & Inventaris Pintar",
@@ -133,7 +146,7 @@ fun AboutAppDialog(
                         text = "Versi $versionName (Build $versionCode)",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = OceanBlueDark,
+                        color = SkyBlueText,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                     )
                 }
@@ -210,7 +223,7 @@ fun AboutAppDialog(
                 )
             }
         },
-        containerColor = BackgroundWhite,
+        containerColor = SurfaceWhite,
         shape = RoundedCornerShape(20.dp)
     )
 }

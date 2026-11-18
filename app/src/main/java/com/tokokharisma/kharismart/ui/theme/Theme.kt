@@ -3,42 +3,78 @@ package com.tokokharisma.kharismart.ui.theme
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
+val LocalIsDarkTheme = compositionLocalOf { false }
+
 private val LightColorScheme = lightColorScheme(
-    primary = OceanBluePrimary,
-    onPrimary = BackgroundWhite,
-    primaryContainer = SkyBlueContainer,
-    onPrimaryContainer = SkyBlueText,
+    primary = LightOceanBluePrimary,
+    onPrimary = LightBackgroundWhite,
+    primaryContainer = LightSkyBlueContainer,
+    onPrimaryContainer = LightSkyBlueText,
 
-    secondary = SkyBlueLight,
-    onSecondary = BackgroundWhite,
-    secondaryContainer = SkyBlueContainer,
-    onSecondaryContainer = SkyBlueText,
+    secondary = LightSkyBlueLight,
+    onSecondary = LightBackgroundWhite,
+    secondaryContainer = LightSkyBlueContainer,
+    onSecondaryContainer = LightSkyBlueText,
 
-    tertiary = OceanBlueDark,
-    onTertiary = BackgroundWhite,
+    tertiary = LightOceanBlueDark,
+    onTertiary = LightBackgroundWhite,
 
-    background = BackgroundWhite,
-    onBackground = TextPrimary,
+    background = LightBackgroundWhite,
+    onBackground = LightTextPrimary,
 
-    surface = SurfaceWhite,
-    onSurface = TextPrimary,
-    surfaceVariant = SurfaceVariant,
-    onSurfaceVariant = TextSecondary,
+    surface = LightSurfaceWhite,
+    onSurface = LightTextPrimary,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = LightTextSecondary,
 
-    outline = BorderStroke,
-    outlineVariant = DividerColor,
+    outline = LightBorderStroke,
+    outlineVariant = LightDividerColor,
 
-    error = StatusDanger,
-    onError = BackgroundWhite,
-    errorContainer = StatusDangerContainer,
-    onErrorContainer = StatusDanger
+    error = LightStatusDanger,
+    onError = LightBackgroundWhite,
+    errorContainer = LightStatusDangerContainer,
+    onErrorContainer = LightStatusDanger
+)
+
+private val DarkColorScheme = darkColorScheme(
+    primary = DarkOceanBluePrimary,
+    onPrimary = DarkBackgroundWhite,
+    primaryContainer = DarkSkyBlueContainer,
+    onPrimaryContainer = DarkSkyBlueText,
+
+    secondary = DarkSkyBlueLight,
+    onSecondary = DarkBackgroundWhite,
+    secondaryContainer = DarkSkyBlueContainer,
+    onSecondaryContainer = DarkSkyBlueText,
+
+    tertiary = DarkOceanBlueDark,
+    onTertiary = DarkBackgroundWhite,
+
+    background = DarkBackgroundWhite,
+    onBackground = DarkTextPrimary,
+
+    surface = DarkSurfaceWhite,
+    onSurface = DarkTextPrimary,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkTextSecondary,
+
+    outline = DarkBorderStroke,
+    outlineVariant = DarkDividerColor,
+
+    error = DarkStatusDanger,
+    onError = DarkBackgroundWhite,
+    errorContainer = DarkStatusDangerContainer,
+    onErrorContainer = DarkStatusDanger
 )
 
 @Composable
@@ -46,28 +82,33 @@ fun KharismartTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    // Kharismart UI Guidelines dictate a clean white & sky blue aesthetic for POS clarity
-    val colorScheme = LightColorScheme
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                window.statusBarColor = BackgroundWhite.toArgb()
-                window.navigationBarColor = BackgroundWhite.toArgb()
+                val statusBarColor = if (darkTheme) DarkBackgroundWhite.toArgb() else LightBackgroundWhite.toArgb()
+                val navBarColor = if (darkTheme) DarkBackgroundWhite.toArgb() else LightBackgroundWhite.toArgb()
+                window.statusBarColor = statusBarColor
+                window.navigationBarColor = navBarColor
                 WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = true
-                    isAppearanceLightNavigationBars = true
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
                 }
             }
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = Shapes,
-        content = content
-    )
+    CompositionLocalProvider(
+        LocalIsDarkTheme provides darkTheme
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = Shapes,
+            content = content
+        )
+    }
 }

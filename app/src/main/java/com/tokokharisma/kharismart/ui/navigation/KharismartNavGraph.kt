@@ -1,5 +1,9 @@
 package com.tokokharisma.kharismart.ui.navigation
 
+import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +64,7 @@ import com.tokokharisma.kharismart.ui.screens.pos.PosScreen
 import com.tokokharisma.kharismart.ui.screens.pos.PosViewModel
 import com.tokokharisma.kharismart.ui.screens.settings.SettingsScreen
 import com.tokokharisma.kharismart.ui.screens.settings.SettingsViewModel
+import com.tokokharisma.kharismart.ui.screens.splash.SplashScreen
 import com.tokokharisma.kharismart.ui.screens.staff.StaffManagementScreen
 import com.tokokharisma.kharismart.ui.screens.staff.StaffViewModel
 
@@ -71,15 +77,42 @@ fun KharismartNavGraph(
     val context = LocalContext.current
     val app = context.applicationContext as KharismartApp
     var currentUser by remember { mutableStateOf<User?>(null) }
+    var isFastMenuMode by remember { mutableStateOf(false) }
+
+    val monitoringUser = remember {
+        User(
+            userId = -1L,
+            username = "monitoring",
+            name = "Mode Monitoring",
+            role = Role.CASHIER,
+            pinHash = "",
+            status = 1
+        )
+    }
+
+    fun lockAndResetApp() {
+        lockViewModel.clearAuthenticatedUser()
+        currentUser = null
+        isFastMenuMode = false
+        navController.navigate(Screen.Lock.route) {
+            popUpTo(0) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
 
     fun navigateToMainTab(route: String) {
         if (navController.currentDestination?.route != route) {
-            navController.navigate(route) {
-                popUpTo(Screen.Dashboard.route) {
-                    saveState = true
+            if (route == Screen.Dashboard.route) {
+                navController.popBackStack(Screen.Dashboard.route, inclusive = false)
+            } else {
+                navController.navigate(route) {
+                    popUpTo(Screen.Dashboard.route) {
+                        inclusive = false
+                        saveState = false
+                    }
+                    launchSingleTop = true
+                    restoreState = false
                 }
-                launchSingleTop = true
-                restoreState = true
             }
         }
     }
@@ -93,10 +126,11 @@ fun KharismartNavGraph(
             Screen.Inventory.route,
             Screen.Pos.route,
             Screen.Finance.route,
+            Screen.DebtLedger.route,
             Screen.History.route
         )
     }
-    val showBottomBar = currentRoute in bottomBarRoutes
+    val showBottomBar = !isFastMenuMode && currentRoute in bottomBarRoutes && currentUser != null && currentUser?.userId != -1L
 
     val posViewModel: PosViewModel = viewModel {
         PosViewModel(
@@ -127,7 +161,9 @@ fun KharismartNavGraph(
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                     onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
-                    cartBadgeCount = posUiState.totalItemsCount
+                    cartBadgeCount = posUiState.totalItemsCount,
+                    userRole = currentUser?.role ?: Role.ADMIN,
+                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) }
                 )
             }
         }
@@ -140,7 +176,7 @@ fun KharismartNavGraph(
 
         NavHost(
             navController = navController,
-            startDestination = Screen.Lock.route,
+            startDestination = Screen.Splash.route,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = bottomBarPadding),
@@ -169,12 +205,30 @@ fun KharismartNavGraph(
                 ) + fadeOut(animationSpec = tween(durationMillis = 140))
             }
         ) {
+        composable(Screen.Splash.route) {
+            SplashScreen(
+                onSplashFinished = {
+                    navController.navigate(Screen.Lock.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         composable(Screen.Lock.route) {
             LockScreen(
                 viewModel = lockViewModel,
-                onLoginSuccess = { user ->
+                onLoginSuccess = { user, targetRoute, isFastMenu ->
                     currentUser = user
-                    navController.navigate(Screen.Dashboard.route) {
+                    isFastMenuMode = isFastMenu
+                    navController.navigate(targetRoute) {
+                        popUpTo(Screen.Lock.route) { inclusive = true }
+                    }
+                },
+                onDirectFastMenuLaunch = { targetRoute ->
+                    currentUser = monitoringUser
+                    isFastMenuMode = true
+                    navController.navigate(targetRoute) {
                         popUpTo(Screen.Lock.route) { inclusive = true }
                     }
                 }
@@ -200,7 +254,24 @@ fun KharismartNavGraph(
                 } else null
             }
         ) {
-            currentUser?.let { user ->
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else {
+                val activity = context as? Activity
+                var lastBackPressTime by remember { mutableStateOf(0L) }
+                BackHandler(enabled = !isFastMenuMode) {
+                    val currentTime = System.currentTimeMillis()
+                    if (currentTime - lastBackPressTime < 2000L) {
+                        activity?.finish()
+                    } else {
+                        lastBackPressTime = currentTime
+                        Toast.makeText(context, "Tekan sekali lagi untuk keluar", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
                 val dashboardViewModel: DashboardViewModel = viewModel {
                     DashboardViewModel(app.dashboardRepository)
                 }
@@ -210,23 +281,19 @@ fun KharismartNavGraph(
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
-                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) },
+                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) { launchSingleTop = true } },
                     onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
                     onNavigateToSettings = {
-                        navController.navigate(Screen.Settings.route)
+                        navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                     },
                     onNavigateToStaffManagement = {
-                        navController.navigate(Screen.StaffManagement.route)
+                        navController.navigate(Screen.StaffManagement.route) { launchSingleTop = true }
                     },
                     onNavigateToStoreMenu = {
-                        navController.navigate(Screen.StoreMenu.route)
+                        navController.navigate(Screen.StoreMenu.route) { launchSingleTop = true }
                     },
                     onLockApp = {
-                        lockViewModel.clearAuthenticatedUser()
-                        currentUser = null
-                        navController.navigate(Screen.Lock.route) {
-                            popUpTo(Screen.Dashboard.route) { inclusive = true }
-                        }
+                        lockAndResetApp()
                     }
                 )
             }
@@ -259,7 +326,12 @@ fun KharismartNavGraph(
                 ) + fadeOut(animationSpec = tween(durationMillis = 180))
             }
         ) {
-            currentUser?.let { user ->
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else {
                 val dashboardViewModel: DashboardViewModel = viewModel {
                     DashboardViewModel(app.dashboardRepository)
                 }
@@ -268,22 +340,23 @@ fun KharismartNavGraph(
                     currentUser = user,
                     overview = dashboardUiState.overview,
                     onNavigateBack = { navController.popBackStack() },
-                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) },
-                    onNavigateToStaffManagement = { navController.navigate(Screen.StaffManagement.route) },
-                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) { launchSingleTop = true } },
+                    onNavigateToStaffManagement = { navController.navigate(Screen.StaffManagement.route) { launchSingleTop = true } },
+                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) { launchSingleTop = true } },
                     onLockApp = {
-                        lockViewModel.clearAuthenticatedUser()
-                        currentUser = null
-                        navController.navigate(Screen.Lock.route) {
-                            popUpTo(Screen.Dashboard.route) { inclusive = true }
-                        }
+                        lockAndResetApp()
                     }
                 )
             }
         }
 
         composable(Screen.Finance.route) {
-            if (currentUser?.role != Role.ADMIN) {
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else if (user.role != Role.ADMIN) {
                 AccessDeniedScreen(
                     featureTitle = "Buku Kas & Keuangan Toko",
                     onBack = { navigateToMainTab(Screen.Dashboard.route) },
@@ -299,49 +372,74 @@ fun KharismartNavGraph(
                     onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
-                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) { launchSingleTop = true } },
                     onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
                 )
             }
         }
 
         composable(Screen.Pos.route) {
-            currentUser?.let { user ->
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else {
                 PosScreen(
                     viewModel = posViewModel,
                     currentUser = user,
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = {
+                        if (isFastMenuMode || !navController.popBackStack()) {
+                            lockAndResetApp()
+                        }
+                    },
                     onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
-                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) { launchSingleTop = true } },
                     onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
                 )
             }
         }
 
         composable(Screen.Inventory.route) {
-            val inventoryViewModel: InventoryViewModel = viewModel {
-                InventoryViewModel(app.inventoryRepository)
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else {
+                val inventoryViewModel: InventoryViewModel = viewModel {
+                    InventoryViewModel(app.inventoryRepository)
+                }
+                InventoryScreen(
+                    viewModel = inventoryViewModel,
+                    currentUser = user,
+                    onNavigateBack = {
+                        if (isFastMenuMode || !navController.popBackStack()) {
+                            lockAndResetApp()
+                        }
+                    },
+                    onNavigateToAddProduct = { navController.navigate(Screen.AddProduct.route) { launchSingleTop = true } },
+                    onNavigateToEditProduct = { productId ->
+                        navController.navigate(Screen.EditProduct.createRoute(productId)) { launchSingleTop = true }
+                    },
+                    onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
+                    onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
+                    onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) { launchSingleTop = true } },
+                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
+                )
             }
-            InventoryScreen(
-                viewModel = inventoryViewModel,
-                currentUser = currentUser,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToAddProduct = { navController.navigate(Screen.AddProduct.route) },
-                onNavigateToEditProduct = { productId ->
-                    navController.navigate(Screen.EditProduct.createRoute(productId))
-                },
-                onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
-                onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
-                onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
-                onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
-                onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
-            )
         }
 
         composable(Screen.AddProduct.route) {
-            if (currentUser?.role != Role.ADMIN) {
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else if (user.role != Role.ADMIN) {
                 AccessDeniedScreen(
                     featureTitle = "Tambah Produk Inventaris",
                     onBack = { navController.popBackStack() },
@@ -364,7 +462,12 @@ fun KharismartNavGraph(
                 navArgument("productId") { type = NavType.LongType }
             )
         ) { backStackEntry ->
-            if (currentUser?.role != Role.ADMIN) {
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else if (user.role != Role.ADMIN) {
                 AccessDeniedScreen(
                     featureTitle = "Edit Produk Inventaris",
                     onBack = { navController.popBackStack() },
@@ -397,7 +500,12 @@ fun KharismartNavGraph(
         }
 
         composable(Screen.DebtLedger.route) {
-            currentUser?.let { user ->
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else {
                 val debtViewModel: DebtViewModel = viewModel {
                     DebtViewModel(app.debtRepository)
                 }
@@ -405,7 +513,11 @@ fun KharismartNavGraph(
                     viewModel = debtViewModel,
                     saleRepository = app.saleRepository,
                     currentUser = user,
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = {
+                        if (isFastMenuMode || !navController.popBackStack()) {
+                            lockAndResetApp()
+                        }
+                    },
                     onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
@@ -416,7 +528,12 @@ fun KharismartNavGraph(
         }
 
         composable(Screen.History.route) {
-            currentUser?.let { user ->
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else {
                 val historyViewModel: HistoryViewModel = viewModel {
                     HistoryViewModel(
                         saleRepository = app.saleRepository,
@@ -426,71 +543,78 @@ fun KharismartNavGraph(
                 HistoryScreen(
                     viewModel = historyViewModel,
                     currentUser = user,
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = {
+                        if (isFastMenuMode || !navController.popBackStack()) {
+                            lockAndResetApp()
+                        }
+                    },
                     onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
-                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) }
+                    onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) { launchSingleTop = true } }
                 )
             }
         }
 
         composable(Screen.StaffManagement.route) {
-            currentUser?.let { user ->
-                if (user.role != Role.ADMIN) {
-                    AccessDeniedScreen(
-                        featureTitle = "Pengelolaan Staf & Kasir",
-                        onBack = { navController.popBackStack() },
-                        onGoToPos = { navigateToMainTab(Screen.Pos.route) }
-                    )
-                } else {
-                    val staffViewModel: StaffViewModel = viewModel {
-                        StaffViewModel(
-                            userRepository = app.userRepository,
-                            currentUser = user
-                        )
-                    }
-                    StaffManagementScreen(
-                        viewModel = staffViewModel,
-                        onNavigateBack = { navController.popBackStack() }
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else if (user.role != Role.ADMIN) {
+                AccessDeniedScreen(
+                    featureTitle = "Pengelolaan Staf & Kasir",
+                    onBack = { navController.popBackStack() },
+                    onGoToPos = { navigateToMainTab(Screen.Pos.route) }
+                )
+            } else {
+                val staffViewModel: StaffViewModel = viewModel {
+                    StaffViewModel(
+                        userRepository = app.userRepository,
+                        currentUser = user
                     )
                 }
+                StaffManagementScreen(
+                    viewModel = staffViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
         }
 
         composable(Screen.Settings.route) {
-            currentUser?.let { user ->
-                if (user.role != Role.ADMIN) {
-                    AccessDeniedScreen(
-                        featureTitle = "Pengaturan Toko",
-                        onBack = { navController.popBackStack() },
-                        onGoToPos = { navigateToMainTab(Screen.Pos.route) }
-                    )
-                } else {
-                    val settingsViewModel: SettingsViewModel = viewModel {
-                        SettingsViewModel(
-                            userRepository = app.userRepository,
-                            preferencesHelper = app.preferencesHelper,
-                            currentUser = user
-                        )
-                    }
-                    SettingsScreen(
-                        viewModel = settingsViewModel,
-                        database = app.database,
-                        saleRepository = app.saleRepository,
-                        financeRepository = app.financeRepository,
-                        debtRepository = app.debtRepository,
-                        onNavigateBack = { navController.popBackStack() },
-                        onFactoryResetCompleted = {
-                            currentUser = null
-                            lockViewModel.checkInitialStatus()
-                            navController.navigate(Screen.Lock.route) {
-                                popUpTo(0) { inclusive = true }
-                            }
-                        }
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else if (user.role != Role.ADMIN) {
+                AccessDeniedScreen(
+                    featureTitle = "Pengaturan Toko",
+                    onBack = { navController.popBackStack() },
+                    onGoToPos = { navigateToMainTab(Screen.Pos.route) }
+                )
+            } else {
+                val settingsViewModel: SettingsViewModel = viewModel {
+                    SettingsViewModel(
+                        userRepository = app.userRepository,
+                        preferencesHelper = app.preferencesHelper,
+                        currentUser = user
                     )
                 }
+                SettingsScreen(
+                    viewModel = settingsViewModel,
+                    database = app.database,
+                    saleRepository = app.saleRepository,
+                    financeRepository = app.financeRepository,
+                    debtRepository = app.debtRepository,
+                    onNavigateBack = { navController.popBackStack() },
+                    onFactoryResetCompleted = {
+                        lockAndResetApp()
+                        lockViewModel.checkInitialStatus()
+                    }
+                )
             }
         }
     }

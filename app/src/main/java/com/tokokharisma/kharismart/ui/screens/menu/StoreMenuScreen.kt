@@ -50,23 +50,31 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tokokharisma.kharismart.R
 import com.tokokharisma.kharismart.domain.model.DashboardOverview
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.KharismartBrandText
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AboutAppDialog
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.UserGuideDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.LocalIsDarkTheme
 import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.SkyBlueLight
+import com.tokokharisma.kharismart.ui.theme.SkyBlueSoft
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
+import com.tokokharisma.kharismart.ui.theme.StatusWarningContainer
+import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.SurfaceWhite
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.ui.theme.oceanicToWhiteGradient
@@ -99,7 +107,8 @@ fun StoreMenuScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.8.9"
+    val versionName = packageInfo?.versionName ?: "1.10.2"
+    val isDark = LocalIsDarkTheme.current
 
     Box(
         modifier = modifier
@@ -128,13 +137,16 @@ fun StoreMenuScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.22f)),
+                                    .background(
+                                        if (isDark) SurfaceVariant.copy(alpha = 0.7f)
+                                        else Color.White.copy(alpha = 0.22f)
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "Kembali",
-                                    tint = Color.White,
+                                    tint = if (isDark) TextPrimary else Color.White,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -146,12 +158,12 @@ fun StoreMenuScreen(
                                 text = "Menu & Fitur Toko",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = if (isDark) TextPrimary else Color.White
                             )
                             Text(
                                 text = "Toko Kharisma POS",
                                 fontSize = 12.sp,
-                                color = SkyBlueContainer
+                                color = if (isDark) SkyBlueSoft else SkyBlueContainer
                             )
                         }
                     },
@@ -171,7 +183,10 @@ fun StoreMenuScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = OceanBluePrimary),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isDark) SurfaceWhite else OceanBluePrimary
+                    ),
+                    border = if (isDark) androidx.compose.foundation.BorderStroke(1.dp, BorderStroke) else null,
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -183,28 +198,38 @@ fun StoreMenuScreen(
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.White.copy(alpha = 0.2f)),
+                                    .background(
+                                        if (isDark) SkyBlueContainer else Color.White.copy(alpha = 0.2f)
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Storefront,
+                                    painter = painterResource(id = R.drawable.ic_km_logo),
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = if (isDark) OceanBluePrimary else Color.White,
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Kharismart POS",
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    KharismartBrandText(
+                                        fontSize = 17.sp,
+                                        textColor = if (isDark) TextPrimary else Color.White,
+                                        accentColor = if (isDark) SkyBlueSoft else SkyBlueContainer
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "POS",
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDark) TextPrimary else Color.White
+                                    )
+                                }
                                 Text(
                                     text = "Sistem Kasir Pintar Offline-First",
                                     fontSize = 12.sp,
-                                    color = SkyBlueContainer
+                                    color = if (isDark) SkyBlueSoft else SkyBlueContainer
                                 )
                             }
                         }
@@ -214,7 +239,8 @@ fun StoreMenuScreen(
                         // User Pill
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = 0.15f),
+                            color = if (isDark) SurfaceVariant else Color.White.copy(alpha = 0.15f),
+                            border = if (isDark) androidx.compose.foundation.BorderStroke(1.dp, BorderStroke) else null,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -225,7 +251,9 @@ fun StoreMenuScreen(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White),
+                                        .background(
+                                            if (isDark) SkyBlueContainer else Color.White
+                                        ),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -241,23 +269,23 @@ fun StoreMenuScreen(
                                         text = currentUser.name,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.5.sp,
-                                        color = Color.White
+                                        color = if (isDark) TextPrimary else Color.White
                                     )
                                     Text(
                                         text = "@${currentUser.username}",
                                         fontSize = 11.5.sp,
-                                        color = SkyBlueContainer
+                                        color = if (isDark) TextSecondary else SkyBlueContainer
                                     )
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = Color.White.copy(alpha = 0.25f)
+                                    color = if (isDark) OceanBluePrimary.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.25f)
                                 ) {
                                     Text(
                                         text = if (currentUser.role == Role.ADMIN) "ADMIN" else "KASIR",
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White,
+                                        color = if (isDark) OceanBluePrimary else Color.White,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
@@ -278,7 +306,7 @@ fun StoreMenuScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                         border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
@@ -333,7 +361,7 @@ fun StoreMenuScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                         border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
@@ -371,7 +399,7 @@ fun StoreMenuScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                         border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
@@ -418,7 +446,7 @@ fun StoreMenuScreen(
     if (showAboutDialog) {
         AboutAppDialog(
             versionName = versionName,
-            versionCode = 14L,
+            versionCode = 17L,
             onDismiss = { showAboutDialog = false }
         )
     }
@@ -480,7 +508,7 @@ private fun FullPageMenuItem(
             if (badgeText != null) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = StatusWarning.copy(alpha = 0.15f),
+                    color = StatusWarningContainer,
                     modifier = Modifier.padding(start = 6.dp)
                 ) {
                     Text(

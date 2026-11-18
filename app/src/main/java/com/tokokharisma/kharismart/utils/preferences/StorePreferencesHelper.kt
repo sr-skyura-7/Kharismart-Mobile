@@ -20,6 +20,11 @@ class StorePreferencesHelper(private val context: Context) {
     private val receiptFooterKey = stringPreferencesKey("receipt_footer")
     private val fontScaleKey = floatPreferencesKey("app_font_scale")
     private val soundEffectsKey = booleanPreferencesKey("sound_effects_enabled")
+    private val darkModeKey = stringPreferencesKey("dark_mode_option")
+
+    val darkModeOption: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[darkModeKey] ?: "SYSTEM"
+    }
 
     val soundEffectsEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[soundEffectsKey] ?: true
@@ -78,6 +83,12 @@ class StorePreferencesHelper(private val context: Context) {
     suspend fun setSoundEffectsEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[soundEffectsKey] = enabled
+        }
+    }
+
+    suspend fun setDarkModeOption(option: String) {
+        context.dataStore.edit { preferences ->
+            preferences[darkModeKey] = option.uppercase().trim()
         }
     }
 

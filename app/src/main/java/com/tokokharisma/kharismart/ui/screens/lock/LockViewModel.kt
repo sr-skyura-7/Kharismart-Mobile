@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.domain.repository.UserRepository
+import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import com.tokokharisma.kharismart.utils.security.PasswordHasher
 import kotlinx.coroutines.Job
@@ -73,14 +74,76 @@ class LockViewModel(
 
     fun selectUser(user: User) {
         if (_uiState.value.isLockedOut) return
+        _uiState.update { current ->
+            val targetMenu = if (user.role == com.tokokharisma.kharismart.domain.model.Role.CASHIER && current.selectedFastMenu.adminOnly) {
+                FastMenuTarget.POS
+            } else {
+                current.selectedFastMenu
+            }
+            current.copy(
+                selectedUser = user,
+                selectedFastMenu = targetMenu,
+                enteredPin = "",
+                errorMessage = null,
+                isPinError = false,
+                fastMenuNotice = null
+            )
+        }
+    }
+
+    fun selectFastMenu(target: FastMenuTarget) {
+        val selected = _uiState.value.selectedUser
+        if (selected != null && selected.role == com.tokokharisma.kharismart.domain.model.Role.CASHIER && target.adminOnly) {
+            SoundEffectHelper.playErrorAlert()
+            _uiState.update {
+                it.copy(
+                    fastMenuNotice = "Menu '${target.label}' khusus untuk Admin. Kasir diarahkan langsung ke Kasir/POS untuk mempercepat pelayanan kasir.",
+                    selectedFastMenu = FastMenuTarget.POS
+                )
+            }
+            return
+        }
+
         _uiState.update {
             it.copy(
-                selectedUser = user,
+                selectedFastMenu = target,
+                fastMenuNotice = null
+            )
+        }
+    }
+
+    fun openPinSheet(targetRoute: String = Screen.Dashboard.route, isFastMenu: Boolean = false) {
+        val selected = _uiState.value.selectedUser ?: _uiState.value.activeUsers.firstOrNull()
+        _uiState.update {
+            it.copy(
+                showPinSheet = true,
+                selectedUser = selected,
+                pinTargetRoute = targetRoute,
+                isFastMenuTarget = isFastMenu,
+                enteredPin = "",
+                isPinError = false,
+                errorMessage = null
+            )
+        }
+    }
+
+    fun closePinSheet() {
+        _uiState.update {
+            it.copy(
+                showPinSheet = false,
                 enteredPin = "",
                 errorMessage = null,
                 isPinError = false
             )
         }
+    }
+
+    fun clearFastMenuNotice() {
+        _uiState.update { it.copy(fastMenuNotice = null) }
+    }
+
+    fun setFastMenuNotice(notice: String?) {
+        _uiState.update { it.copy(fastMenuNotice = notice) }
     }
 
     fun onDigitEntered(digit: String) {
@@ -171,7 +234,8 @@ class LockViewModel(
                         failedAttempts = 0,
                         enteredPin = "",
                         isPinError = false,
-                        errorMessage = null
+                        errorMessage = null,
+                        showPinSheet = false
                     )
                 }
             } else {
@@ -233,7 +297,10 @@ class LockViewModel(
                 selectedUser = null,
                 enteredPin = "",
                 errorMessage = null,
-                isPinError = false
+                isPinError = false,
+                showPinSheet = false,
+                isFastMenuTarget = false,
+                fastMenuNotice = null
             )
         }
         startObservingUsers()
@@ -313,6 +380,29 @@ class LockViewModel(
                 setupStep = SetupStep.ENTER_PIN,
                 errorMessage = null
             )
+        }
+    }
+
+    fun proceedToConfirmPin() {
+        val current = _uiState.value
+        if (current.setupPin.length in 4..6) {
+            _uiState.update { it.copy(setupStep = SetupStep.CONFIRM_PIN, errorMessage = null) }
+        } else {
+            _uiState.update { it.copy(errorMessage = "PIN harus 4 sampai 6 digit") }
+        }
+    }
+
+    fun proceedToShowRecoveryCode() {
+        val current = _uiState.value
+        if (current.setupPinConfirm == current.setupPin) {
+            _uiState.update { it.copy(setupStep = SetupStep.SHOW_RECOVERY_CODE, errorMessage = null) }
+        } else {
+            _uiState.update {
+                it.copy(
+                    setupPinConfirm = "",
+                    errorMessage = "PIN konfirmasi tidak cocok. Coba lagi."
+                )
+            }
         }
     }
 

@@ -36,6 +36,10 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
@@ -160,12 +164,12 @@ fun SettingsScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.8.9"
+    val versionName = packageInfo?.versionName ?: "1.10.2"
     val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-        packageInfo?.longVersionCode ?: 15L
+        packageInfo?.longVersionCode ?: 17L
     } else {
         @Suppress("DEPRECATION")
-        packageInfo?.versionCode?.toLong() ?: 15L
+        packageInfo?.versionCode?.toLong() ?: 17L
     }
 
     // Sync input fields when uiState emits initial preferences
@@ -583,6 +587,86 @@ fun SettingsScreen(
                                         checkedTrackColor = OceanBluePrimary
                                     )
                                 )
+                            }
+
+                            HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 12.dp))
+
+                            // Theme Mode (Dark Mode) Selector
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(SkyBlueContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Palette,
+                                            contentDescription = null,
+                                            tint = OceanBluePrimary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = "Tema Tampilan UI",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = TextPrimary
+                                        )
+                                        Text(
+                                            text = "Pilih tema terang, gelap, atau otomatis mengikuti sistem",
+                                            fontSize = 11.sp,
+                                            color = TextSecondary
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    val options = listOf(
+                                        Triple("SYSTEM", "Sistem", Icons.Default.BrightnessAuto),
+                                        Triple("LIGHT", "Terang", Icons.Default.LightMode),
+                                        Triple("DARK", "Gelap", Icons.Default.DarkMode)
+                                    )
+
+                                    options.forEach { (mode, label, icon) ->
+                                        val isSelected = uiState.darkModeOption.equals(mode, ignoreCase = true)
+                                        Surface(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable { viewModel.setDarkModeOption(mode) },
+                                            color = if (isSelected) OceanBluePrimary else SurfaceVariant.copy(alpha = 0.6f),
+                                            border = BorderStroke(1.dp, if (isSelected) OceanBluePrimary else BorderStroke)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Icon(
+                                                    imageVector = icon,
+                                                    contentDescription = label,
+                                                    tint = if (isSelected) Color.White else TextPrimary,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Text(
+                                                    text = label,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSelected) Color.White else TextPrimary
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

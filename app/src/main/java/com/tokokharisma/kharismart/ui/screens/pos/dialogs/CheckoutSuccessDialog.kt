@@ -259,6 +259,9 @@ private fun CelebratorySuccessBadge() {
         particlesProgress.animateTo(1f, tween(750))
     }
 
+    val safeColor = StatusSafe
+    val primaryColor = OceanBluePrimary
+
     Box(
         modifier = Modifier.size(96.dp),
         contentAlignment = Alignment.Center
@@ -268,8 +271,8 @@ private fun CelebratorySuccessBadge() {
             val center = Offset(size.width / 2, size.height / 2)
             val p = particlesProgress.value
             val particleColors = listOf(
-                StatusSafe,
-                OceanBluePrimary,
+                safeColor,
+                primaryColor,
                 Color(0xFFF59E0B),
                 Color(0xFF10B981),
                 Color(0xFF3B82F6),
@@ -294,7 +297,7 @@ private fun CelebratorySuccessBadge() {
             // Expanding ripple halo ring
             if (ringAlpha.value > 0.01f) {
                 drawCircle(
-                    color = StatusSafe.copy(alpha = ringAlpha.value * 0.35f),
+                    color = safeColor.copy(alpha = ringAlpha.value * 0.35f),
                     radius = (30.dp.toPx() * ringScale.value),
                     center = center
                 )

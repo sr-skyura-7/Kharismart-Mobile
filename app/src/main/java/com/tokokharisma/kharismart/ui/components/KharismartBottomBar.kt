@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -25,16 +26,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.MonetizationOn
 import androidx.compose.material.icons.outlined.PointOfSale
+import com.tokokharisma.kharismart.domain.model.Role
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -80,7 +85,9 @@ fun KharismartBottomBar(
     onNavigateToFinance: () -> Unit,
     onNavigateToHistory: () -> Unit,
     modifier: Modifier = Modifier,
-    cartBadgeCount: Int = 0
+    cartBadgeCount: Int = 0,
+    userRole: String = Role.ADMIN,
+    onNavigateToDebtLedger: () -> Unit = {}
 ) {
     val isPosSelected = currentRoute == Screen.Pos.route
 
@@ -106,78 +113,102 @@ fun KharismartBottomBar(
                 .height(baseBarHeight)
                 .align(Alignment.BottomCenter),
             color = BackgroundWhite,
-            shadowElevation = 8.dp,
-            border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
+            shadowElevation = 8.dp
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = navBarInsetBottom),
-                verticalArrangement = Arrangement.Center
+            Box(
+                modifier = Modifier.fillMaxSize()
             ) {
-                Row(
+                // Hanya garis pembatas atas (top hairline divider), tanpa outline di samping maupun di bawah
+                HorizontalDivider(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(68.dp)
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceAround,
-                    verticalAlignment = Alignment.CenterVertically
+                        .align(Alignment.TopCenter),
+                    thickness = 1.dp,
+                    color = BorderStroke
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = navBarInsetBottom)
+                        .align(Alignment.Center),
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    // 1. Dashboard (Paling Kiri)
-                    WhatsAppBottomNavItem(
-                        selectedIcon = Icons.Filled.Dashboard,
-                        unselectedIcon = Icons.Outlined.Dashboard,
-                        label = "Dashboard",
-                        isSelected = currentRoute == Screen.Dashboard.route,
-                        onClick = onNavigateToDashboard,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    // 2. Inventaris (Barang)
-                    WhatsAppBottomNavItem(
-                        selectedIcon = Icons.Filled.Inventory,
-                        unselectedIcon = Icons.Outlined.Inventory2,
-                        label = "Barang",
-                        isSelected = currentRoute == Screen.Inventory.route,
-                        onClick = onNavigateToInventory,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    // 3. Kasir Slot (Reserves equal center column space for the floating hero button)
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(60.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onNavigateToPos
-                            ),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .height(68.dp)
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Invisible placeholder maintaining 5-column symmetry
-                        Spacer(modifier = Modifier.size(68.dp))
+                        // 1. Dashboard (Paling Kiri)
+                        WhatsAppBottomNavItem(
+                            selectedIcon = Icons.Filled.Dashboard,
+                            unselectedIcon = Icons.Outlined.Dashboard,
+                            label = "Dashboard",
+                            isSelected = currentRoute == Screen.Dashboard.route,
+                            onClick = onNavigateToDashboard,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        // 2. Inventaris (Barang)
+                        WhatsAppBottomNavItem(
+                            selectedIcon = Icons.Filled.Inventory,
+                            unselectedIcon = Icons.Outlined.Inventory2,
+                            label = "Barang",
+                            isSelected = currentRoute == Screen.Inventory.route,
+                            onClick = onNavigateToInventory,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        // 3. Kasir Slot (Reserves equal center column space for the floating hero button)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(60.dp)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = onNavigateToPos
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // Invisible placeholder maintaining 5-column symmetry
+                            Spacer(modifier = Modifier.size(68.dp))
+                        }
+
+                        // 4. Slot ke-4: Buku Kas (Admin) atau Buku Piutang (Kasir)
+                        if (userRole == Role.CASHIER) {
+                            WhatsAppBottomNavItem(
+                                selectedIcon = Icons.Filled.AccountBalanceWallet,
+                                unselectedIcon = Icons.Outlined.AccountBalanceWallet,
+                                label = "Piutang",
+                                isSelected = currentRoute == Screen.DebtLedger.route,
+                                onClick = onNavigateToDebtLedger,
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            WhatsAppBottomNavItem(
+                                selectedIcon = Icons.Filled.MonetizationOn,
+                                unselectedIcon = Icons.Outlined.MonetizationOn,
+                                label = "Buku Kas",
+                                isSelected = currentRoute == Screen.Finance.route,
+                                onClick = onNavigateToFinance,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        // 5. Riwayat Struk
+                        WhatsAppBottomNavItem(
+                            selectedIcon = Icons.AutoMirrored.Filled.ReceiptLong,
+                            unselectedIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                            label = "Riwayat",
+                            isSelected = currentRoute == Screen.History.route,
+                            onClick = onNavigateToHistory,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-
-                    // 4. Buku Kas
-                    WhatsAppBottomNavItem(
-                        selectedIcon = Icons.Filled.MonetizationOn,
-                        unselectedIcon = Icons.Outlined.MonetizationOn,
-                        label = "Buku Kas",
-                        isSelected = currentRoute == Screen.Finance.route,
-                        onClick = onNavigateToFinance,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    // 5. Riwayat Struk
-                    WhatsAppBottomNavItem(
-                        selectedIcon = Icons.AutoMirrored.Filled.ReceiptLong,
-                        unselectedIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                        label = "Riwayat",
-                        isSelected = currentRoute == Screen.History.route,
-                        onClick = onNavigateToHistory,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             }
         }
@@ -293,7 +324,7 @@ private fun FloatingPosHeroButton(
             .size(ringSize)
             .shadow(elevation = elevation, shape = CircleShape)
             .clip(CircleShape)
-            .background(Color.White) // Outer cutout ring
+            .background(BackgroundWhite) // Outer cutout ring matching bar surface
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

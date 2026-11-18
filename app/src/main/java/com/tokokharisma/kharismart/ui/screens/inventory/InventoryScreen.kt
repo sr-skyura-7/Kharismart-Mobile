@@ -1,5 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.inventory
 
+import androidx.activity.compose.BackHandler
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,6 +132,10 @@ fun InventoryScreen(
             snackbarHostState.showSnackbar(it)
             viewModel.clearFeedbackMessage()
         }
+    }
+
+    BackHandler(enabled = true) {
+        onNavigateBack()
     }
 
     HardwareBarcodeScannerListener(

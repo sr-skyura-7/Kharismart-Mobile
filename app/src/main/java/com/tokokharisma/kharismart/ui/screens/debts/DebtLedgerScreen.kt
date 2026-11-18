@@ -1,5 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.debts
 
+import androidx.activity.compose.BackHandler
+
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -117,6 +119,10 @@ fun DebtLedgerScreen(
     var debtToDelete by remember { mutableStateOf<Debt?>(null) }
     var selectedTransactionForReceipt by remember { mutableStateOf<TransactionRecord?>(null) }
 
+    BackHandler(enabled = true) {
+        onNavigateBack()
+    }
+
     // Show Snackbars
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let {
@@ -139,13 +145,13 @@ fun DebtLedgerScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Buku Piutang & Hutang",
+                            text = if (currentUser.userId == -1L) "Monitoring Piutang" else "Buku Piutang & Hutang",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
                         Text(
-                            text = "Pengelolaan piutang pelanggan Toko Kharisma",
+                            text = if (currentUser.userId == -1L) "Pantau saldo & status piutang pelanggan" else "Pengelolaan piutang pelanggan Toko Kharisma",
                             fontSize = 12.sp,
                             color = TextSecondary
                         )
@@ -373,6 +379,7 @@ fun DebtLedgerScreen(
                         DebtCardItem(
                             debt = debt,
                             canDeleteManual = currentUser.role == Role.ADMIN && !debt.isFromPos,
+                            canPay = currentUser.userId != -1L,
                             onPayClick = { viewModel.openPaymentDialog(debt) },
                             onViewReceiptClick = {
                                 debt.transactionId?.let { txId ->
@@ -457,6 +464,7 @@ fun DebtLedgerScreen(
 private fun DebtCardItem(
     debt: Debt,
     canDeleteManual: Boolean,
+    canPay: Boolean = true,
     onPayClick: () -> Unit,
     onViewReceiptClick: () -> Unit,
     onDeleteClick: () -> Unit
@@ -592,7 +600,7 @@ private fun DebtCardItem(
                     Spacer(modifier = Modifier.width(8.dp))
                 }
 
-                if (!debt.isPaid) {
+                if (!debt.isPaid && canPay) {
                     Button(
                         onClick = onPayClick,
                         shape = RoundedCornerShape(10.dp),

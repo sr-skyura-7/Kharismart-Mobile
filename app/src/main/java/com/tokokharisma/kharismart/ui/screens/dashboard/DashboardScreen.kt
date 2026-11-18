@@ -70,23 +70,28 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tokokharisma.kharismart.R
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.TopSellingProduct
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.KharismartBrandText
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.dashboard.dialogs.EditTargetDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.LocalIsDarkTheme
 import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.SkyBlueLight
+import com.tokokharisma.kharismart.ui.theme.SkyBlueSoft
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
@@ -141,14 +146,16 @@ fun DashboardScreen(
         }
     }
 
+    val isDark = LocalIsDarkTheme.current
+
     val topBarContainerColor = BackgroundWhite.copy(alpha = scrollFraction)
-    val titleTextColor = lerp(Color.White, TextPrimary, scrollFraction)
-    val subtitleTextColor = lerp(SkyBlueContainer, TextSecondary, scrollFraction)
-    val storeIconTintColor = lerp(Color.White, OceanBluePrimary, scrollFraction)
-    val storeIconBgColor = lerp(Color.White.copy(alpha = 0.22f), SkyBlueContainer, scrollFraction)
-    val settingsIconColor = lerp(Color.White, TextPrimary, scrollFraction)
-    val lockBorderColor = lerp(Color.White.copy(alpha = 0.6f), StatusDanger.copy(alpha = 0.5f), scrollFraction)
-    val lockContentColor = lerp(Color.White, StatusDanger, scrollFraction)
+    val titleTextColor = lerp(if (isDark) TextPrimary else Color.White, TextPrimary, scrollFraction)
+    val subtitleTextColor = lerp(if (isDark) SkyBlueSoft else SkyBlueContainer, TextSecondary, scrollFraction)
+    val storeIconTintColor = lerp(if (isDark) TextPrimary else Color.White, OceanBluePrimary, scrollFraction)
+    val storeIconBgColor = lerp(if (isDark) SurfaceVariant.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.22f), SkyBlueContainer, scrollFraction)
+    val settingsIconColor = lerp(if (isDark) TextPrimary else Color.White, TextPrimary, scrollFraction)
+    val lockBorderColor = lerp(if (isDark) StatusDanger.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.6f), StatusDanger.copy(alpha = 0.5f), scrollFraction)
+    val lockContentColor = lerp(if (isDark) StatusDanger else Color.White, StatusDanger, scrollFraction)
     val lockBgColor = StatusDanger.copy(alpha = 0.08f * scrollFraction)
 
     Box(
@@ -190,7 +197,7 @@ fun DashboardScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Storefront,
+                                        painter = painterResource(id = R.drawable.ic_km_logo),
                                         contentDescription = "Buka Menu Toko",
                                         tint = storeIconTintColor,
                                         modifier = Modifier.size(24.dp)
@@ -200,11 +207,10 @@ fun DashboardScreen(
                         },
                         title = {
                             Column {
-                                Text(
-                                    text = "Kharismart",
+                                KharismartBrandText(
                                     fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = titleTextColor
+                                    textColor = titleTextColor,
+                                    accentColor = if (isDark) SkyBlueSoft else OceanBluePrimary
                                 )
                                 Text(
                                     text = "${currentUser.name} • ${if (currentUser.role == Role.ADMIN) "Admin" else "Kasir"}",

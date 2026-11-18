@@ -49,6 +49,7 @@ import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.SurfaceWhite
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 
@@ -204,7 +205,7 @@ fun UserGuideDialog(
                 )
             }
         },
-        containerColor = BackgroundWhite,
+        containerColor = SurfaceWhite,
         shape = RoundedCornerShape(20.dp)
     )
 }

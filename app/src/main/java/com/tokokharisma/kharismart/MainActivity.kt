@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,6 +35,13 @@ class MainActivity : ComponentActivity() {
         val app = application as KharismartApp
 
         setContent {
+            val darkModeOption by app.preferencesHelper.darkModeOption.collectAsState(initial = "SYSTEM")
+            val isDarkTheme = when (darkModeOption) {
+                "DARK" -> true
+                "LIGHT" -> false
+                else -> isSystemInDarkTheme()
+            }
+
             val appFontScaleMultiplier by app.preferencesHelper.fontScale.collectAsState(initial = 1.0f)
             val soundEffectsEnabled by app.preferencesHelper.soundEffectsEnabled.collectAsState(initial = true)
 
@@ -48,7 +56,7 @@ class MainActivity : ComponentActivity() {
             )
 
             CompositionLocalProvider(LocalDensity provides customDensity) {
-                KharismartTheme {
+                KharismartTheme(darkTheme = isDarkTheme) {
                     KharismartNavGraph(lockViewModel = lockViewModel)
                 }
             }

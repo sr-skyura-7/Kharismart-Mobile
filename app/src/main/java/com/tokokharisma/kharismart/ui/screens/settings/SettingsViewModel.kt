@@ -59,6 +59,8 @@ class SettingsViewModel(
         state.copy(fontScale = scale)
     }.combine(preferencesHelper.soundEffectsEnabled) { state, soundEnabled ->
         state.copy(soundEffectsEnabled = soundEnabled)
+    }.combine(preferencesHelper.darkModeOption) { state, darkMode ->
+        state.copy(darkModeOption = darkMode)
     }.combine(_showAddStaffDialog) { state, showAdd ->
         state.copy(showAddStaffDialog = showAdd)
     }.combine(_staffForPinReset) { state, resetUser ->
@@ -220,6 +222,22 @@ class SettingsViewModel(
                 _successMessage.value = if (enabled) "Efek suara kasir diaktifkan" else "Efek suara kasir dinonaktifkan"
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Gagal mengubah pengaturan efek suara"
+            }
+        }
+    }
+
+    fun setDarkModeOption(option: String) {
+        viewModelScope.launch {
+            try {
+                preferencesHelper.setDarkModeOption(option)
+                val msg = when (option.uppercase()) {
+                    "DARK" -> "Tampilan diubah ke Mode Gelap"
+                    "LIGHT" -> "Tampilan diubah ke Mode Terang"
+                    else -> "Tampilan mengikuti tema sistem perangkat"
+                }
+                _successMessage.value = msg
+            } catch (e: Exception) {
+                _errorMessage.value = e.message ?: "Gagal mengubah preferensi tema tampilan"
             }
         }
     }

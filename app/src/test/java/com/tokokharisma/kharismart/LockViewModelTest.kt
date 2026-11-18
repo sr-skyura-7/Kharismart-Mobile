@@ -226,6 +226,115 @@ class LockViewModelTest {
         assertTrue(viewModel.uiState.value.isPinError)
         assertEquals(1, viewModel.uiState.value.failedAttempts)
     }
+
+    @Test
+    fun `cashier user defaults to POS fast menu and is restricted from selecting Admin-only Dashboard`() = runTest {
+        val cashierUser = User(
+            userId = 2,
+            username = "kasir",
+            name = "Siti",
+            pinHash = PasswordHasher.hashPin("123456"),
+            role = Role.CASHIER
+        )
+        fakeRepository.users.add(cashierUser)
+
+        val viewModel = LockViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.selectUser(cashierUser)
+        assertEquals(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.POS, viewModel.uiState.value.selectedFastMenu)
+
+        // Cashier tries to select DASHBOARD (admin only)
+        viewModel.selectFastMenu(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.DASHBOARD)
+
+        // Should be blocked: kept at POS and notice populated
+        assertEquals(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.POS, viewModel.uiState.value.selectedFastMenu)
+        assertNotNull(viewModel.uiState.value.fastMenuNotice)
+        assertTrue(viewModel.uiState.value.fastMenuNotice!!.contains("khusus untuk Admin"))
+
+        // Cashier can select other non-admin targets freely
+        viewModel.selectFastMenu(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.INVENTORY)
+        assertEquals(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.INVENTORY, viewModel.uiState.value.selectedFastMenu)
+        assertNull(viewModel.uiState.value.fastMenuNotice)
+    }
+
+    @Test
+    fun `admin user can select any fast menu target freely`() = runTest {
+        val adminUser = User(
+            userId = 1,
+            username = "admin",
+            name = "Owner",
+            pinHash = PasswordHasher.hashPin("123456"),
+            role = Role.ADMIN
+        )
+        fakeRepository.users.add(adminUser)
+
+        val viewModel = LockViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.selectUser(adminUser)
+        assertEquals(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.POS, viewModel.uiState.value.selectedFastMenu)
+
+        // Admin selects Dashboard
+        viewModel.selectFastMenu(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.DASHBOARD)
+        assertEquals(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.DASHBOARD, viewModel.uiState.value.selectedFastMenu)
+        assertNull(viewModel.uiState.value.fastMenuNotice)
+
+        // Admin selects Inventory
+        viewModel.selectFastMenu(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.INVENTORY)
+        assertEquals(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.INVENTORY, viewModel.uiState.value.selectedFastMenu)
+
+        // Admin selects Debt Ledger
+        viewModel.selectFastMenu(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.DEBT_LEDGER)
+        assertEquals(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.DEBT_LEDGER, viewModel.uiState.value.selectedFastMenu)
+    }
+
+    @Test
+    fun `switching from admin with dashboard selected to cashier resets fast menu to POS`() = runTest {
+        val adminUser = User(
+            userId = 1,
+            username = "admin",
+            name = "Owner",
+            pinHash = PasswordHasher.hashPin("111111"),
+            role = Role.ADMIN
+        )
+        val cashierUser = User(
+            userId = 2,
+            username = "kasir",
+            name = "Siti",
+            pinHash = PasswordHasher.hashPin("222222"),
+            role = Role.CASHIER
+        )
+        fakeRepository.users.add(adminUser)
+        fakeRepository.users.add(cashierUser)
+
+        val viewModel = LockViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Admin selects Dashboard
+        viewModel.selectUser(adminUser)
+        viewModel.selectFastMenu(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.DASHBOARD)
+        assertEquals(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.DASHBOARD, viewModel.uiState.value.selectedFastMenu)
+
+        // Switch to Cashier
+        viewModel.selectUser(cashierUser)
+        // Must safely fall back to POS
+        assertEquals(com.tokokharisma.kharismart.ui.screens.lock.FastMenuTarget.POS, viewModel.uiState.value.selectedFastMenu)
+    }
+
+    @Test
+    fun `openPinSheet and closePinSheet manage pin sheet state properly`() = runTest {
+        val viewModel = LockViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showPinSheet)
+
+        viewModel.openPinSheet()
+        assertTrue(viewModel.uiState.value.showPinSheet)
+
+        viewModel.closePinSheet()
+        assertFalse(viewModel.uiState.value.showPinSheet)
+    }
 }
 
 class FakeUserRepository : UserRepository {

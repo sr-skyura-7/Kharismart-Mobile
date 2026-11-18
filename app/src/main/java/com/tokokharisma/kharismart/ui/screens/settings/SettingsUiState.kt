@@ -54,6 +54,7 @@ data class SettingsUiState(
     val monthlyRevenueTarget: Long = 10_000_000L,
     val fontScale: Float = 1.0f,
     val soundEffectsEnabled: Boolean = true,
+    val darkModeOption: String = "SYSTEM",
     val staffList: List<User> = emptyList(),
     val isLoading: Boolean = false,
     val showAddStaffDialog: Boolean = false,
