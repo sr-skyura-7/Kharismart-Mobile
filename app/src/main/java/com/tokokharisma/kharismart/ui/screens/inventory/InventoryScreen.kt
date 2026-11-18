@@ -19,15 +19,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory
@@ -62,6 +68,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,6 +107,8 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import com.tokokharisma.kharismart.utils.hardware.HardwareBarcodeScannerListener
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
+import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,6 +129,16 @@ fun InventoryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showCameraScanner by remember { mutableStateOf(false) }
     val isAdmin = currentUser?.role == Role.ADMIN
+
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val prefs = remember { StorePreferencesHelper(context) }
+    val savedLayoutMode by prefs.inventoryLayoutMode.collectAsState(initial = "LIST")
+    var isGridView by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(savedLayoutMode) {
+        isGridView = savedLayoutMode == "GRID"
+    }
 
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
@@ -167,6 +187,23 @@ fun InventoryScreen(
                     }
                 },
                 actions = {
+                    // Quick Toggle List / 2-Kolom Grid
+                    IconButton(
+                        onClick = {
+                            val targetGrid = !isGridView
+                            isGridView = targetGrid
+                            coroutineScope.launch {
+                                prefs.setInventoryLayoutMode(if (targetGrid) "GRID" else "LIST")
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                            contentDescription = if (isGridView) "Beralih ke Tampilan List" else "Beralih ke Tampilan 2 Kolom",
+                            tint = OceanBluePrimary
+                        )
+                    }
+
                     if (isAdmin) {
                         IconButton(onClick = { viewModel.openCategoryDialog() }) {
                             Icon(
@@ -315,7 +352,95 @@ fun InventoryScreen(
                 }
             }
 
-            // Product List
+            // Layout & Product Count Header Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (uiState.products.isEmpty()) "0 Produk" else "${uiState.products.size} Produk",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextSecondary
+                )
+
+                // Layout Switcher: List vs 2 Kolom
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = SurfaceVariant,
+                    border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // List Mode Button
+                        Surface(
+                            onClick = {
+                                if (isGridView) {
+                                    isGridView = false
+                                    coroutineScope.launch { prefs.setInventoryLayoutMode("LIST") }
+                                }
+                            },
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (!isGridView) OceanBluePrimary else Color.Transparent,
+                            contentColor = if (!isGridView) Color.White else TextSecondary
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                    contentDescription = "Tampilan List",
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = "List",
+                                    fontSize = 11.sp,
+                                    fontWeight = if (!isGridView) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+
+                        // 2 Kolom Grid Button
+                        Surface(
+                            onClick = {
+                                if (!isGridView) {
+                                    isGridView = true
+                                    coroutineScope.launch { prefs.setInventoryLayoutMode("GRID") }
+                                }
+                            },
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (isGridView) OceanBluePrimary else Color.Transparent,
+                            contentColor = if (isGridView) Color.White else TextSecondary
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.GridView,
+                                    contentDescription = "Tampilan 2 Kolom",
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = "2 Kolom",
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isGridView) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Product List / Grid
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -357,6 +482,31 @@ fun InventoryScreen(
                                 fontSize = 13.sp,
                                 color = TextSecondary
                             )
+                        }
+                    }
+
+                    isGridView -> {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items(
+                                items = uiState.products,
+                                key = { it.productId }
+                            ) { product ->
+                                ProductGridItem(
+                                    product = product,
+                                    isAdmin = isAdmin,
+                                    onEdit = { onNavigateToEditProduct(product.productId) },
+                                    onRestock = { viewModel.openRestockDialog(product) },
+                                    onOpname = { viewModel.openOpnameDialog(product) }
+                                )
+                            }
+                            item(span = { GridItemSpan(2) }) {
+                                Spacer(modifier = Modifier.height(80.dp)) // padding for FAB
+                            }
                         }
                     }
 
@@ -579,6 +729,205 @@ private fun ProductListItem(
                                     imageVector = Icons.Default.MoreVert,
                                     contentDescription = "Opsi",
                                     tint = TextSecondary
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showMenu,
+                                onDismissRequest = { showMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Restock Masuk") },
+                                    onClick = {
+                                        showMenu = false
+                                        onRestock()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Stock Opname") },
+                                    onClick = {
+                                        showMenu = false
+                                        onOpname()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Edit Produk") },
+                                    onClick = {
+                                        showMenu = false
+                                        onEdit()
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductGridItem(
+    product: Product,
+    isAdmin: Boolean,
+    onEdit: () -> Unit,
+    onRestock: () -> Unit,
+    onOpname: () -> Unit
+) {
+    val context = LocalContext.current
+    val photoFile = remember(product.photo) {
+        ImageStorageHelper.getPhotoFile(context, product.photo)
+    }
+    var showMenu by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (isAdmin) Modifier.clickable(onClick = onEdit) else Modifier
+            ),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            // Product Image Thumbnail (with floating Stock badge)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(115.dp)
+                    .background(SurfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photoFile != null) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(photoFile)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = product.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Image,
+                        contentDescription = null,
+                        tint = TextSecondary,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+
+                // Floating StockStatusPill in top-end corner
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                ) {
+                    StockStatusPill(
+                        stock = product.stock,
+                        minStock = product.minStock
+                    )
+                }
+            }
+
+            // Card Body Details
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                // Category Tag
+                Text(
+                    text = product.categoryName,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = OceanBluePrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                // Product Name (2 lines fixed to keep uniform grid card height)
+                Text(
+                    text = product.name,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary,
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = 17.sp
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Barcode (if available)
+                if (product.barcode != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCode,
+                            contentDescription = null,
+                            tint = TextSecondary,
+                            modifier = Modifier.size(11.dp)
+                        )
+                        Text(
+                            text = product.barcode,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                } else {
+                    Spacer(modifier = Modifier.height(15.dp)) // keep alignment uniform across grid cards
+                }
+
+                // Price and Quick Actions Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                        Text(
+                            text = product.price.toRupiah(),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OceanBluePrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (isAdmin) {
+                            Text(
+                                text = "Modal: ${product.costPrice.toRupiah()}",
+                                fontSize = 10.sp,
+                                color = TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    if (isAdmin) {
+                        Box {
+                            IconButton(
+                                onClick = { showMenu = true },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "Opsi",
+                                    tint = TextSecondary,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                             DropdownMenu(

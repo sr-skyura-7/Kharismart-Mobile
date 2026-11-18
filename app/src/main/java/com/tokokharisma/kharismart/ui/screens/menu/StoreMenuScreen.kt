@@ -107,12 +107,12 @@ fun StoreMenuScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.10.4"
+    val versionName = packageInfo?.versionName ?: "1.10.5"
     val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-        packageInfo?.longVersionCode ?: 18L
+        packageInfo?.longVersionCode ?: 19L
     } else {
         @Suppress("DEPRECATION")
-        packageInfo?.versionCode?.toLong() ?: 18L
+        packageInfo?.versionCode?.toLong() ?: 19L
     }
     val isDark = LocalIsDarkTheme.current
 

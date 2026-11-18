@@ -21,9 +21,14 @@ class StorePreferencesHelper(private val context: Context) {
     private val fontScaleKey = floatPreferencesKey("app_font_scale")
     private val soundEffectsKey = booleanPreferencesKey("sound_effects_enabled")
     private val darkModeKey = stringPreferencesKey("dark_mode_option")
+    private val inventoryLayoutModeKey = stringPreferencesKey("inventory_layout_mode")
 
     val darkModeOption: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[darkModeKey] ?: "SYSTEM"
+    }
+
+    val inventoryLayoutMode: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[inventoryLayoutModeKey] ?: "LIST"
     }
 
     val soundEffectsEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -89,6 +94,12 @@ class StorePreferencesHelper(private val context: Context) {
     suspend fun setDarkModeOption(option: String) {
         context.dataStore.edit { preferences ->
             preferences[darkModeKey] = option.uppercase().trim()
+        }
+    }
+
+    suspend fun setInventoryLayoutMode(mode: String) {
+        context.dataStore.edit { preferences ->
+            preferences[inventoryLayoutModeKey] = mode.uppercase().trim()
         }
     }
 

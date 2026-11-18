@@ -7,7 +7,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Room](https://img.shields.io/badge/Database-Room%202.6-F89820?style=for-the-badge&logo=sqlite&logoColor=white)](https://developer.android.com/training/data-storage/room)
-[![Version](https://img.shields.io/badge/Version-v1.10.4-007ACC?style=for-the-badge)](https://github.com/sr-skyura-7/Kharismart-Mobile)
+[![Version](https://img.shields.io/badge/Version-v1.10.5-007ACC?style=for-the-badge)](https://github.com/sr-skyura-7/Kharismart-Mobile)
 [![Instagram](https://img.shields.io/badge/Instagram-@sr.skyura__-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/sr.skyura_/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
@@ -268,7 +268,14 @@ Sebelum memulai, pastikan lingkungan pengembangan Anda telah memenuhi kriteria b
 
 ## 📝 6. Catatan Rilis / Pembaruan (Changelog)
 
-### [v1.10.4] - 2026-11-18 *(Versi Rilis Saat Ini)*
+### [v1.10.5] - 2026-11-18 *(Versi Rilis Saat Ini)*
+- **Tampilan Dinamis Menu Barang (List & Grid 2 Kolom)**:
+  - Menyediakan opsi tata letak fleksibel pada halaman Menu Barang / Inventaris antara tampilan **List vertikal ke bawah** dan **Card 2 kolom**.
+  - Dilengkapi tombol toggle interaktif pada TopAppBar dan control strip header yang memudahkan pergantian tampilan dengan satu ketukan.
+  - Kartu produk 2 kolom (*ProductGridItem*) yang proporsional dengan gambar produk, lencana stok mengambang (*floating stock badge*), kategori, barcode monospace, harga jual mencolok (*Ocean Blue*), informasi harga modal (khusus Admin), dan menu aksi cepat (Restock Masuk, Stock Opname, Edit Produk).
+  - Pilihan tata letak tersimpan secara persisten melalui Jetpack DataStore (`inventory_layout_mode`), sehingga preferensi pengguna tetap dipertahankan saat membuka kembali aplikasi.
+
+### [v1.10.4] - 2026-11-18
 - **Optimalisasi Scanner Barcode & Eliminasi False Positive**:
   - Menghapus format `FORMAT_CODE_39` dari ML Kit untuk mencegah baris teks kecil pada kemasan produk (komposisi, tanggal kedaluwarsa, label netto, dsb.) salah terbaca sebagai barcode.
   - Membatasi pendeteksian hanya pada format barcode ritel ber-checksum wajib dan koreksi error 2D (`EAN-13`, `EAN-8`, `UPC-A`, `UPC-E`, `Code 128`, dan `QR Code`).
