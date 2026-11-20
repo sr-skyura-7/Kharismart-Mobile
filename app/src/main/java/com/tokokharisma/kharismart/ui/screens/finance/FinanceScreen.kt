@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -365,8 +369,10 @@ fun FinanceScreen(
                 }
             } else {
                 if (isCardView) {
-                    LazyColumn(
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
                         modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(uiState.records, key = { it.financeId }) { record ->
@@ -375,7 +381,7 @@ fun FinanceScreen(
                                 onDelete = { viewModel.deleteFinance(record.financeId) }
                             )
                         }
-                        item {
+                        item(span = { GridItemSpan(2) }) {
                             Spacer(modifier = Modifier.height(80.dp))
                         }
                     }
@@ -580,77 +586,81 @@ private fun FinanceRecordCardItem(
         colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // Header: Icon + Badge Jenis (Masuk / Keluar)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(themeColor.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isExpense) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
-                            contentDescription = null,
-                            tint = themeColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Column {
-                        Text(
-                            text = record.category,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.5.sp,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = formatIsoToReadable(record.date),
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(themeColor.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isExpense) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                        contentDescription = null,
+                        tint = themeColor,
+                        modifier = Modifier.size(17.dp)
+                    )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(4.dp),
                     color = themeColor.copy(alpha = 0.12f)
                 ) {
                     Text(
-                        text = if (isExpense) "PENGELUARAN" else "PEMASUKAN",
-                        fontSize = 10.sp,
+                        text = if (isExpense) "KELUAR" else "MASUK",
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
                         color = themeColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Category & Tanggal
+            Text(
+                text = record.category,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = formatIsoToReadable(record.date),
+                fontSize = 10.sp,
+                color = TextSecondary,
+                maxLines = 1
+            )
 
             if (!record.notes.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    color = SurfaceVariant
-                ) {
-                    Text(
-                        text = record.notes,
-                        fontSize = 12.sp,
-                        color = TextSecondary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = record.notes,
+                    fontSize = 11.sp,
+                    color = TextSecondary,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), thickness = 0.8.dp)
+            Spacer(modifier = Modifier.height(6.dp))
 
+            // Amount & Delete Button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -659,19 +669,22 @@ private fun FinanceRecordCardItem(
                 Text(
                     text = (if (isExpense) "- " else "+ ") + record.amount.toRupiah(),
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
-                    color = themeColor
+                    fontSize = 12.5.sp,
+                    color = themeColor,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
 
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(26.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Hapus",
                         tint = TextSecondary.copy(alpha = 0.6f),
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }

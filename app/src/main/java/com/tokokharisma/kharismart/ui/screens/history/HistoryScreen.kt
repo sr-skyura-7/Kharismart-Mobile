@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -330,19 +334,21 @@ fun HistoryScreen(
                 }
             } else {
                 if (isCardView) {
-                    LazyColumn(
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(uiState.transactions, key = { it.transactionId }) { transaction ->
-                            TransactionCardItem(
+                            TransactionGridCardItem(
                                 transaction = transaction,
                                 onClick = { viewModel.selectTransaction(transaction) }
                             )
                         }
-                        item {
+                        item(span = { GridItemSpan(2) }) {
                             Spacer(modifier = Modifier.height(30.dp))
                         }
                     }
@@ -515,6 +521,121 @@ private fun TransactionCardItem(
                     Text("Lihat & Cetak Struk", fontSize = 11.sp, color = OceanBluePrimary, fontWeight = FontWeight.SemiBold)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TransactionGridCardItem(
+    transaction: TransactionRecord,
+    onClick: () -> Unit
+) {
+    val (methodBg, methodColor, methodText) = when (transaction.method.lowercase()) {
+        "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafe, "TUNAI")
+        "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
+        "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
+        "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarning, "KREDIT")
+        "prive" -> Triple(Color(0xFFF3E8FF), Color(0xFF7C3AED), "PRIVE")
+        else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = BorderStroke(1.dp, BorderStroke)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // Header: Icon struk + Metode Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(SkyBlueContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                        contentDescription = null,
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = methodBg,
+                    contentColor = methodColor
+                ) {
+                    Text(
+                        text = methodText,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = transaction.receiptNo,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = transaction.date.toFormattedDate(),
+                fontSize = 10.sp,
+                color = TextSecondary,
+                maxLines = 1
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            val totalQty = transaction.items.sumOf { it.quantity }
+            Text(
+                text = "$totalQty barang • Kasir: ${transaction.cashierName.ifBlank { "Staff" }}",
+                fontSize = 10.sp,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), thickness = 0.8.dp)
+            Spacer(modifier = Modifier.height(6.dp))
+
+            val displayAmount = if (transaction.method.lowercase() == "prive") transaction.totalCost else transaction.total
+            val displayColor = if (transaction.method.lowercase() == "prive") Color(0xFF7C3AED) else OceanBluePrimary
+            Text(
+                text = displayAmount.toRupiah(),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = displayColor,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = "Ketuk untuk struk",
+                fontSize = 9.5.sp,
+                color = TextSecondary
+            )
         }
     }
 }

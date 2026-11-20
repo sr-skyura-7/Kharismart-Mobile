@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -394,14 +398,16 @@ fun DebtLedgerScreen(
                 }
             } else {
                 if (isCardView) {
-                    LazyColumn(
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(uiState.debts, key = { it.debtId }) { debt ->
-                            DebtCardItem(
+                            DebtGridCardItem(
                                 debt = debt,
                                 canDeleteManual = currentUser.role == Role.ADMIN && !debt.isFromPos,
                                 canPay = currentUser.userId != -1L,
@@ -419,8 +425,8 @@ fun DebtLedgerScreen(
                                 onDeleteClick = { debtToDelete = debt }
                             )
                         }
-                        item {
-                            Spacer(modifier = Modifier.height(60.dp))
+                        item(span = { GridItemSpan(2) }) {
+                            Spacer(modifier = Modifier.height(80.dp))
                         }
                     }
                 } else {
@@ -666,6 +672,151 @@ private fun DebtCardItem(
                         Icon(imageVector = Icons.Default.Payments, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Bayar", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebtGridCardItem(
+    debt: Debt,
+    canDeleteManual: Boolean,
+    canPay: Boolean = true,
+    onPayClick: () -> Unit,
+    onViewReceiptClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = BorderStroke(1.dp, BorderStroke)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // Header: Avatar + Status Badge (Lunas / Belum)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(SkyBlueContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = if (debt.isPaid) StatusSafe.copy(alpha = 0.12f) else StatusDanger.copy(alpha = 0.12f),
+                    contentColor = if (debt.isPaid) StatusSafe else StatusDanger
+                ) {
+                    Text(
+                        text = if (debt.isPaid) "LUNAS" else "BELUM",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = debt.customerName,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = if (debt.isFromPos) "Dari Kasir (TRX)" else "Catatan Manual",
+                fontSize = 10.sp,
+                color = if (debt.isFromPos) OceanBluePrimary else TextSecondary,
+                maxLines = 1
+            )
+
+            if (!debt.dueDate.isNullOrBlank()) {
+                Text(
+                    text = "Tempo: ${debt.dueDate.toFormattedDate()}",
+                    fontSize = 10.sp,
+                    color = TextSecondary,
+                    maxLines = 1
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), thickness = 0.8.dp)
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "Sisa Piutang:",
+                fontSize = 10.sp,
+                color = TextSecondary
+            )
+            Text(
+                text = debt.remainingAmount.toRupiah(),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (debt.isPaid) StatusSafe else StatusDanger,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Action buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (debt.isFromPos) {
+                    IconButton(onClick = onViewReceiptClick, modifier = Modifier.size(26.dp)) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                            contentDescription = "Lihat Struk",
+                            tint = OceanBluePrimary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+                if (canDeleteManual) {
+                    IconButton(onClick = onDeleteClick, modifier = Modifier.size(26.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "Hapus",
+                            tint = StatusDanger,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+                if (!debt.isPaid && canPay) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Button(
+                        onClick = onPayClick,
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.height(26.dp)
+                    ) {
+                        Text("Bayar", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }
