@@ -205,13 +205,15 @@ fun ReceiptDetailsDialog(
                             Text(
                                 when (transaction.method.lowercase()) {
                                     "cash" -> "TUNAI"
+                                    "debit" -> "DEBIT"
                                     "qris" -> "QRIS"
                                     "credit" -> "KREDIT / HUTANG"
+                                    "prive" -> "PRIVE / PRIBADI"
                                     else -> transaction.method.uppercase()
                                 },
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = OceanBluePrimary,
+                                color = if (transaction.method.lowercase() == "prive") Color(0xFF7C3AED) else OceanBluePrimary,
                                 fontFamily = FontFamily.Monospace
                             )
                         }
@@ -301,6 +303,21 @@ fun ReceiptDetailsDialog(
                             ) {
                                 Text("Sisa Piutang:", fontSize = 11.sp, color = StatusDanger, fontFamily = FontFamily.Monospace)
                                 Text(remaining.toRupiah(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StatusDanger, fontFamily = FontFamily.Monospace)
+                            }
+                        } else if (transaction.method.lowercase() == "prive") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Modal (HPP):", fontSize = 11.sp, color = Color(0xFF7C3AED), fontFamily = FontFamily.Monospace)
+                                Text(transaction.totalCost.toRupiah(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7C3AED), fontFamily = FontFamily.Monospace)
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Status Kas:", fontSize = 11.sp, color = TextSecondary, fontFamily = FontFamily.Monospace)
+                                Text("Rp 0 (Prive Non-Kas)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StatusSafe, fontFamily = FontFamily.Monospace)
                             }
                         }
 

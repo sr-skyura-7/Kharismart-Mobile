@@ -193,16 +193,14 @@ fun DebtLedgerScreen(
                     onClick = { viewModel.openAddManualDialog() },
                     containerColor = OceanBluePrimary,
                     contentColor = Color.White,
-                    shape = RoundedCornerShape(16.dp)
+                    shape = CircleShape
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.White)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Catat Piutang", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.White)
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Tambah Piutang",
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp)
+                    )
                 }
             }
         },

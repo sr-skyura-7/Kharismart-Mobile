@@ -75,7 +75,8 @@ class UserRepositoryImpl(
         name: String,
         username: String,
         pin: String,
-        role: String
+        role: String,
+        photo: String?
     ): Result<User> {
         return try {
             val cleanUsername = username.trim().lowercase()
@@ -89,7 +90,8 @@ class UserRepositoryImpl(
                 name = name.trim(),
                 pinHash = pinHash,
                 role = role,
-                status = 1
+                status = 1,
+                photo = photo
             )
             val id = userDao.insertUser(entity)
             Result.success(entity.copy(userId = id).toDomain())
@@ -98,7 +100,7 @@ class UserRepositoryImpl(
         }
     }
 
-    override suspend fun updateStaff(userId: Long, name: String, username: String, role: String): Result<User> {
+    override suspend fun updateStaff(userId: Long, name: String, username: String, role: String, photo: String?): Result<User> {
         return try {
             val user = userDao.getUserByIdDirect(userId)
                 ?: return Result.failure(IllegalArgumentException("Pengguna tidak ditemukan"))
@@ -122,10 +124,20 @@ class UserRepositoryImpl(
             val updatedEntity = user.copy(
                 name = name.trim(),
                 username = cleanUsername,
-                role = role
+                role = role,
+                photo = photo ?: user.photo
             )
             userDao.updateUser(updatedEntity)
             Result.success(updatedEntity.toDomain())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun updatePhoto(userId: Long, photo: String?): Result<Unit> {
+        return try {
+            val updated = userDao.updatePhoto(userId, photo)
+            if (updated > 0) Result.success(Unit) else Result.failure(IllegalStateException("Pengguna tidak ditemukan"))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -231,7 +243,8 @@ class UserRepositoryImpl(
             pinHash = pinHash,
             role = role,
             status = status,
-            recoveryHash = recoveryHash
+            recoveryHash = recoveryHash,
+            photo = photo
         )
     }
 }

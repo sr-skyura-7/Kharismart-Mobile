@@ -32,5 +32,8 @@ data class UserEntity(
     val status: Int = 1, // 1: Active, 0: Inactive
 
     @ColumnInfo(name = "recovery_hash")
-    val recoveryHash: String? = null
+    val recoveryHash: String? = null,
+
+    @ColumnInfo(name = "photo")
+    val photo: String? = null
 )

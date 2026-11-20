@@ -70,6 +70,24 @@ class ReceiptPrinterTest {
     }
 
     @Test
+    fun `generateReceiptHtml formats prive method properly`() {
+        val priveTx = dummyTransaction.copy(
+            method = "prive",
+            total = 0L,
+            paid = 0L,
+            changeDue = 0L,
+            notes = "Prive: Anak Admin (Denis)"
+        )
+        val html = ReceiptPrinter.generateReceiptHtml(transaction = priveTx)
+        assertTrue(html.contains("PRIVE"))
+        assertTrue(html.contains("Anak Admin (Denis)"))
+
+        val plain = ReceiptPrinter.generateReceiptPlainText(transaction = priveTx)
+        assertTrue(plain.contains("PRIVE"))
+        assertTrue(plain.contains("Anak Admin (Denis)"))
+    }
+
+    @Test
     fun `generateReceiptPlainText produces readable monospaced receipt`() {
         val plainText = ReceiptPrinter.generateReceiptPlainText(
             transaction = dummyTransaction,

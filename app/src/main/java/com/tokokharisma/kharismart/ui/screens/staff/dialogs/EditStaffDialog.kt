@@ -1,5 +1,8 @@
 package com.tokokharisma.kharismart.ui.screens.staff.dialogs
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,8 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
@@ -35,12 +40,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.UserAvatarView
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
@@ -49,17 +56,31 @@ import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
 
 @Composable
 fun EditStaffDialog(
     user: User,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, username: String, role: String) -> Unit
+    onConfirm: (name: String, username: String, role: String, photo: String?) -> Unit
 ) {
     var name by remember(user) { mutableStateOf(user.name) }
     var username by remember(user) { mutableStateOf(user.username) }
     var selectedRole by remember(user) { mutableStateOf(user.role) }
+    var photoFileName by remember(user) { mutableStateOf(user.photo) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val fileName = ImageStorageHelper.saveImageFromUri(context, uri)
+            if (fileName != null) {
+                photoFileName = fileName
+            }
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -72,6 +93,7 @@ fun EditStaffDialog(
                 modifier = Modifier
                     .padding(20.dp)
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
             ) {
                 // Header
                 Row(
@@ -107,6 +129,34 @@ fun EditStaffDialog(
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
+
+                // Avatar Photo Picker
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    val previewUser = remember(user, name, photoFileName, selectedRole) {
+                        user.copy(name = name.ifBlank { user.name }, username = username, role = selectedRole, photo = photoFileName)
+                    }
+                    UserAvatarView(
+                        user = previewUser,
+                        size = 64.dp,
+                        showCameraBadge = true,
+                        onClick = {
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (photoFileName != null) "Ketuk foto untuk mengganti" else "Ketuk untuk pasang foto profil",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Role Selector Chips
                 Text("Peran Akun:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
@@ -206,7 +256,7 @@ fun EditStaffDialog(
                             when {
                                 name.isBlank() -> errorMessage = "Nama staf wajib diisi"
                                 username.isBlank() -> errorMessage = "Username wajib diisi"
-                                else -> onConfirm(name.trim(), username.trim(), selectedRole)
+                                else -> onConfirm(name.trim(), username.trim(), selectedRole, photoFileName)
                             }
                         },
                         modifier = Modifier.weight(1.3f),

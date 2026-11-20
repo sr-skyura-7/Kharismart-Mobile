@@ -50,6 +50,9 @@ interface UserDao {
     @Query("UPDATE users SET pin_hash = :newPinHash WHERE user_id = :userId")
     suspend fun updatePin(userId: Long, newPinHash: String): Int
 
+    @Query("UPDATE users SET photo = :photo WHERE user_id = :userId")
+    suspend fun updatePhoto(userId: Long, photo: String?): Int
+
     @Query("UPDATE users SET status = :status WHERE user_id = :userId")
     suspend fun updateStatus(userId: Long, status: Int): Int
 

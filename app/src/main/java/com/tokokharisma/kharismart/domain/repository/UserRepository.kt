@@ -11,8 +11,9 @@ interface UserRepository {
     suspend fun verifyPin(userId: Long, pin: String): Boolean
     suspend fun findUserByPin(pin: String): User?
     suspend fun createInitialAdmin(name: String, username: String, pin: String, recoveryCode: String): Result<User>
-    suspend fun createStaff(name: String, username: String, pin: String, role: String): Result<User>
-    suspend fun updateStaff(userId: Long, name: String, username: String, role: String): Result<User>
+    suspend fun createStaff(name: String, username: String, pin: String, role: String, photo: String? = null): Result<User>
+    suspend fun updateStaff(userId: Long, name: String, username: String, role: String, photo: String? = null): Result<User>
+    suspend fun updatePhoto(userId: Long, photo: String?): Result<Unit>
     suspend fun resetAdminPinWithRecovery(recoveryCode: String, newPin: String): Result<Unit>
     suspend fun updatePin(userId: Long, newPin: String): Result<Unit>
     suspend fun deactivateUser(userId: Long): Result<Unit>

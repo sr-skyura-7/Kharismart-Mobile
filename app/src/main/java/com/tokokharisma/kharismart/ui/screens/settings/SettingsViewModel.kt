@@ -142,13 +142,14 @@ class SettingsViewModel(
         _staffToDeactivate.value = null
     }
 
-    fun addStaff(name: String, username: String, pin: String, role: String) {
+    fun addStaff(name: String, username: String, pin: String, role: String, photo: String? = null) {
         viewModelScope.launch {
             val result = userRepository.createStaff(
                 name = name.trim(),
                 username = username.trim().lowercase(),
                 pin = pin.trim(),
-                role = role
+                role = role,
+                photo = photo
             )
             result.onSuccess {
                 _successMessage.value = "Staf '${it.name}' (${it.role.uppercase()}) berhasil ditambahkan"

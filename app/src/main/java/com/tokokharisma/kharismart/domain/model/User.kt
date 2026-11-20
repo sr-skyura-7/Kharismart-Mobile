@@ -7,7 +7,8 @@ data class User(
     val pinHash: String,
     val role: String,
     val status: Int = 1,
-    val recoveryHash: String? = null
+    val recoveryHash: String? = null,
+    val photo: String? = null
 ) {
     val isActive: Boolean get() = status == 1
     val isAdmin: Boolean get() = role == Role.ADMIN

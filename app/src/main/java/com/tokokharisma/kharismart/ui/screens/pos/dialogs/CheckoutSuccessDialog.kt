@@ -105,7 +105,17 @@ fun CheckoutSuccessDialog(
                     colors = CardDefaults.cardColors(containerColor = SurfaceVariant.copy(alpha = 0.5f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        ReceiptRow(label = "Metode", value = transaction.method.uppercase())
+                        ReceiptRow(
+                            label = "Metode",
+                            value = when (transaction.method.lowercase()) {
+                                "cash" -> "TUNAI"
+                                "debit" -> "DEBIT"
+                                "qris" -> "QRIS"
+                                "credit" -> "KREDIT"
+                                "prive" -> "PRIVE (PRIBADI)"
+                                else -> transaction.method.uppercase()
+                            }
+                        )
                         ReceiptRow(label = "Total Item", value = "${transaction.items.sumOf { it.quantity }} item")
                         if (transaction.discount > 0) {
                             ReceiptRow(label = "Diskon", value = "-${transaction.discount.toRupiah()}")
@@ -118,18 +128,29 @@ fun CheckoutSuccessDialog(
                         )
 
                         ReceiptRow(label = "Dibayar", value = transaction.paid.toRupiah())
-                        if (transaction.method == "cash") {
+                        if (transaction.method.lowercase() == "cash") {
                             ReceiptRow(
                                 label = "Kembalian",
                                 value = transaction.changeDue.toRupiah(),
                                 valueColor = StatusSafe,
                                 isBold = true
                             )
-                        } else if (transaction.method == "credit") {
+                        } else if (transaction.method.lowercase() == "credit") {
                             val remaining = transaction.total - transaction.paid
                             ReceiptRow(
                                 label = "Sisa Hutang",
                                 value = remaining.toRupiah(),
+                                isBold = true
+                            )
+                        } else if (transaction.method.lowercase() == "prive") {
+                            ReceiptRow(
+                                label = "Modal (HPP)",
+                                value = transaction.totalCost.toRupiah()
+                            )
+                            ReceiptRow(
+                                label = "Status",
+                                value = "Selesai (Non-Kas)",
+                                valueColor = Color(0xFF7C3AED),
                                 isBold = true
                             )
                         }

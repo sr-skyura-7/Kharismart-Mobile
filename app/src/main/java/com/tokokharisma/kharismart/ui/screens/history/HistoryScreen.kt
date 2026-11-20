@@ -378,8 +378,10 @@ private fun TransactionCardItem(
                 // Payment Method Badge
                 val (methodBg, methodColor, methodText) = when (transaction.method.lowercase()) {
                     "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafe, "TUNAI")
+                    "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
                     "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
                     "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarning, "KREDIT")
+                    "prive" -> Triple(Color(0xFFF3E8FF), Color(0xFF7C3AED), "PRIVE")
                     else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
                 }
                 Surface(
@@ -424,13 +426,23 @@ private fun TransactionCardItem(
                 }
 
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Total Belanja", fontSize = 10.sp, color = TextSecondary)
-                    Text(
-                        text = transaction.total.toRupiah(),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = OceanBluePrimary
-                    )
+                    if (transaction.method.lowercase() == "prive") {
+                        Text("Modal (HPP)", fontSize = 10.sp, color = TextSecondary)
+                        Text(
+                            text = transaction.totalCost.toRupiah(),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF7C3AED)
+                        )
+                    } else {
+                        Text("Total Belanja", fontSize = 10.sp, color = TextSecondary)
+                        Text(
+                            text = transaction.total.toRupiah(),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OceanBluePrimary
+                        )
+                    }
                 }
             }
 

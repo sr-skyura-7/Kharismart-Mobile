@@ -110,6 +110,7 @@ object ReceiptPrinter {
             "debit" -> "DEBIT"
             "qris" -> "QRIS"
             "credit", "debt" -> "KREDIT / HUTANG"
+            "prive" -> "PRIVE / KONSUMSI PRIBADI"
             else -> transaction.method.uppercase()
         }
 
@@ -162,6 +163,16 @@ object ReceiptPrinter {
                 </tr>
                 """.trimIndent()
             }
+            "prive" -> """
+                <tr>
+                    <td style="color: #6750A4; font-weight: bold;">Status:</td>
+                    <td style="text-align: right; color: #6750A4; font-weight: bold;">PRIVE (Non-Kas)</td>
+                </tr>
+                <tr>
+                    <td style="color: #666;">Modal (HPP):</td>
+                    <td style="text-align: right; color: #666; font-weight: bold;">${transaction.totalCost.toRupiah()}</td>
+                </tr>
+            """.trimIndent()
             else -> ""
         }
 
@@ -303,6 +314,7 @@ object ReceiptPrinter {
             "debit" -> "DEBIT"
             "qris" -> "QRIS"
             "credit", "debt" -> "KREDIT / HUTANG"
+            "prive" -> "PRIVE / KONSUMSI PRIBADI"
             else -> transaction.method.uppercase()
         }
 
@@ -336,6 +348,10 @@ object ReceiptPrinter {
                 "credit", "debt" -> {
                     val remaining = transaction.total - transaction.paid
                     appendLine(padLine("Sisa Hutang:", remaining.toRupiah()))
+                }
+                "prive" -> {
+                    appendLine(padLine("Status:", "PRIVE (Non-Kas)"))
+                    appendLine(padLine("Modal HPP:", transaction.totalCost.toRupiah()))
                 }
             }
 

@@ -61,6 +61,26 @@ class CartCalculationTest {
     }
 
     @Test
+    fun `prive personal consumption calculation zeroes final bill and retains cogs loss`() {
+        val item1 = CartItem(product = sampleProduct, quantity = 2) // 34k * 2 = 68k, cost = 30k * 2 = 60k
+        val cart = listOf(item1)
+        val grossTotal = cart.sumOf { it.subtotal }
+        assertEquals(68_000L, grossTotal)
+
+        // Prive zeroes out the bill via 100% discount
+        val validDiscount = grossTotal
+        val finalTotal = grossTotal - validDiscount
+        assertEquals(0L, finalTotal)
+
+        val totalCost = cart.sumOf { it.cogsSubtotal }
+        assertEquals(60_000L, totalCost)
+
+        // Store margin drops by COGS because no revenue was received
+        val grossProfit = finalTotal - totalCost
+        assertEquals(-60_000L, grossProfit)
+    }
+
+    @Test
     fun `discount cannot exceed gross subtotal`() {
         val item = CartItem(product = sampleProduct, quantity = 1) // 34,000
         val grossTotal = item.subtotal

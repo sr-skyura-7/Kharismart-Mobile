@@ -1,5 +1,8 @@
 package com.tokokharisma.kharismart.ui.screens.settings.dialogs
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,9 +15,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PersonAdd
@@ -36,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -43,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.tokokharisma.kharismart.domain.model.Role
+import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.UserAvatarView
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
@@ -51,18 +59,32 @@ import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
 
 @Composable
 fun AddStaffDialog(
     onDismiss: () -> Unit,
-    onConfirm: (name: String, username: String, pin: String, role: String) -> Unit
+    onConfirm: (name: String, username: String, pin: String, role: String, photo: String?) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
     var selectedRole by remember { mutableStateOf(Role.CASHIER) }
+    var photoFileName by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val fileName = ImageStorageHelper.saveImageFromUri(context, uri)
+            if (fileName != null) {
+                photoFileName = fileName
+            }
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -75,6 +97,7 @@ fun AddStaffDialog(
                 modifier = Modifier
                     .padding(20.dp)
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
             ) {
                 // Header
                 Row(
@@ -106,6 +129,34 @@ fun AddStaffDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                // Avatar Photo Picker
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    val previewUser = remember(name, photoFileName, selectedRole) {
+                        User(name = name.ifBlank { "Staf" }, username = username, pinHash = "", role = selectedRole, photo = photoFileName)
+                    }
+                    UserAvatarView(
+                        user = previewUser,
+                        size = 64.dp,
+                        showCameraBadge = true,
+                        onClick = {
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (photoFileName != null) "Ketuk foto untuk mengganti" else "Ketuk untuk pasang foto profil (opsional)",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
                 // Role Selector Chips
                 Text("Peran Akun:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
                 Spacer(modifier = Modifier.height(6.dp))
@@ -123,8 +174,8 @@ fun AddStaffDialog(
                         Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                             Text(
                                 "KASIR",
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
                                 color = if (selectedRole == Role.CASHIER) Color.White else TextPrimary
                             )
                         }
@@ -140,61 +191,63 @@ fun AddStaffDialog(
                         Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                             Text(
                                 "ADMIN",
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
                                 color = if (selectedRole == Role.ADMIN) Color.White else TextPrimary
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it; errorMessage = null },
-                    label = { Text("Nama Lengkap Staf *") },
+                    label = { Text("Nama Lengkap") },
+                    placeholder = { Text("Misal: Budi Santoso") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OceanBluePrimary, unfocusedBorderColor = BorderStroke)
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 OutlinedTextField(
                     value = username,
-                    onValueChange = { username = it; errorMessage = null },
-                    label = { Text("Username Login *") },
+                    onValueChange = { username = it.filter { char -> char.isLetterOrDigit() || char == '_' }; errorMessage = null },
+                    label = { Text("Username (Hanya huruf/angka)") },
+                    placeholder = { Text("Misal: budi_kasir") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OceanBluePrimary, unfocusedBorderColor = BorderStroke)
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 OutlinedTextField(
                     value = pin,
-                    onValueChange = { if (it.length <= 6) pin = it.filter { ch -> ch.isDigit() }; errorMessage = null },
-                    label = { Text("PIN (4 - 6 Angka) *") },
-                    singleLine = true,
+                    onValueChange = { if (it.length <= 6 && it.all { char -> char.isDigit() }) { pin = it; errorMessage = null } },
+                    label = { Text("PIN Masuk (4-6 Digit Angka)") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OceanBluePrimary, unfocusedBorderColor = BorderStroke)
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 OutlinedTextField(
                     value = confirmPin,
-                    onValueChange = { if (it.length <= 6) confirmPin = it.filter { ch -> ch.isDigit() }; errorMessage = null },
-                    label = { Text("Konfirmasi PIN *") },
-                    singleLine = true,
+                    onValueChange = { if (it.length <= 6 && it.all { char -> char.isDigit() }) { confirmPin = it; errorMessage = null } },
+                    label = { Text("Konfirmasi PIN") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OceanBluePrimary, unfocusedBorderColor = BorderStroke)
@@ -228,7 +281,7 @@ fun AddStaffDialog(
                                 username.isBlank() -> errorMessage = "Username wajib diisi"
                                 pin.length !in 4..6 -> errorMessage = "PIN harus 4 sampai 6 digit angka"
                                 pin != confirmPin -> errorMessage = "Konfirmasi PIN tidak cocok"
-                                else -> onConfirm(name.trim(), username.trim(), pin, selectedRole)
+                                else -> onConfirm(name.trim(), username.trim(), pin, selectedRole, photoFileName)
                             }
                         },
                         modifier = Modifier.weight(1.3f),

@@ -34,7 +34,7 @@ import com.tokokharisma.kharismart.data.local.entity.UserEntity
         FinanceEntity::class,
         DebtPaymentEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class KharismartDatabase : RoomDatabase() {
@@ -51,6 +51,12 @@ abstract class KharismartDatabase : RoomDatabase() {
     companion object {
         const val DATABASE_NAME = "kharismart.db"
 
+        val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE users ADD COLUMN photo TEXT DEFAULT NULL")
+            }
+        }
+
         @Volatile
         private var INSTANCE: KharismartDatabase? = null
 
@@ -61,6 +67,7 @@ abstract class KharismartDatabase : RoomDatabase() {
                     KharismartDatabase::class.java,
                     DATABASE_NAME
                 )
+                    .addMigrations(MIGRATION_5_6)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

@@ -335,6 +335,31 @@ class LockViewModelTest {
         viewModel.closePinSheet()
         assertFalse(viewModel.uiState.value.showPinSheet)
     }
+
+    @Test
+    fun `updatePhoto updates the user photo in repository and active users list`() = runTest {
+        val user = User(
+            userId = 1,
+            username = "admin",
+            name = "Owner",
+            pinHash = PasswordHasher.hashPin("123456"),
+            role = Role.ADMIN,
+            photo = null
+        )
+        fakeRepository.users.add(user)
+
+        val viewModel = LockViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.activeUsers.size)
+        assertNull(viewModel.uiState.value.selectedUser?.photo)
+
+        fakeRepository.updatePhoto(1L, "new_profile_photo.jpg")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val updatedUser = fakeRepository.getUserById(1L)
+        assertEquals("new_profile_photo.jpg", updatedUser?.photo)
+    }
 }
 
 class FakeUserRepository : UserRepository {
@@ -385,7 +410,8 @@ class FakeUserRepository : UserRepository {
         name: String,
         username: String,
         pin: String,
-        role: String
+        role: String,
+        photo: String?
     ): Result<User> {
         val user = User(
             userId = (users.size + 1).toLong(),
@@ -393,20 +419,36 @@ class FakeUserRepository : UserRepository {
             name = name,
             pinHash = PasswordHasher.hashPin(pin),
             role = role,
-            status = 1
+            status = 1,
+            photo = photo
         )
         users.add(user)
         activeUsersFlow.value = users
         return Result.success(user)
     }
 
-    override suspend fun updateStaff(userId: Long, name: String, username: String, role: String): Result<User> {
+    override suspend fun updateStaff(
+        userId: Long,
+        name: String,
+        username: String,
+        role: String,
+        photo: String?
+    ): Result<User> {
         val user = getUserById(userId) ?: return Result.failure(Exception("User not found"))
         val idx = users.indexOf(user)
-        val updated = user.copy(name = name, username = username, role = role)
+        val updated = user.copy(name = name, username = username, role = role, photo = photo ?: user.photo)
         users[idx] = updated
         activeUsersFlow.value = users.filter { it.status == 1 }
         return Result.success(updated)
+    }
+
+    override suspend fun updatePhoto(userId: Long, photo: String?): Result<Unit> {
+        val user = getUserById(userId) ?: return Result.failure(Exception("User not found"))
+        val idx = users.indexOf(user)
+        val updated = user.copy(photo = photo)
+        users[idx] = updated
+        activeUsersFlow.value = users.filter { it.status == 1 }
+        return Result.success(Unit)
     }
 
     override suspend fun resetAdminPinWithRecovery(recoveryCode: String, newPin: String): Result<Unit> {

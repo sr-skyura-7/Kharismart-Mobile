@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -110,10 +112,14 @@ fun CheckoutDialog(
     var dueDate by remember { mutableStateOf("") }
     var creditNotes by remember { mutableStateOf("") }
 
+    // Prive state
+    var priveTakerName by remember { mutableStateOf("Anak Admin") }
+    var priveNotes by remember { mutableStateOf("") }
+
     // Common notes
     var generalNotes by remember { mutableStateOf("") }
 
-    val tabs = listOf("Tunai", "Debit", "QRIS", "Kredit / Hutang")
+    val tabs = listOf("Tunai", "Debit", "QRIS", "Kredit", "Prive")
 
     Dialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
@@ -161,7 +167,9 @@ fun CheckoutDialog(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = SkyBlueContainer)
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selectedTab == 4) Color(0xFFF3E8FF) else SkyBlueContainer
+                    )
                 ) {
                     Column(
                         modifier = Modifier
@@ -170,31 +178,41 @@ fun CheckoutDialog(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "TOTAL TAGIHAN",
+                            text = if (selectedTab == 4) "TOTAL NILAI BARANG (HARGA TOKO)" else "TOTAL TAGIHAN",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = OceanBluePrimary
+                            color = if (selectedTab == 4) Color(0xFF7C3AED) else OceanBluePrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = totalAmount.toRupiah(),
                             fontSize = 28.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = OceanBluePrimary
+                            color = if (selectedTab == 4) Color(0xFF7C3AED) else OceanBluePrimary
                         )
+                        if (selectedTab == 4) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Tagihan Kasir: Rp 0 (Prive Non-Kas)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF5B21B6)
+                            )
+                        }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Method Tabs
-                TabRow(
+                ScrollableTabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = SurfaceVariant,
+                    edgePadding = 6.dp,
                     indicator = { tabPositions ->
                         TabRowDefaults.SecondaryIndicator(
                             modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = OceanBluePrimary,
+                            color = if (selectedTab == 4) Color(0xFF7C3AED) else OceanBluePrimary,
                             height = 3.dp
                         )
                     },
@@ -219,7 +237,7 @@ fun CheckoutDialog(
                                     text = title,
                                     fontSize = 13.sp,
                                     fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selectedTab == index) OceanBluePrimary else TextSecondary
+                                    color = if (selectedTab == index) (if (index == 4) Color(0xFF7C3AED) else OceanBluePrimary) else TextSecondary
                                 )
                             }
                         )
@@ -726,6 +744,145 @@ fun CheckoutDialog(
                             )
                         }
                     }
+
+                    4 -> {
+                        // --- 5. PRIVE / KONSUMSI PRIBADI ---
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, Color(0xFFD8B4FE), RoundedCornerShape(16.dp)),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFFFAF5FF))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFF3E8FF)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Person,
+                                            contentDescription = null,
+                                            tint = Color(0xFF7C3AED),
+                                            modifier = Modifier.size(32.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "Prive / Pengambilan Pribadi",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        color = Color(0xFF5B21B6)
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Barang diambil oleh anak atau keluarga admin atas izin. Stok toko terpotong otomatis, HPP dicatat, tanpa uang tunai di laci kasir.",
+                                        fontSize = 12.sp,
+                                        color = TextSecondary,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Surface(
+                                        color = Color.White,
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE9D5FF))
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "Uang Masuk Kasir: ",
+                                                fontSize = 12.sp,
+                                                color = TextSecondary
+                                            )
+                                            Text(
+                                                text = "Rp 0 (Non-Tunai)",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF7C3AED)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Text(
+                                text = "Pengambil Barang:",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                listOf("Anak Admin", "Owner / Admin", "Keluarga", "Konsumsi Toko").forEach { chip ->
+                                    val isSelected = priveTakerName == chip
+                                    Surface(
+                                        onClick = {
+                                            SoundEffectHelper.playQuantityIncrease()
+                                            priveTakerName = chip
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (isSelected) Color(0xFF7C3AED) else Color(0xFFF3E8FF),
+                                        contentColor = if (isSelected) Color.White else Color(0xFF6B21A8)
+                                    ) {
+                                        Text(
+                                            text = chip,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            OutlinedTextField(
+                                value = priveTakerName,
+                                onValueChange = { priveTakerName = it },
+                                label = { Text("Nama Pengambil / Penerima *") },
+                                placeholder = { Text("Misal: Anak Admin (Denis)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = Color(0xFF7C3AED),
+                                    focusedLabelColor = Color(0xFF7C3AED)
+                                )
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            OutlinedTextField(
+                                value = priveNotes,
+                                onValueChange = { priveNotes = it },
+                                label = { Text("Keterangan Tambahan (Opsional)") },
+                                placeholder = { Text("Misal: Bekal sekolah / camilan") },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = Color(0xFF7C3AED),
+                                    focusedLabelColor = Color(0xFF7C3AED)
+                                )
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -767,6 +924,7 @@ fun CheckoutDialog(
                         1 -> debitConfirmed && !isLoading
                         2 -> qrisConfirmed && !isLoading
                         3 -> customerName.isNotBlank() && !isLoading
+                        4 -> priveTakerName.isNotBlank() && !isLoading
                         else -> false
                     }
 
@@ -784,6 +942,7 @@ fun CheckoutDialog(
                                 }
                                 2 -> onConfirmCheckout("qris", totalAmount, null, null, generalNotes)
                                 3 -> onConfirmCheckout("credit", dpAmount.coerceIn(0L, totalAmount), customerName, dueDate, generalNotes)
+                                4 -> onConfirmCheckout("prive", 0L, priveTakerName.trim(), null, priveNotes.ifBlank { generalNotes.ifBlank { null } })
                             }
                         },
                         enabled = canConfirm,
@@ -792,7 +951,7 @@ fun CheckoutDialog(
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OceanBluePrimary,
+                            containerColor = if (selectedTab == 4) Color(0xFF7C3AED) else OceanBluePrimary,
                             contentColor = Color.White,
                             disabledContainerColor = SurfaceVariant
                         )
@@ -808,6 +967,7 @@ fun CheckoutDialog(
                                     1 -> "Selesaikan Debit"
                                     2 -> "Selesaikan QRIS"
                                     3 -> "Catat Hutang"
+                                    4 -> "Catat Prive (Selesai)"
                                     else -> "Selesaikan"
                                 },
                                 fontWeight = FontWeight.Bold,

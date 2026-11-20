@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.UserAvatarView
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AddStaffDialog
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.ResetStaffPinDialog
 import com.tokokharisma.kharismart.ui.screens.staff.dialogs.EditStaffDialog
@@ -257,8 +258,8 @@ fun StaffManagementScreen(
     if (uiState.showAddStaffDialog) {
         AddStaffDialog(
             onDismiss = { viewModel.closeAddStaffDialog() },
-            onConfirm = { name, username, pin, role ->
-                viewModel.addStaff(name, username, pin, role)
+            onConfirm = { name, username, pin, role, photo ->
+                viewModel.addStaff(name, username, pin, role, photo)
             }
         )
     }
@@ -267,8 +268,8 @@ fun StaffManagementScreen(
         EditStaffDialog(
             user = staff,
             onDismiss = { viewModel.closeEditStaffDialog() },
-            onConfirm = { name, username, role ->
-                viewModel.updateStaff(staff.userId, name, username, role)
+            onConfirm = { name, username, role, photo ->
+                viewModel.updateStaff(staff.userId, name, username, role, photo)
             }
         )
     }
@@ -361,25 +362,15 @@ private fun StaffItemCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Left: Initial Avatar + Details
+            // Left: Avatar + Details
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(if (isAdmin) SkyBlueContainer else SurfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = staff.name.firstOrNull()?.uppercase() ?: "S",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        color = if (isAdmin) OceanBluePrimary else TextSecondary
-                    )
-                }
+                UserAvatarView(
+                    user = staff,
+                    size = 42.dp
+                )
 
                 Spacer(modifier = Modifier.width(12.dp))
 

@@ -95,7 +95,7 @@ class SaleRepositoryImpl(
             }
 
             val validMethod = method.lowercase().trim()
-            if (validMethod !in listOf("cash", "qris", "credit", "debit")) {
+            if (validMethod !in listOf("cash", "qris", "credit", "debit", "prive")) {
                 return Result.failure(IllegalArgumentException("Metode pembayaran '$method' tidak valid"))
             }
 
@@ -145,10 +145,10 @@ class SaleRepositoryImpl(
                 }
 
                 val grossTotal = itemCalculations.sumOf { it.subtotal }
-                val validDiscount = discount.coerceIn(0L, grossTotal)
-                val finalTotal = grossTotal - validDiscount
+                val validDiscount = if (validMethod == "prive") grossTotal else discount.coerceIn(0L, grossTotal)
+                val finalTotal = if (validMethod == "prive") 0L else (grossTotal - validDiscount)
                 val totalCost = itemCalculations.sumOf { it.cogsSubtotal }
-                val grossProfit = finalTotal - totalCost
+                val grossProfit = if (validMethod == "prive") -totalCost else (finalTotal - totalCost)
 
                 // 2. Validate Payment
                 val actualPaid: Long
@@ -172,6 +172,11 @@ class SaleRepositoryImpl(
                         actualPaid = paidAmount.coerceIn(0L, finalTotal)
                         changeDue = 0L
                     }
+                    "prive" -> {
+                        // Prive / personal consumption: non-cash transaction, 0 cash inflow
+                        actualPaid = 0L
+                        changeDue = 0L
+                    }
                     else -> throw IllegalArgumentException("Metode pembayaran tidak valid")
                 }
 
@@ -181,6 +186,18 @@ class SaleRepositoryImpl(
                 val todayCount = transactionDao.getCountByDatePrefix(datePrefix)
                 val receiptNo = String.format(Locale.US, "TRX-%s-%03d", now.toReceiptDatePrefix(), todayCount + 1)
                 val nowIso = now.toIsoDateString()
+
+                val effectiveNotes = if (validMethod == "prive") {
+                    buildString {
+                        append("Prive: ")
+                        append(customerName?.takeIf { it.isNotBlank() } ?: "Keluarga Admin")
+                        if (!notes.isNullOrBlank()) {
+                            append(" - ").append(notes.trim())
+                        }
+                    }
+                } else {
+                    notes?.takeIf { it.isNotBlank() }
+                }
 
                 // 4. Insert Transaction
                 val txEntity = TransactionEntity(
@@ -194,7 +211,7 @@ class SaleRepositoryImpl(
                     totalCost = totalCost,
                     grossProfit = grossProfit,
                     discount = validDiscount,
-                    notes = notes?.takeIf { it.isNotBlank() }
+                    notes = effectiveNotes
                 )
                 val txId = transactionDao.insertTransaction(txEntity)
 
@@ -226,11 +243,11 @@ class SaleRepositoryImpl(
                         StockMovementEntity(
                             productId = item.freshProduct.productId,
                             transactionId = txId,
-                            type = "sale",
+                            type = if (validMethod == "prive") "prive" else "sale",
                             quantityChange = -item.cartItem.quantity,
                             stockAfter = newStock,
                             totalCost = item.cogsSubtotal,
-                            notes = "Penjualan struk: $receiptNo",
+                            notes = if (validMethod == "prive") "Prive: $receiptNo (${customerName ?: "Keluarga Admin"})" else "Penjualan struk: $receiptNo",
                             createdAt = nowIso
                         )
                     )

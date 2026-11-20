@@ -74,7 +74,7 @@ fun AddFinanceDialog(
     var dateInput by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())) }
     var notesInput by remember { mutableStateOf("") }
 
-    val expenseCategories = listOf("Listrik", "Gaji Karyawan", "Operasional", "Kebersihan", "Sewa Tempat", "Transport / Bensin", "Perlengkapan Toko", "Lain-lain")
+    val expenseCategories = listOf("Listrik", "Gaji Karyawan", "Operasional", "Kebersihan", "Sewa Tempat", "Transport / Bensin", "Perlengkapan Toko", "Prive Pemilik", "Lain-lain")
     val incomeCategories = listOf("Pendapatan Lain-lain", "Bonus / Hadiah", "Penjualan Kardus / Rongsok", "Lain-lain")
 
     val currentType = if (selectedTypeIndex == 0) "expense" else "income"

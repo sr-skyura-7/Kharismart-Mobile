@@ -34,11 +34,11 @@ interface SaleRepository {
      * are executed inside a single Room database transaction.
      *
      * @param userId The ID of the authenticated staff/cashier completing the sale.
-     * @param method Payment method: "cash", "qris", or "credit".
+     * @param method Payment method: "cash", "qris", "credit", "debit", or "prive".
      * @param cartItems List of items in the cart with their quantities and optional custom prices.
      * @param discount Grand total discount amount in Rupiah.
      * @param paidAmount Amount paid in cash/upfront. Required for cash; optional DP for credit.
-     * @param customerName Customer name, mandatory if method is "credit".
+     * @param customerName Customer name, mandatory if method is "credit"; taker name if method is "prive".
      * @param dueDate Optional credit due date.
      * @param notes Optional transaction notes.
      * @return Result containing the recorded [TransactionRecord] or an error.

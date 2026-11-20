@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +28,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Dashboard
@@ -49,6 +51,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -81,6 +85,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.R
@@ -89,6 +94,7 @@ import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.KharismartBrandText
 import com.tokokharisma.kharismart.ui.components.NumpadView
 import com.tokokharisma.kharismart.ui.components.PinDotsView
+import com.tokokharisma.kharismart.ui.components.UserAvatarView
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.UserGuideDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
@@ -498,30 +504,10 @@ private fun PinBottomSheet(
 
             // User Selection within Sheet
             if (uiState.activeUsers.isNotEmpty()) {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(uiState.activeUsers, key = { it.userId }) { user ->
-                        val isSelected = uiState.selectedUser?.userId == user.userId
-                        UserChip(
-                            user = user,
-                            isSelected = isSelected,
-                            onClick = { viewModel.selectUser(user) }
-                        )
-                    }
-                }
-            }
-
-            val selectedUser = uiState.selectedUser
-            if (selectedUser != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                val userRole = if (selectedUser.role == Role.ADMIN) "Admin" else "Kasir"
-                Text(
-                    text = "Login sebagai: ${selectedUser.name} ($userRole)",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = OceanBluePrimary
+                UserProfileSelectionCard(
+                    selectedUser = uiState.selectedUser,
+                    users = uiState.activeUsers,
+                    onSelectUser = { viewModel.selectUser(it) }
                 )
             }
 
@@ -597,38 +583,161 @@ private fun PinBottomSheet(
     }
 }
 
+/**
+ * Kartu pemilihan profil pengguna ringkas (compact):
+ * - Icon profil / avatar di samping kiri (inisial jika belum ada foto, atau foto jika ada - murni tampilan tanpa opsi edit).
+ * - Nama dan role di tengah secara ringkas.
+ * - Tombol dropdown di samping kanan untuk memilih profil pengguna.
+ */
 @Composable
-private fun UserChip(
-    user: User,
-    isSelected: Boolean,
-    onClick: () -> Unit
+private fun UserProfileSelectionCard(
+    selectedUser: User?,
+    users: List<User>,
+    onSelectUser: (User) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val isAdmin = user.role == Role.ADMIN
-    Surface(
-        color = if (isSelected) OceanBluePrimary else SurfaceVariant,
-        shape = RoundedCornerShape(50),
-        border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, BorderStroke),
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .clickable(onClick = onClick)
+    var dropdownExpanded by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = modifier
+            .widthIn(min = 200.dp, max = 240.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = if (isAdmin) Icons.Default.Security else Icons.Default.Person,
-                contentDescription = null,
-                tint = if (isSelected) Color.White else (if (isAdmin) OceanBluePrimary else TextSecondary),
-                modifier = Modifier.size(15.dp)
+            // Icon profil di samping kiri container
+            UserAvatarView(
+                user = selectedUser,
+                size = 28.dp,
+                showCameraBadge = false,
+                onClick = null,
+                modifier = Modifier.align(Alignment.CenterStart)
             )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = user.name,
-                fontSize = 12.5.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) Color.White else TextPrimary
-            )
+
+            // Info Pengguna (Nama & Role tepat di TENGAH container tanpa badge)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 46.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = selectedUser?.name ?: "Pilih Profil",
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (selectedUser != null) TextPrimary else TextSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val roleLabel = when (selectedUser?.role) {
+                    Role.ADMIN -> "Administrator"
+                    Role.CASHIER -> "Kasir"
+                    else -> "Pilih staf"
+                }
+                Text(
+                    text = roleLabel,
+                    fontSize = 10.sp,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // Pemilihan profil: tombol dropdown tepat di KANAN container
+            Box(
+                modifier = Modifier.align(Alignment.CenterEnd)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (selectedUser == null) OceanBluePrimary else SkyBlueLight.copy(alpha = 0.6f),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (selectedUser == null) OceanBluePrimary else OceanBluePrimary.copy(alpha = 0.2f)
+                    ),
+                    modifier = Modifier.clickable { dropdownExpanded = true }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (selectedUser == null) "Pilih" else "Ganti",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selectedUser == null) Color.White else OceanBluePrimary
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = "Pilih Profil",
+                            tint = if (selectedUser == null) Color.White else OceanBluePrimary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+
+                DropdownMenu(
+                    expanded = dropdownExpanded,
+                    onDismissRequest = { dropdownExpanded = false },
+                    modifier = Modifier
+                        .widthIn(max = 210.dp)
+                        .background(BackgroundWhite)
+                ) {
+                    users.forEach { user ->
+                        val isSelected = selectedUser?.userId == user.userId
+                        DropdownMenuItem(
+                            text = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    UserAvatarView(
+                                        user = user,
+                                        size = 28.dp,
+                                        showCameraBadge = false,
+                                        onClick = null
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = user.name,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (isSelected) OceanBluePrimary else TextPrimary
+                                        )
+                                        Text(
+                                            text = if (user.role == Role.ADMIN) "Administrator" else "Kasir",
+                                            fontSize = 10.5.sp,
+                                            color = TextSecondary
+                                        )
+                                    }
+                                    if (isSelected) {
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = "Terpilih",
+                                            tint = OceanBluePrimary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            },
+                            onClick = {
+                                onSelectUser(user)
+                                dropdownExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
         }
     }
 }

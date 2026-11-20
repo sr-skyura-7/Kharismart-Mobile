@@ -102,13 +102,14 @@ class StaffViewModel(
         _staffToDelete.value = null
     }
 
-    fun addStaff(name: String, username: String, pin: String, role: String) {
+    fun addStaff(name: String, username: String, pin: String, role: String, photo: String? = null) {
         viewModelScope.launch {
             val result = userRepository.createStaff(
                 name = name.trim(),
                 username = username.trim().lowercase(),
                 pin = pin.trim(),
-                role = role
+                role = role,
+                photo = photo
             )
             result.onSuccess {
                 _successMessage.value = "Staf '${it.name}' (${it.role.uppercase()}) berhasil ditambahkan"
@@ -119,13 +120,14 @@ class StaffViewModel(
         }
     }
 
-    fun updateStaff(userId: Long, name: String, username: String, role: String) {
+    fun updateStaff(userId: Long, name: String, username: String, role: String, photo: String? = null) {
         viewModelScope.launch {
             val result = userRepository.updateStaff(
                 userId = userId,
                 name = name.trim(),
                 username = username.trim().lowercase(),
-                role = role
+                role = role,
+                photo = photo
             )
             result.onSuccess {
                 _successMessage.value = "Data staf '${it.name}' berhasil diperbarui"

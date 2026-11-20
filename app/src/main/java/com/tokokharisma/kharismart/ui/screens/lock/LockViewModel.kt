@@ -72,6 +72,15 @@ class LockViewModel(
         }
     }
 
+    fun updateUserPhoto(context: android.content.Context, userId: Long, uri: android.net.Uri) {
+        viewModelScope.launch {
+            val fileName = com.tokokharisma.kharismart.utils.media.ImageStorageHelper.saveImageFromUri(context, uri)
+            if (fileName != null) {
+                userRepository.updatePhoto(userId, fileName)
+            }
+        }
+    }
+
     fun selectUser(user: User) {
         if (_uiState.value.isLockedOut) return
         _uiState.update { current ->
