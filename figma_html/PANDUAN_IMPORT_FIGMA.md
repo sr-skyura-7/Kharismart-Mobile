@@ -1,5 +1,12 @@
 # 📱 Panduan Lengkap Import UI Kharismart Mobile ke Figma
 
+> [!NOTE]
+> **Pembaruan Terbaru v1.10.6 (Build 20)**:
+> 1. **Concave Cradle Notch Bottom Navigation Bar**: Lekukan cekung halus konsentris di tengah bilah navigasi dengan *C1 continuous Bezier fillets* tanpa sudut tajam.
+> 2. **Enlarged Floating Kasir Hero Button**: Ukuran diperbesar menjadi **74dp** (saat unselected/di luar menu kasir) dan **80dp** (saat aktif di menu POS) dengan ambient elevation drop shadow dan hairline border melayang anggun di atas lengkungan cekung.
+> 3. **Optical Size Compensation 1.18× Kharismart Brand**: Penyeimbangan tipografi "mart" (*PT Serif Bold Italic*) sebesar 1.18× terhadap "Kharis" agar bobot dan tingginya setara secara optik, dilengkapi alignment garis dasar (*baseline alignment*).
+> 4. **Flush Screen Content Boundary**: Tata letak konten layar terpasang rata (*flush*) tepat pada garis batas (hairline top border 68dp) bilah navigasi bawah.
+
 Koleksi berkas HTML ini mencakup **100% seluruh tampilan aplikasi Kharismart Mobile** siap import ke Figma, terdiri dari:
 - **13 Layar Penuh (Splash, Layar Kunci, Dashboard, POS, Menu Toko, Sub-Menu Form & Staf)**
 - **8 Tampilan Pop-Up & Modal Dialog (Transaksi Sukses, Scanner Barcode, Kulakan, Stock Opname, Pelunasan Kasbon, Catat Kas, dll.)**
@@ -77,15 +84,43 @@ Daftar 9 Komponen Tombol:
 
 ---
 
-## 🚀 Cara Import ke Figma
+## 🚀 Cara Import ke Figma (Agar Menjadi Frame Layar HP 412 × 892 px Terpisah)
 
-1. **Buka Aplikasi Figma**: Buat berkas baru (*New Design File*).
-2. **Jalankan Plugin**: Klik kanan kanvas > **Plugins** > pilih **"html.to.design"** (atau plugin **"Builder.io"** / **"Anima"**).
-3. **Pilih Berkas HTML**:
-   - Jika ingin **seluruh tampilan masuk sekaligus**, pilih file [**`figma_html/index.html`**](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/index.html).
-   - Jika ingin mengimpor komponen tombol saja, pilih [**`screens/components/button_states_uikit.html`**](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/screens/components/button_states_uikit.html).
-   - Jika ingin mengimpor layar loading saja, pilih [**`screens/14_loading_screens.html`**](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/screens/14_loading_screens.html).
-4. Klik **"Import"** — Figma akan mengonversi kode HTML dan CSS flexbox menjadi layer Frame native lengkap dengan Auto-Layout!
+> [!WARNING]
+> **Mengapa Layar Menjadi Putih dan Bertuliskan "Not Found" Saat Import `index.html`?**
+> Berkas `index.html` menggunakan tag `<iframe>` yang memanggil file lain secara lokal (`./screens/...`). Ketika Anda mengunggah `index.html` ke plugin Figma, plugin hanya mengunggah file `index.html` tanpa folder `screens/`-nya. Akibatnya, browser plugin mengalami **404 Not Found** sehingga layar HP menjadi putih kosong.
+> 
+> **Solusi:** Gunakan salah satu dari 2 cara resmi di bawah ini!
+
+### 🌟 Opsi A: Import Sekaligus Seluruh Layar (Satu Berkas All-in-One - Tanpa Iframe)
+Gunakan berkas khusus yang telah kami buatkan:
+👉 [**`figma_all_screens_inlined.html`**](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/figma_all_screens_inlined.html)
+* **Kelebihan**: Berkas ini menggabungkan **seluruh 24 layar dan pop-up dialog** secara *native inlined* (100% murni elemen HTML/CSS, **tanpa `<iframe>` sama sekali**).
+* **Cara Pakai**:
+  1. Buka plugin **html.to.design** di Figma.
+  2. Pilih berkas [**`figma_all_screens_inlined.html`**](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/figma_all_screens_inlined.html).
+  3. Klik **Import** — Dijamin **tidak akan ada "Not Found"** dan seluruh layar akan muncul rapi berdampingan!
+  4. *(Opsional)* Setelah terimpor, klik Frame induk di Figma lalu tekan **`Ctrl + Shift + G` (Ungroup)** agar masing-masing layar menjadi Frame HP independen.
+
+---
+
+### 📱 Opsi B: Import Per Layar Satuan (Paling Rapi & Ringan)
+Jika Anda hanya ingin memasukkan layar tertentu satu per satu:
+* Buka folder: [`figma_html/screens/`](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/screens/)
+* Pilih berkas spesifik, misalnya:
+  * [`01_lock_screen.html`](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/screens/01_lock_screen.html)
+  * [`02_dashboard.html`](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/screens/02_dashboard.html)
+  * [`03_pos_cashier.html`](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/screens/03_pos_cashier.html)
+  * [`04_pos_checkout.html`](file:///D:/Documents/My/Kharismart/Kharismart%20Mobile/figma_html/screens/04_pos_checkout.html)
+* Setiap berkas di folder `screens/` bersifat mandiri (*self-contained*), sehingga otomatis menjadi **1 Frame Layar HP (412 × 892 px)** yang berdiri sendiri tanpa ada masalah "Not Found".
+
+---
+
+### 💡 Trik Jika Sudah Terlanjur Mengimpor `index.html`:
+Jika Anda sudah terlanjur mengimpor `index.html` dan layarnya terbungkus dalam satu frame raksasa:
+1. Klik frame induk hasil import tersebut di kanvas Figma.
+2. Tekan pintasan **`Ctrl + Shift + G`** (Windows) atau klik kanan $\rightarrow$ **Ungroup**.
+3. Frame pembungkus website akan pecah, dan frame-frame layar HP di dalamnya akan menjadi frame terpisah yang bisa digeser bebas.
 
 ---
 

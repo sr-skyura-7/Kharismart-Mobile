@@ -147,7 +147,9 @@
       font-style: italic;
       color: var(--primary);
       margin-left: 2px;
-      font-size: 20px;
+      font-size: 1.18em; /* 1.18x Optical size compensation for PT Serif Bold Italic */
+      vertical-align: baseline;
+      letter-spacing: 0.5px;
     }
 
     .staff-subtitle {
@@ -620,7 +622,7 @@
        ========================================= */
     .bottom-bar-wrapper {
       position: relative;
-      height: 72px;
+      height: 68px;
       flex-shrink: 0;
       display: flex;
       align-items: flex-end;
@@ -631,14 +633,14 @@
       bottom: 0;
       left: 0;
       width: 100%;
-      height: 72px;
+      height: 68px;
       pointer-events: none;
       filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.04));
     }
 
     .bottom-nav-surface {
       width: 100%;
-      height: 72px;
+      height: 68px;
       background: transparent;
       border-top: none;
       display: flex;
@@ -707,13 +709,13 @@
 
     .hero-kasir-btn {
       position: absolute;
-      top: -26px;
-      width: 78px;
-      height: 78px;
+      top: -36px;
+      width: 74px;
+      height: 74px;
       border-radius: 50%;
       background: var(--bg-white);
-      padding: 3px;
-      box-shadow: 0 8px 18px rgba(2, 132, 199, 0.28);
+      padding: 0;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(2, 132, 199, 0.2);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -726,7 +728,7 @@
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: linear-gradient(180deg, var(--sky-container) 0%, var(--sky-container) 100%);
+      background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
       border: 2px solid rgba(2, 132, 199, 0.45);
       display: flex;
       flex-direction: column;
@@ -742,7 +744,7 @@
     }
 
     .hero-kasir-text {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       letter-spacing: 0.8px;
       margin-top: 1px;
@@ -943,8 +945,8 @@
 
     <!-- Persistent Bottom Bar (Melengkung Cekung di Tengah) -->
     <div class="bottom-bar-wrapper">
-      <svg class="bottom-bar-svg-bg" viewBox="0 0 390 72" preserveAspectRatio="none">
-        <path d="M 0,0 L 141,0 C 149,0 151.5,14.5 156,22.5 C 164.5,36.5 178.5,45 195,45 C 211.5,45 225.5,36.5 234,22.5 C 238.5,14.5 241,0 249,0 L 390,0 L 390,72 L 0,72 Z" fill="var(--bg-white)" stroke="var(--border-stroke)" stroke-width="1"/>
+      <svg class="bottom-bar-svg-bg" viewBox="0 0 390 68" preserveAspectRatio="none">
+        <path d="M 0,0 L 141,0 C 148,0 151,14.5 156,22.5 C 164,36.5 178.5,45 195,45 C 211.5,45 226,36.5 234,22.5 C 239,14.5 242,0 249,0 L 390,0 L 390,68 L 0,68 Z" fill="var(--bg-white)" stroke="var(--border-stroke)" stroke-width="1"/>
       </svg>
       <div class="bottom-nav-surface">
         <!-- 1. Dashboard (Active) -->

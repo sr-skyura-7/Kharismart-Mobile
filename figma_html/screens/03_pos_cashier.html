@@ -416,7 +416,7 @@
        ========================================= */
     .bottom-bar-wrapper {
       position: relative;
-      height: 72px;
+      height: 68px;
       flex-shrink: 0;
       display: flex;
       align-items: flex-end;
@@ -428,14 +428,14 @@
       bottom: 0;
       left: 0;
       width: 100%;
-      height: 72px;
+      height: 68px;
       pointer-events: none;
       filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.04));
     }
 
     .bottom-nav-surface {
       width: 100%;
-      height: 72px;
+      height: 68px;
       background: transparent;
       border-top: none;
       display: flex;
@@ -489,17 +489,18 @@
 
     .hero-kasir-btn-active {
       position: absolute;
-      top: -18px;
-      width: 76px;
-      height: 76px;
+      top: -42px;
+      width: 80px;
+      height: 80px;
       border-radius: 50%;
       background: var(--bg-white);
-      padding: 4px;
-      box-shadow: 0 10px 20px rgba(2, 132, 199, 0.4);
+      padding: 0;
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.45), 0 4px 10px rgba(0, 0, 0, 0.15);
       display: flex;
       align-items: center;
       justify-content: center;
       text-decoration: none;
+      z-index: 2;
     }
 
     .hero-kasir-inner-active {
@@ -507,7 +508,7 @@
       height: 100%;
       border-radius: 50%;
       background: linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      border: 2.5px solid rgba(255, 255, 255, 0.95);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -516,16 +517,16 @@
     }
 
     .hero-kasir-inner-active svg {
-      width: 30px;
-      height: 30px;
+      width: 36px;
+      height: 36px;
       fill: #ffffff;
     }
 
     .hero-kasir-text-active {
-      font-size: 12px;
+      font-size: 13.5px;
       font-weight: 800;
-      letter-spacing: 0.5px;
-      margin-top: 1px;
+      letter-spacing: 0.8px;
+      margin-top: 2px;
       color: #ffffff;
     }
 
@@ -699,8 +700,8 @@
 
     <!-- Persistent Bottom Bar (Melengkung Cekung di Tengah) -->
     <div class="bottom-bar-wrapper">
-      <svg class="bottom-bar-svg-bg" viewBox="0 0 390 72" preserveAspectRatio="none">
-        <path d="M 0,0 L 141,0 C 149,0 151.5,14.5 156,22.5 C 164.5,36.5 178.5,45 195,45 C 211.5,45 225.5,36.5 234,22.5 C 238.5,14.5 241,0 249,0 L 390,0 L 390,72 L 0,72 Z" fill="var(--bg-white)" stroke="var(--border-stroke)" stroke-width="1"/>
+      <svg class="bottom-bar-svg-bg" viewBox="0 0 390 68" preserveAspectRatio="none">
+        <path d="M 0,0 L 141,0 C 148,0 151,14.5 156,22.5 C 164,36.5 178.5,45 195,45 C 211.5,45 226,36.5 234,22.5 C 239,14.5 242,0 249,0 L 390,0 L 390,68 L 0,68 Z" fill="var(--bg-white)" stroke="var(--border-stroke)" stroke-width="1"/>
       </svg>
       <div class="bottom-nav-surface">
         <a class="nav-tab-item">

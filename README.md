@@ -7,7 +7,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Room](https://img.shields.io/badge/Database-Room%202.6-F89820?style=for-the-badge&logo=sqlite&logoColor=white)](https://developer.android.com/training/data-storage/room)
-[![Version](https://img.shields.io/badge/Version-v1.10.5-007ACC?style=for-the-badge)](https://github.com/sr-skyura-7/Kharismart-Mobile)
+[![Version](https://img.shields.io/badge/Version-v1.10.6-007ACC?style=for-the-badge)](https://github.com/sr-skyura-7/Kharismart-Mobile)
 [![Instagram](https://img.shields.io/badge/Instagram-@sr.skyura__-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/sr.skyura_/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
@@ -268,7 +268,14 @@ Sebelum memulai, pastikan lingkungan pengembangan Anda telah memenuhi kriteria b
 
 ## 📝 6. Catatan Rilis / Pembaruan (Changelog)
 
-### [v1.10.5] - 2026-11-18 *(Versi Rilis Saat Ini)*
+### [v1.10.6] - 2026-11-20 *(Versi Rilis Saat Ini)*
+- **Desain Lengkungan Cekung Bottom Navigation Bar & Floating Hero Kasir**:
+  - Mengubah estetika bilah navigasi bawah (*Persistent Bottom Navigation Bar*) dengan lekukan melengkung cekung (*concave cradle notch*) di bagian tengah berbasis *C1 Cubic Bezier*.
+  - Mengangkat tombol menu Kasir (*Floating POS Hero Button*) sehingga melayang anggun di atas lengkungan cekung dengan pencahayaan bayangan lembut (*ambient elevation drop shadow*) dan kontur garis pembatas (*hairline top border*).
+  - Tampilan tombol Kasir yang adaptif dan kontras: gradien *Ocean Blue* menyala dengan ikon serta label tebal saat aktif, dan aksen *Sky Blue* saat berada di luar menu POS.
+  - Dukungan penuh mode Gelap (*Dark Theme*) dan akselerasi grafis tanpa batasan *convex outline* pada seluruh perangkat Android.
+
+### [v1.10.5] - 2026-11-18
 - **Tampilan Dinamis Menu Barang (List & Grid 2 Kolom)**:
   - Menyediakan opsi tata letak fleksibel pada halaman Menu Barang / Inventaris antara tampilan **List vertikal ke bawah** dan **Card 2 kolom**.
   - Dilengkapi tombol toggle interaktif pada TopAppBar dan control strip header yang memudahkan pergantian tampilan dengan satu ketukan.

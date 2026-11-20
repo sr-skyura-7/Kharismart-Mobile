@@ -213,6 +213,9 @@
       font-style: italic;
       color: #bae6fd;
       margin-left: 2px;
+      font-size: 1.18em; /* 1.18x Optical size compensation for PT Serif Bold Italic */
+      vertical-align: baseline;
+      letter-spacing: 0.5px;
     }
 
     .store-tag {
@@ -525,6 +528,10 @@
 
       <!-- 3. System Status Info Box -->
       <div class="system-status-card">
+        <div class="system-row">
+          <span>Versi Aplikasi:</span>
+          <span class="val">v1.10.6 (Build 20)</span>
+        </div>
         <div class="system-row">
           <span>Mesin Database:</span>
           <span class="val">SQLite Room (Atomic WAL)</span>

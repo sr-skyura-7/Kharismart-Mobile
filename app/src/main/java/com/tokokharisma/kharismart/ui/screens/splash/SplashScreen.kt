@@ -54,9 +54,9 @@ fun SplashScreen(
     val context = LocalContext.current
     val versionName = remember {
         try {
-            context.packageManager.getPackageInfo(context.packageName, 0)?.versionName ?: "1.10.5"
+            context.packageManager.getPackageInfo(context.packageName, 0)?.versionName ?: "1.10.6"
         } catch (_: Exception) {
-            "1.10.5"
+            "1.10.6"
         }
     }
     val scale = remember { Animatable(0.85f) }
