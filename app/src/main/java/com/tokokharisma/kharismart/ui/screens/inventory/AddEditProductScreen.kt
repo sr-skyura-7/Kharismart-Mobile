@@ -44,6 +44,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -73,9 +74,11 @@ import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
+import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.toRupiah
 import com.tokokharisma.kharismart.utils.hardware.HardwareBarcodeScannerListener
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
 
@@ -365,6 +368,39 @@ fun AddEditProductScreen(
                         unfocusedBorderColor = BorderStroke
                     )
                 )
+            }
+
+            // Dynamic Live Profit Margin Preview
+            val priceVal = uiState.price.toLongOrNull() ?: 0L
+            val costVal = uiState.costPrice.toLongOrNull() ?: 0L
+            if (priceVal > 0 && costVal > 0) {
+                val margin = priceVal - costVal
+                val percent = if (costVal > 0) (margin.toDouble() / costVal * 100) else 0.0
+                val isProfit = margin >= 0
+                Surface(
+                    color = if (isProfit) SkyBlueContainer else StatusDanger.copy(alpha = 0.1f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = if (isProfit) "Estimasi Profit / Margin:" else "Peringatan: Harga Jual di bawah Modal!",
+                            fontSize = 12.sp,
+                            color = if (isProfit) OceanBluePrimary else StatusDanger,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "${margin.toRupiah()} (${String.format(java.util.Locale.US, "%.1f", percent)}%)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isProfit) StatusSafe else StatusDanger
+                        )
+                    }
+                }
             }
 
             // Stock & Min Stock Fields

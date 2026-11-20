@@ -1,0 +1,149 @@
+package com.tokokharisma.kharismart.ui.screens.inventory
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tokokharisma.kharismart.domain.repository.InventoryRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class ProductDetailViewModel(
+    private val inventoryRepository: InventoryRepository,
+    val productId: Long
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(ProductDetailUiState())
+    val uiState: StateFlow<ProductDetailUiState> = _uiState.asStateFlow()
+
+    init {
+        loadProduct()
+        observeStockMovements()
+    }
+
+    private fun loadProduct() {
+        viewModelScope.launch {
+            inventoryRepository.getProductFlow(productId).collect { product ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        product = product
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeStockMovements() {
+        viewModelScope.launch {
+            inventoryRepository.getMovementsForProduct(productId).collect { movements ->
+                _uiState.update {
+                    it.copy(stockMovements = movements)
+                }
+            }
+        }
+    }
+
+    fun openRestockDialog() {
+        val currentCost = _uiState.value.product?.costPrice?.toString() ?: ""
+        _uiState.update {
+            it.copy(
+                showRestockDialog = true,
+                restockQuantity = "",
+                restockCostPrice = currentCost,
+                restockNotes = "",
+                errorMessage = null
+            )
+        }
+    }
+
+    fun closeRestockDialog() {
+        _uiState.update { it.copy(showRestockDialog = false) }
+    }
+
+    fun onRestockQuantityChanged(value: String) {
+        if (value.isEmpty() || value.all { it.isDigit() }) {
+            _uiState.update { it.copy(restockQuantity = value) }
+        }
+    }
+
+    fun onRestockCostPriceChanged(value: String) {
+        if (value.isEmpty() || value.all { it.isDigit() }) {
+            _uiState.update { it.copy(restockCostPrice = value) }
+        }
+    }
+
+    fun onRestockNotesChanged(value: String) {
+        _uiState.update { it.copy(restockNotes = value) }
+    }
+
+    fun submitRestock() {
+        val qty = _uiState.value.restockQuantity.toIntOrNull() ?: 0
+        if (qty <= 0) {
+            _uiState.update { it.copy(errorMessage = "Jumlah restock harus lebih dari 0") }
+            return
+        }
+
+        val newCost = _uiState.value.restockCostPrice.toLongOrNull()
+        val notes = _uiState.value.restockNotes.ifBlank { null }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRestocking = true) }
+            val result = inventoryRepository.restockProduct(productId, qty, newCost, notes)
+            result.onSuccess {
+                _uiState.update {
+                    it.copy(
+                        isRestocking = false,
+                        showRestockDialog = false,
+                        successMessage = "Berhasil menambah stok +$qty unit"
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isRestocking = false,
+                        errorMessage = err.message ?: "Gagal melakukan restock"
+                    )
+                }
+            }
+        }
+    }
+
+    fun openDeleteDialog() {
+        _uiState.update { it.copy(showDeleteConfirm = true) }
+    }
+
+    fun closeDeleteDialog() {
+        _uiState.update { it.copy(showDeleteConfirm = false) }
+    }
+
+    fun confirmDelete(onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeleting = true) }
+            val result = inventoryRepository.deleteOrDeactivateProduct(productId)
+            result.onSuccess { isSoftDeleted ->
+                _uiState.update {
+                    it.copy(
+                        isDeleting = false,
+                        showDeleteConfirm = false,
+                        isDeleted = true,
+                        successMessage = if (isSoftDeleted) "Produk dinonaktifkan karena memiliki riwayat transaksi" else "Produk berhasil dihapus"
+                    )
+                }
+                onSuccess()
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isDeleting = false,
+                        errorMessage = err.message ?: "Gagal menghapus produk"
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+    }
+}

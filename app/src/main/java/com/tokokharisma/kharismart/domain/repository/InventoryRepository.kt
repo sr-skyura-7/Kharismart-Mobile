@@ -18,6 +18,7 @@ interface InventoryRepository {
     fun searchProducts(query: String): Flow<List<Product>>
     fun getProductsByCategory(categoryId: Long): Flow<List<Product>>
     fun getLowStockProducts(): Flow<List<Product>>
+    fun getProductFlow(productId: Long): Flow<Product?>
     suspend fun getProductById(productId: Long): Product?
     suspend fun getProductByBarcode(barcode: String): Product?
 

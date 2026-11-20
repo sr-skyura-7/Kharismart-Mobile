@@ -23,6 +23,10 @@ interface ProductDao {
     @Delete
     suspend fun deleteProduct(product: ProductEntity): Int
 
+    @Transaction
+    @Query("SELECT * FROM products WHERE product_id = :productId LIMIT 1")
+    fun getProductWithCategoryFlow(productId: Long): Flow<ProductWithCategory?>
+
     @Query("SELECT * FROM products WHERE product_id = :productId LIMIT 1")
     fun getProductById(productId: Long): Flow<ProductEntity?>
 

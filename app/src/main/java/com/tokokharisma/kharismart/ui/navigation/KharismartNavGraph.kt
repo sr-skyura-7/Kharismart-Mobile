@@ -61,6 +61,8 @@ import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductViewModel
 import com.tokokharisma.kharismart.ui.screens.inventory.InventoryScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.InventoryViewModel
+import com.tokokharisma.kharismart.ui.screens.inventory.ProductDetailScreen
+import com.tokokharisma.kharismart.ui.screens.inventory.ProductDetailViewModel
 import com.tokokharisma.kharismart.ui.screens.lock.LockScreen
 import com.tokokharisma.kharismart.ui.screens.lock.LockViewModel
 import com.tokokharisma.kharismart.ui.screens.menu.StoreMenuScreen
@@ -431,6 +433,9 @@ fun KharismartNavGraph(
                     onNavigateToEditProduct = { productId ->
                         navController.navigate(Screen.EditProduct.createRoute(productId)) { launchSingleTop = true }
                     },
+                    onNavigateToProductDetail = { productId ->
+                        navController.navigate(Screen.ProductDetail.createRoute(productId)) { launchSingleTop = true }
+                    },
                     onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
@@ -501,6 +506,39 @@ fun KharismartNavGraph(
                         inventoryViewModel.deleteOrDeactivateProduct(id) {
                             navController.popBackStack()
                         }
+                    }
+                )
+            }
+        }
+
+        composable(
+            route = Screen.ProductDetail.route,
+            arguments = listOf(
+                navArgument("productId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else {
+                val productId = backStackEntry.arguments?.getLong("productId") ?: 0L
+                val detailViewModel: ProductDetailViewModel = viewModel(
+                    key = "product_detail_$productId",
+                    factory = object : ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return ProductDetailViewModel(app.inventoryRepository, productId = productId) as T
+                        }
+                    }
+                )
+                ProductDetailScreen(
+                    viewModel = detailViewModel,
+                    currentUser = user,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToEditProduct = { id ->
+                        navController.navigate(Screen.EditProduct.createRoute(id)) { launchSingleTop = true }
                     }
                 )
             }

@@ -115,6 +115,10 @@ class InventoryRepositoryImpl(
         }
     }
 
+    override fun getProductFlow(productId: Long): Flow<Product?> {
+        return productDao.getProductWithCategoryFlow(productId).map { it?.toDomain() }
+    }
+
     override suspend fun getProductById(productId: Long): Product? {
         val entity = productDao.getProductByIdDirect(productId) ?: return null
         val category = categoryDao.getCategoryById(entity.categoryId)

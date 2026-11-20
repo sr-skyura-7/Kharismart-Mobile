@@ -117,6 +117,7 @@ fun InventoryScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAddProduct: () -> Unit,
     onNavigateToEditProduct: (Long) -> Unit,
+    onNavigateToProductDetail: (Long) -> Unit = {},
     currentUser: User? = null,
     onNavigateToDashboard: () -> Unit = {},
     onNavigateToFinance: () -> Unit = {},
@@ -422,6 +423,7 @@ fun InventoryScreen(
                                 ProductGridItem(
                                     product = product,
                                     isAdmin = isAdmin,
+                                    onClick = { onNavigateToProductDetail(product.productId) },
                                     onEdit = { onNavigateToEditProduct(product.productId) },
                                     onRestock = { viewModel.openRestockDialog(product) },
                                     onOpname = { viewModel.openOpnameDialog(product) }
@@ -445,6 +447,7 @@ fun InventoryScreen(
                                 ProductListItem(
                                     product = product,
                                     isAdmin = isAdmin,
+                                    onClick = { onNavigateToProductDetail(product.productId) },
                                     onEdit = { onNavigateToEditProduct(product.productId) },
                                     onRestock = { viewModel.openRestockDialog(product) },
                                     onOpname = { viewModel.openOpnameDialog(product) }
@@ -510,6 +513,7 @@ fun InventoryScreen(
 private fun ProductListItem(
     product: Product,
     isAdmin: Boolean,
+    onClick: () -> Unit,
     onEdit: () -> Unit,
     onRestock: () -> Unit,
     onOpname: () -> Unit
@@ -523,9 +527,7 @@ private fun ProductListItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (isAdmin) Modifier.clickable(onClick = onEdit) else Modifier
-            ),
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
@@ -659,6 +661,13 @@ private fun ProductListItem(
                                 onDismissRequest = { showMenu = false }
                             ) {
                                 DropdownMenuItem(
+                                    text = { Text("Detail Barang") },
+                                    onClick = {
+                                        showMenu = false
+                                        onClick()
+                                    }
+                                )
+                                DropdownMenuItem(
                                     text = { Text("Restock Masuk") },
                                     onClick = {
                                         showMenu = false
@@ -692,6 +701,7 @@ private fun ProductListItem(
 private fun ProductGridItem(
     product: Product,
     isAdmin: Boolean,
+    onClick: () -> Unit,
     onEdit: () -> Unit,
     onRestock: () -> Unit,
     onOpname: () -> Unit
@@ -705,9 +715,7 @@ private fun ProductGridItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (isAdmin) Modifier.clickable(onClick = onEdit) else Modifier
-            ),
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
@@ -857,6 +865,13 @@ private fun ProductGridItem(
                                 expanded = showMenu,
                                 onDismissRequest = { showMenu = false }
                             ) {
+                                DropdownMenuItem(
+                                    text = { Text("Detail Barang") },
+                                    onClick = {
+                                        showMenu = false
+                                        onClick()
+                                    }
+                                )
                                 DropdownMenuItem(
                                     text = { Text("Restock Masuk") },
                                     onClick = {
