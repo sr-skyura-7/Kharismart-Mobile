@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - 06 Buku Piutang (Debt Ledger)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #0ea5e9;
+      --sky-container: #e0f2fe;
+      --sky-whisper: #f0f9ff;
+      --bg-white: #ffffff;
+      --bg-offwhite: #f8fafc;
+      --surface-variant: #f1f5f9;
+      --border-stroke: #e2e8f0;
+      --divider-color: #eef2f6;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-safe: #10b981;
+      --status-safe-bg: #d1fae5;
+      --status-warning: #f59e0b;
+      --status-warning-bg: #fef3c7;
+      --status-danger: #ef4444;
+      --status-danger-bg: #fee2e2;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: var(--bg-offwhite);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 38px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-white);
+      z-index: 10;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-icons svg {
+      width: 15px;
+      height: 15px;
+      fill: var(--text-primary);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      background: var(--bg-white);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-stroke);
+    }
+
+    .title-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .screen-subtitle {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .add-debt-btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .add-debt-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: #ffffff;
+    }
+
+    /* Body Container */
+    .body-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: none;
+    }
+
+    .body-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Hero Total Piutang Card */
+    .debt-hero-card {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border-radius: 20px;
+      padding: 16px 18px;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .debt-hero-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .debt-hero-label svg {
+      width: 14px;
+      height: 14px;
+      fill: #ffffff;
+    }
+
+    .debt-hero-amount {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-top: 2px;
+    }
+
+    .debt-stats-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Filter & Search Bar */
+    .search-filter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .search-input-box {
+      height: 40px;
+      background: var(--bg-white);
+      border: 1px solid var(--border-stroke);
+      border-radius: 12px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input-box svg {
+      width: 16px;
+      height: 16px;
+      fill: var(--text-tertiary);
+    }
+
+    .search-input-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 12px;
+      font-family: inherit;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .filter-pills-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .filter-chip {
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border-stroke);
+      background: var(--bg-white);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .filter-chip.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Debt Item Cards */
+    .debt-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-stroke);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    .debt-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .customer-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .customer-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .debt-date {
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .debt-status-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .debt-status-tag.unpaid {
+      background: var(--status-warning-bg);
+      color: var(--status-warning);
+    }
+
+    .debt-status-tag.paid {
+      background: var(--status-safe-bg);
+      color: var(--status-safe);
+    }
+
+    /* Progress Bar */
+    .progress-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .progress-track {
+      height: 6px;
+      background: var(--surface-variant);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .debt-actions-row {
+      display: flex;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--divider-color);
+    }
+
+    .btn-pay-installment {
+      flex: 1;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .btn-pay-installment svg {
+      width: 14px;
+      height: 14px;
+      fill: #ffffff;
+    }
+
+    .btn-secondary-action {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--bg-white);
+      border: 1px solid var(--border-stroke);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .btn-secondary-action svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--text-secondary);
+    }
+
+    /* Bottom Bar */
+    .bottom-bar-wrapper {
+      position: relative;
+      height: 72px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .bottom-bar-svg-bg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 72px;
+      pointer-events: none;
+      filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.04));
+    }
+
+    .bottom-nav-surface {
+      width: 100%;
+      height: 72px;
+      background: transparent;
+      border-top: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 4px 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .nav-tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      flex: 1;
+      height: 100%;
+    }
+
+    .nav-pill-box {
+      width: 54px;
+      height: 32px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-tab-item.active .nav-pill-box {
+      background: var(--sky-container);
+    }
+
+    .nav-tab-item svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--text-secondary);
+    }
+
+    .nav-tab-item.active svg {
+      fill: var(--primary);
+    }
+
+    .nav-tab-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .nav-tab-item.active .nav-tab-label {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .hero-pos-slot {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-kasir-btn {
+      position: absolute;
+      top: -16px;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--bg-white);
+      padding: 4px;
+      box-shadow: 0 8px 16px rgba(2, 132, 199, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+
+    .hero-kasir-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--sky-container);
+      border: 1.5px solid rgba(2, 132, 199, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+    }
+
+    .hero-kasir-inner svg {
+      width: 28px;
+      height: 28px;
+      fill: var(--primary);
+    }
+
+    .hero-kasir-text {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-top: 1px;
+    }
+
+    .android-nav-handle {
+      height: 18px;
+      background: var(--bg-white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-pill {
+      width: 120px;
+      height: 4px;
+      background-color: var(--text-tertiary);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-debt-ledger">
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>09:41</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 24 24"><path d="M12 3C7.5 3 3.7 4.9 1 8l11 13L23 8c-2.7-3.1-6.5-5-11-5z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 4h3v16h-3V4zM11 9h3v11h-3V9zM5 14h3v6H5v-6z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 7H7c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-1 8H8V9h8v6zm4-5h1v4h-1z"/></svg>
+      </div>
+    </div>
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="title-col">
+        <span class="screen-title">Buku Piutang</span>
+        <span class="screen-subtitle">4 Pelanggan Belum Lunas</span>
+      </div>
+      <button class="add-debt-btn">
+        <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        + Kasbon
+      </button>
+    </div>
+
+    <!-- Body Content -->
+    <div class="body-content">
+      <!-- 1. Hero Total Piutang Card -->
+      <div class="debt-hero-card">
+        <div class="debt-hero-label">
+          <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+          Total Saldo Piutang Aktif
+        </div>
+        <div class="debt-hero-amount">Rp 1.150.000</div>
+        <div class="debt-stats-row">
+          <span>4 Tagihan Tertunda</span>
+          <span>12 Lunas Bulan Ini (Rp 2.450.000)</span>
+        </div>
+      </div>
+
+      <!-- 2. Search & Filter -->
+      <div class="search-filter-box">
+        <div class="search-input-box">
+          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <input type="text" placeholder="Cari nama pelanggan kasbon...">
+        </div>
+        <div class="filter-pills-row">
+          <button class="filter-chip active">Belum Lunas (4)</button>
+          <button class="filter-chip">Semua (16)</button>
+          <button class="filter-chip">Sudah Lunas (12)</button>
+        </div>
+      </div>
+
+      <!-- 3. Customer Debt Item 1 -->
+      <div class="debt-card">
+        <div class="debt-top-row">
+          <div class="customer-info">
+            <span class="customer-name">Ibu Hajjah Maryam</span>
+            <span class="debt-date">18 Nov 2026 • Jatuh Tempo: 25 Nov 2026</span>
+          </div>
+          <span class="debt-status-tag unpaid">Sisa: Rp 350.000</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" style="width: 41.7%"></div>
+          </div>
+          <div class="progress-labels">
+            <span>Terbayar: Rp 250.000</span>
+            <span>Total: Rp 600.000</span>
+          </div>
+        </div>
+        <div class="debt-actions-row">
+          <button class="btn-pay-installment">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z"/></svg>
+            Bayar Cicilan
+          </button>
+          <button class="btn-secondary-action">
+            <svg viewBox="0 0 24 24"><path d="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/></svg>
+            Struk
+          </button>
+        </div>
+      </div>
+
+      <!-- Customer Debt Item 2 -->
+      <div class="debt-card">
+        <div class="debt-top-row">
+          <div class="customer-info">
+            <span class="customer-name">Pak RT Bambang</span>
+            <span class="debt-date">19 Nov 2026 • Jatuh Tempo: 26 Nov 2026</span>
+          </div>
+          <span class="debt-status-tag unpaid">Sisa: Rp 180.000</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="progress-labels">
+            <span>Belum Dicicil (0%)</span>
+            <span>Total: Rp 180.000</span>
+          </div>
+        </div>
+        <div class="debt-actions-row">
+          <button class="btn-pay-installment">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z"/></svg>
+            Bayar Cicilan
+          </button>
+          <button class="btn-secondary-action">
+            <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92z"/></svg>
+            Kirim WA
+          </button>
+        </div>
+      </div>
+
+      <!-- Customer Debt Item 3 (LUNAS) -->
+      <div class="debt-card">
+        <div class="debt-top-row">
+          <div class="customer-info">
+            <span class="customer-name">Warung Bu Siti Depan</span>
+            <span class="debt-date">12 Nov 2026 • Lunas 16 Nov 2026</span>
+          </div>
+          <span class="debt-status-tag paid">LUNAS</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" style="width: 100%; background: var(--status-safe);"></div>
+          </div>
+          <div class="progress-labels">
+            <span style="color: var(--status-safe);">Lunas 100%</span>
+            <span>Total: Rp 350.000</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Bar (Slot Piutang / Kas Active - Melengkung Cekung di Tengah) -->
+    <div class="bottom-bar-wrapper">
+      <svg class="bottom-bar-svg-bg" viewBox="0 0 390 72" preserveAspectRatio="none">
+        <path d="M 0,0 L 141,0 C 149,0 151.5,14.5 156,22.5 C 164.5,36.5 178.5,45 195,45 C 211.5,45 225.5,36.5 234,22.5 C 238.5,14.5 241,0 249,0 L 390,0 L 390,72 L 0,72 Z" fill="var(--bg-white)" stroke="var(--border-stroke)" stroke-width="1"/>
+      </svg>
+      <div class="bottom-nav-surface">
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          </div>
+          <span class="nav-tab-label">Dashboard</span>
+        </a>
+
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-1 18H5V9h14v11zm1-13H4V4h16v3z"/></svg>
+          </div>
+          <span class="nav-tab-label">Barang</span>
+        </a>
+
+        <div class="hero-pos-slot">
+          <a class="hero-kasir-btn">
+            <div class="hero-kasir-inner">
+              <svg viewBox="0 0 24 24"><path d="M19 2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 16H5V7h14v11zm-2-7H7v-2h10v2zm-4 4H7v-2h6v2z"/></svg>
+              <span class="hero-kasir-text">KASIR</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- PIUTANG TAB ACTIVE -->
+        <a class="nav-tab-item active">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+          </div>
+          <span class="nav-tab-label">Piutang</span>
+        </a>
+
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/></svg>
+          </div>
+          <span class="nav-tab-label">Riwayat</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Android Nav Bar -->
+    <div class="android-nav-handle">
+      <div class="nav-pill"></div>
+    </div>
+  </div>
+
+</body>
+</html>

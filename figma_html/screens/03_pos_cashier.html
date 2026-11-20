@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - 03 POS Kasir Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=PT+Serif:ital,wght@1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #0ea5e9;
+      --sky-vibrant: #38bdf8;
+      --sky-container: #e0f2fe;
+      --sky-whisper: #f0f9ff;
+      --bg-white: #ffffff;
+      --bg-offwhite: #f8fafc;
+      --surface-variant: #f1f5f9;
+      --border-stroke: #e2e8f0;
+      --divider-color: #eef2f6;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-safe: #10b981;
+      --status-safe-bg: #d1fae5;
+      --status-warning: #f59e0b;
+      --status-warning-bg: #fef3c7;
+      --status-danger: #ef4444;
+      --status-danger-bg: #fee2e2;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: var(--bg-offwhite);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 38px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-white);
+      z-index: 10;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-icons svg {
+      width: 15px;
+      height: 15px;
+      fill: var(--text-primary);
+    }
+
+    /* Top Search & Scanner Bar */
+    .pos-top-bar {
+      background: var(--bg-white);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-stroke);
+    }
+
+    .search-input-box {
+      flex: 1;
+      height: 44px;
+      background: var(--surface-variant);
+      border: 1px solid var(--border-stroke);
+      border-radius: 12px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input-box svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--text-tertiary);
+    }
+
+    .search-input-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .search-input-box input::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    .scanner-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--sky-container);
+      border: 1px solid rgba(2, 132, 199, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .scanner-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--primary);
+    }
+
+    /* Horizontal Category Chips */
+    .category-scroll {
+      background: var(--bg-white);
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border-stroke);
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+
+    .category-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-chip {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid var(--border-stroke);
+      background: var(--bg-white);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .cat-chip.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);
+    }
+
+    /* Product Grid Area */
+    .catalog-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 80px; /* Space for floating cart */
+      scrollbar-width: none;
+    }
+
+    .catalog-body::-webkit-scrollbar {
+      display: none;
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .product-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-stroke);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    .product-img-box {
+      width: 100%;
+      height: 100px;
+      border-radius: 12px;
+      background: var(--surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .product-img-box svg {
+      width: 42px;
+      height: 42px;
+      fill: var(--text-tertiary);
+    }
+
+    .stock-badge-tag {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .stock-badge-tag.safe {
+      background: var(--status-safe-bg);
+      color: var(--status-safe);
+    }
+
+    .stock-badge-tag.warning {
+      background: var(--status-warning-bg);
+      color: var(--status-warning);
+    }
+
+    .stock-badge-tag.danger {
+      background: var(--status-danger-bg);
+      color: var(--status-danger);
+    }
+
+    .prod-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+      height: 34px;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .prod-barcode {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      margin: 2px 0 6px;
+      font-family: monospace;
+    }
+
+    .prod-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+
+    .prod-price {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .add-to-cart-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--sky-container);
+      border: 1px solid rgba(2, 132, 199, 0.2);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .add-to-cart-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: var(--primary);
+    }
+
+    .qty-counter-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Floating Cart Summary Bar */
+    .floating-cart-bar {
+      position: absolute;
+      bottom: 96px; /* Sits directly above bottom nav bar */
+      left: 16px;
+      right: 16px;
+      height: 58px;
+      border-radius: 18px;
+      background: #0f172a;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      color: #ffffff;
+      z-index: 20;
+    }
+
+    .cart-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cart-icon-bubble {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cart-icon-bubble svg {
+      width: 20px;
+      height: 20px;
+      fill: #ffffff;
+    }
+
+    .cart-count-pill {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--status-danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      border: 2px solid #0f172a;
+    }
+
+    .cart-price-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cart-item-count-label {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 600;
+    }
+
+    .cart-total-amount {
+      font-size: 16px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    .checkout-btn {
+      background: var(--primary);
+      border: none;
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .checkout-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: #ffffff;
+    }
+
+    /* =========================================
+       PERSISTENT BOTTOM NAVIGATION BAR
+       POS / KASIR ACTIVE STATE
+       ========================================= */
+    .bottom-bar-wrapper {
+      position: relative;
+      height: 72px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-end;
+      z-index: 10;
+    }
+
+    .bottom-bar-svg-bg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 72px;
+      pointer-events: none;
+      filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.04));
+    }
+
+    .bottom-nav-surface {
+      width: 100%;
+      height: 72px;
+      background: transparent;
+      border-top: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 4px 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .nav-tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      flex: 1;
+      height: 100%;
+    }
+
+    .nav-pill-box {
+      width: 54px;
+      height: 32px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-tab-item svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--text-secondary);
+    }
+
+    .nav-tab-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* Floating Center KASIR Hero Button - ACTIVE STATE */
+    .hero-pos-slot {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-kasir-btn-active {
+      position: absolute;
+      top: -18px;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: var(--bg-white);
+      padding: 4px;
+      box-shadow: 0 10px 20px rgba(2, 132, 199, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+
+    .hero-kasir-inner-active {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+    }
+
+    .hero-kasir-inner-active svg {
+      width: 30px;
+      height: 30px;
+      fill: #ffffff;
+    }
+
+    .hero-kasir-text-active {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-top: 1px;
+      color: #ffffff;
+    }
+
+    /* Android Nav Bar */
+    .android-nav-handle {
+      height: 18px;
+      background: var(--bg-white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-pill {
+      width: 120px;
+      height: 4px;
+      background-color: var(--text-tertiary);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-pos">
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>09:41</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 24 24"><path d="M12 3C7.5 3 3.7 4.9 1 8l11 13L23 8c-2.7-3.1-6.5-5-11-5z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 4h3v16h-3V4zM11 9h3v11h-3V9zM5 14h3v6H5v-6z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 7H7c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-1 8H8V9h8v6zm4-5h1v4h-1z"/></svg>
+      </div>
+    </div>
+
+    <!-- Search & Barcode Scan Header -->
+    <div class="pos-top-bar">
+      <div class="search-input-box">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="text" placeholder="Cari nama barang atau barcode...">
+      </div>
+      <button class="scanner-btn" title="Pindai Barcode Kamera">
+        <svg viewBox="0 0 24 24"><path d="M4 4h6V2H4c-1.1 0-2 .9-2 2v6h2V4zm0 16H2v6c0 1.1.9 2 2 2h6v-2H4v-6zm16 6h-6v2h6c1.1 0 2-.9 2-2v-6h-2v6zm0-22h-6v2h6v6h2V4c0-1.1-.9-2-2-2zM3 11h18v2H3z"/></svg>
+      </button>
+    </div>
+
+    <!-- Category Chips Scroll -->
+    <div class="category-scroll">
+      <button class="cat-chip active">Semua (128)</button>
+      <button class="cat-chip">Sembako (34)</button>
+      <button class="cat-chip">Makanan (45)</button>
+      <button class="cat-chip">Minuman (28)</button>
+      <button class="cat-chip">Kebutuhan Rumah (12)</button>
+      <button class="cat-chip">Rokok (9)</button>
+    </div>
+
+    <!-- Products Catalog Grid -->
+    <div class="catalog-body">
+      <div class="products-grid">
+        <!-- Product 1 -->
+        <div class="product-card">
+          <div class="product-img-box">
+            <span class="stock-badge-tag safe">Stok: 18</span>
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+          </div>
+          <div class="prod-title">Minyak Goreng Bimoli 2L</div>
+          <div class="prod-barcode">8992775112012</div>
+          <div class="prod-price-row">
+            <span class="prod-price">Rp 38.000</span>
+            <button class="add-to-cart-btn">
+              <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Product 2 -->
+        <div class="product-card">
+          <div class="product-img-box">
+            <span class="stock-badge-tag safe">Stok: 8</span>
+            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+          </div>
+          <div class="prod-title">Beras Ramos Wangi 5kg</div>
+          <div class="prod-barcode">8991001200341</div>
+          <div class="prod-price-row">
+            <span class="prod-price">Rp 72.000</span>
+            <button class="add-to-cart-btn">
+              <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Product 3 (In Cart: 5x) -->
+        <div class="product-card">
+          <div class="product-img-box">
+            <span class="stock-badge-tag safe">Stok: 84</span>
+            <svg viewBox="0 0 24 24"><path d="M18.06 22.99h1.66c.84 0 1.53-.64 1.63-1.48l1.32-11.45c.12-1.04-.69-1.96-1.74-1.96H3.07c-1.05 0-1.86.92-1.74 1.96l1.32 11.45c.1.84.79 1.48 1.63 1.48h1.66c.89 0 1.63-.69 1.7-1.58l.42-5.41h7.88l.42 5.41c.07.89.81 1.58 1.7 1.58z"/></svg>
+          </div>
+          <div class="prod-title">Indomie Goreng Spesial</div>
+          <div class="prod-barcode">8998866200109</div>
+          <div class="prod-price-row">
+            <span class="prod-price">Rp 3.500</span>
+            <div class="qty-counter-badge">x5</div>
+          </div>
+        </div>
+
+        <!-- Product 4 -->
+        <div class="product-card">
+          <div class="product-img-box">
+            <span class="stock-badge-tag safe">Stok: 42</span>
+            <svg viewBox="0 0 24 24"><path d="M5 2c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2H5zm0 4h14v12H5V6z"/></svg>
+          </div>
+          <div class="prod-title">Teh Botol Sosro Kotak 250ml</div>
+          <div class="prod-barcode">8992388100018</div>
+          <div class="prod-price-row">
+            <span class="prod-price">Rp 4.000</span>
+            <button class="add-to-cart-btn">
+              <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Product 5 (Stock Warning) -->
+        <div class="product-card">
+          <div class="product-img-box">
+            <span class="stock-badge-tag warning">Sisa: 2</span>
+            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2z"/></svg>
+          </div>
+          <div class="prod-title">Gula Pasir Gulaku Kuning 1kg</div>
+          <div class="prod-barcode">8995123490011</div>
+          <div class="prod-price-row">
+            <span class="prod-price">Rp 17.500</span>
+            <button class="add-to-cart-btn">
+              <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Product 6 (Stock Warning) -->
+        <div class="product-card">
+          <div class="product-img-box">
+            <span class="stock-badge-tag warning">Sisa: 3</span>
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
+          </div>
+          <div class="prod-title">Telur Ayam Negeri 1kg</div>
+          <div class="prod-barcode">8990001928371</div>
+          <div class="prod-price-row">
+            <span class="prod-price">Rp 28.000</span>
+            <button class="add-to-cart-btn">
+              <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Sticky Cart Summary Bar -->
+    <div class="floating-cart-bar">
+      <div class="cart-summary-left">
+        <div class="cart-icon-bubble">
+          <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+          <span class="cart-count-pill">4</span>
+        </div>
+        <div class="cart-price-col">
+          <span class="cart-item-count-label">4 Macam Barang</span>
+          <span class="cart-total-amount">Rp 135.000</span>
+        </div>
+      </div>
+      <button class="checkout-btn">
+        Checkout
+        <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+      </button>
+    </div>
+
+    <!-- Persistent Bottom Bar (Melengkung Cekung di Tengah) -->
+    <div class="bottom-bar-wrapper">
+      <svg class="bottom-bar-svg-bg" viewBox="0 0 390 72" preserveAspectRatio="none">
+        <path d="M 0,0 L 141,0 C 149,0 151.5,14.5 156,22.5 C 164.5,36.5 178.5,45 195,45 C 211.5,45 225.5,36.5 234,22.5 C 238.5,14.5 241,0 249,0 L 390,0 L 390,72 L 0,72 Z" fill="var(--bg-white)" stroke="var(--border-stroke)" stroke-width="1"/>
+      </svg>
+      <div class="bottom-nav-surface">
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          </div>
+          <span class="nav-tab-label">Dashboard</span>
+        </a>
+
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-1 18H5V9h14v11zm1-13H4V4h16v3z"/></svg>
+          </div>
+          <span class="nav-tab-label">Barang</span>
+        </a>
+
+        <!-- Hero Kasir Button ACTIVE -->
+        <div class="hero-pos-slot">
+          <a class="hero-kasir-btn-active">
+            <div class="hero-kasir-inner-active">
+              <svg viewBox="0 0 24 24"><path d="M19 2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 16H5V7h14v11zm-2-7H7v-2h10v2zm-4 4H7v-2h6v2z"/></svg>
+              <span class="hero-kasir-text-active">KASIR</span>
+            </div>
+          </a>
+        </div>
+
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z"/></svg>
+          </div>
+          <span class="nav-tab-label">Buku Kas</span>
+        </a>
+
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/></svg>
+          </div>
+          <span class="nav-tab-label">Riwayat</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Android Nav Bar -->
+    <div class="android-nav-handle">
+      <div class="nav-pill"></div>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - 10 Splash Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=PT+Serif:ital,wght@1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #0ea5e9;
+      --sky-container: #e0f2fe;
+      --bg-white: #ffffff;
+      --border-stroke: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'PT Serif', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: var(--bg-white);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Android Status Bar */
+    .status-bar {
+      height: 40px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      z-index: 10;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-icons svg {
+      width: 15px;
+      height: 15px;
+      fill: var(--text-primary);
+    }
+
+    /* Splash Body */
+    .splash-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 40px 24px;
+    }
+
+    .center-branding {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    .app-icon-box {
+      width: 82px;
+      height: 82px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 16px 32px -8px rgba(2, 132, 199, 0.45);
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .app-icon-box svg {
+      width: 42px;
+      height: 42px;
+      fill: #ffffff;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: baseline;
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .brand-kharis {
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+    }
+
+    .brand-mart {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-style: italic;
+      color: var(--primary);
+      margin-left: 3px;
+      font-size: 38px;
+    }
+
+    .brand-tagline {
+      font-size: 14px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    /* Minimalist Loading Spinner */
+    .spinner-ring {
+      width: 24px;
+      height: 24px;
+      border: 2.5px solid var(--sky-container);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-top: 36px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .footer-version {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      font-weight: 600;
+    }
+
+    .android-nav-handle {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-pill {
+      width: 120px;
+      height: 4px;
+      background-color: var(--text-tertiary);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-splash">
+    <div class="status-bar">
+      <span>09:41</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 24 24"><path d="M12 3C7.5 3 3.7 4.9 1 8l11 13L23 8c-2.7-3.1-6.5-5-11-5z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 4h3v16h-3V4zM11 9h3v11h-3V9zM5 14h3v6H5v-6z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 7H7c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-1 8H8V9h8v6zm4-5h1v4h-1z"/></svg>
+      </div>
+    </div>
+
+    <div class="splash-content">
+      <div></div>
+
+      <div class="center-branding">
+        <div class="app-icon-box">
+          <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+        </div>
+        <div class="brand-title">
+          <span class="brand-kharis">Kharis</span><span class="brand-mart">mart</span>
+        </div>
+        <p class="brand-tagline">Toko Kharisma POS</p>
+
+        <div class="spinner-ring"></div>
+      </div>
+
+      <div class="footer-version">
+        v1.10.6 • Sistem Kasir Offline-First
+      </div>
+    </div>
+
+    <div class="android-nav-handle">
+      <div class="nav-pill"></div>
+    </div>
+  </div>
+
+</body>
+</html>

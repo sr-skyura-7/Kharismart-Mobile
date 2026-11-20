@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - 13 Manajemen Staf & Akses</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #0ea5e9;
+      --sky-container: #e0f2fe;
+      --sky-whisper: #f0f9ff;
+      --bg-white: #ffffff;
+      --bg-offwhite: #f8fafc;
+      --surface-variant: #f1f5f9;
+      --border-stroke: #e2e8f0;
+      --divider-color: #eef2f6;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-safe: #10b981;
+      --status-safe-bg: #d1fae5;
+      --status-warning: #f59e0b;
+      --status-danger: #ef4444;
+      --status-danger-bg: #fee2e2;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: var(--bg-offwhite);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 40px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-white);
+      z-index: 10;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-icons svg {
+      width: 15px;
+      height: 15px;
+      fill: var(--text-primary);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-white);
+      border-bottom: 1px solid var(--border-stroke);
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface-variant);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .back-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--text-primary);
+    }
+
+    .screen-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .add-staff-btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .add-staff-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: #ffffff;
+    }
+
+    /* Body */
+    .body-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: none;
+    }
+
+    .body-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* RBAC Security Info Banner */
+    .rbac-info-banner {
+      background: var(--sky-container);
+      border: 1px solid rgba(2, 132, 199, 0.3);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .rbac-info-banner svg {
+      width: 20px;
+      height: 20px;
+      fill: var(--primary);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .rbac-text {
+      font-size: 11.5px;
+      color: #0369a1;
+      line-height: 1.4;
+      font-weight: 600;
+    }
+
+    /* Staff Cards */
+    .staff-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-stroke);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    .staff-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .staff-profile-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .staff-avatar-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--sky-container);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .staff-avatar-box.admin {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #ffffff;
+    }
+
+    .staff-info-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .staff-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .staff-username {
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .staff-status-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .staff-status-pill.active {
+      background: var(--status-safe-bg);
+      color: var(--status-safe);
+    }
+
+    .staff-status-pill.inactive {
+      background: var(--status-danger-bg);
+      color: var(--status-danger);
+    }
+
+    .permissions-tags-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .perm-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-variant);
+      color: var(--text-secondary);
+    }
+
+    .perm-tag.highlight {
+      background: var(--sky-whisper);
+      color: var(--primary);
+      border: 1px solid var(--sky-container);
+    }
+
+    .staff-actions-row {
+      display: flex;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--divider-color);
+    }
+
+    .action-btn-sm {
+      flex: 1;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-stroke);
+      background: var(--bg-white);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .action-btn-sm svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--text-secondary);
+    }
+
+    .android-nav-handle {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-white);
+    }
+
+    .nav-pill {
+      width: 120px;
+      height: 4px;
+      background-color: var(--text-tertiary);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-staff-management">
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>09:41</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 24 24"><path d="M12 3C7.5 3 3.7 4.9 1 8l11 13L23 8c-2.7-3.1-6.5-5-11-5z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 4h3v16h-3V4zM11 9h3v11h-3V9zM5 14h3v6H5v-6z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 7H7c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-1 8H8V9h8v6zm4-5h1v4h-1z"/></svg>
+      </div>
+    </div>
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="top-left">
+        <button class="back-btn">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="screen-title">Manajemen Staf & Akses</span>
+      </div>
+      <button class="add-staff-btn">
+        <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        + Kasir
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="body-content">
+      <!-- RBAC Security Info -->
+      <div class="rbac-info-banner">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+        <div class="rbac-text">
+          <strong>Keamanan Hak Akses:</strong> Kasir hanya dapat mengakses POS, katalog produk, dan pelunasan kasbon. Akses analitik, buku kas, dan reset data dibatasi khusus untuk Admin.
+        </div>
+      </div>
+
+      <!-- Staff 1: Admin -->
+      <div class="staff-card">
+        <div class="staff-card-top">
+          <div class="staff-profile-group">
+            <div class="staff-avatar-box admin">AF</div>
+            <div class="staff-info-col">
+              <span class="staff-name">Ahmad Fauzi</span>
+              <span class="staff-username">@ahmad • Administrator</span>
+            </div>
+          </div>
+          <span class="staff-status-pill active">Aktif</span>
+        </div>
+
+        <div class="permissions-tags-row">
+          <span class="perm-tag highlight">Akses Penuh Finansial</span>
+          <span class="perm-tag highlight">Reset Data & Backup</span>
+          <span class="perm-tag">Kelola Staf</span>
+        </div>
+
+        <div class="staff-actions-row">
+          <button class="action-btn-sm">
+            <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+            Ubah PIN
+          </button>
+          <button class="action-btn-sm">
+            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+            Edit Profil
+          </button>
+        </div>
+      </div>
+
+      <!-- Staff 2: Kasir Aktif -->
+      <div class="staff-card">
+        <div class="staff-card-top">
+          <div class="staff-profile-group">
+            <div class="staff-avatar-box">BS</div>
+            <div class="staff-info-col">
+              <span class="staff-name">Budi Santoso</span>
+              <span class="staff-username">@budi • Kasir Shift Pagi</span>
+            </div>
+          </div>
+          <span class="staff-status-pill active">Aktif</span>
+        </div>
+
+        <div class="permissions-tags-row">
+          <span class="perm-tag">Kasir POS</span>
+          <span class="perm-tag">Katalog Barang</span>
+          <span class="perm-tag">Buku Piutang</span>
+        </div>
+
+        <div class="staff-actions-row">
+          <button class="action-btn-sm">
+            <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+            Reset PIN
+          </button>
+          <button class="action-btn-sm">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg>
+            Nonaktifkan
+          </button>
+        </div>
+      </div>
+
+      <!-- Staff 3: Kasir Nonaktif -->
+      <div class="staff-card" style="opacity: 0.75;">
+        <div class="staff-card-top">
+          <div class="staff-profile-group">
+            <div class="staff-avatar-box" style="background: var(--surface-variant); color: var(--text-tertiary);">SR</div>
+            <div class="staff-info-col">
+              <span class="staff-name">Siti Rahma</span>
+              <span class="staff-username">@siti • Kasir Shift Sore</span>
+            </div>
+          </div>
+          <span class="staff-status-pill inactive">Nonaktif</span>
+        </div>
+
+        <div class="permissions-tags-row">
+          <span class="perm-tag">Kasir POS (Terkunci)</span>
+        </div>
+
+        <div class="staff-actions-row">
+          <button class="action-btn-sm" style="color: var(--primary); font-weight: 800;">
+            Aktifkan Akun Kasir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="android-nav-handle">
+      <div class="nav-pill"></div>
+    </div>
+  </div>
+
+</body>
+</html>

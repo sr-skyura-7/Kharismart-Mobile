@@ -352,93 +352,16 @@ fun InventoryScreen(
                 }
             }
 
-            // Layout & Product Count Header Bar
-            Row(
+            // Product Count Header
+            Text(
+                text = if (uiState.products.isEmpty()) "0 Produk" else "${uiState.products.size} Produk",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = TextSecondary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (uiState.products.isEmpty()) "0 Produk" else "${uiState.products.size} Produk",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = TextSecondary
-                )
-
-                // Layout Switcher: List vs 2 Kolom
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = SurfaceVariant,
-                    border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // List Mode Button
-                        Surface(
-                            onClick = {
-                                if (isGridView) {
-                                    isGridView = false
-                                    coroutineScope.launch { prefs.setInventoryLayoutMode("LIST") }
-                                }
-                            },
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (!isGridView) OceanBluePrimary else Color.Transparent,
-                            contentColor = if (!isGridView) Color.White else TextSecondary
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ViewList,
-                                    contentDescription = "Tampilan List",
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Text(
-                                    text = "List",
-                                    fontSize = 11.sp,
-                                    fontWeight = if (!isGridView) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
-                        }
-
-                        // 2 Kolom Grid Button
-                        Surface(
-                            onClick = {
-                                if (!isGridView) {
-                                    isGridView = true
-                                    coroutineScope.launch { prefs.setInventoryLayoutMode("GRID") }
-                                }
-                            },
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (isGridView) OceanBluePrimary else Color.Transparent,
-                            contentColor = if (isGridView) Color.White else TextSecondary
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.GridView,
-                                    contentDescription = "Tampilan 2 Kolom",
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Text(
-                                    text = "2 Kolom",
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isGridView) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            )
 
             // Product List / Grid
             Box(

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kharismart Mobile - Full UI Kit & Prototyping System for Figma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=PT+Serif:ital,wght@1,700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #0ea5e9;
+      --sky-vibrant: #38bdf8;
+      --sky-container: #e0f2fe;
+      --bg-canvas: #0b0f19;
+      --bg-card: #1e293b;
+      --bg-white: #ffffff;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'PT Serif', serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: auto;
+    }
+
+    /* Presentation Header Toolbar */
+    .figma-toolbar {
+      position: sticky;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 14px;
+      border-radius: 12px;
+    }
+
+    .brand-logo-pill svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--sky-vibrant);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      display: flex;
+      align-items: baseline;
+    }
+
+    .brand-title .kharis { font-weight: 800; color: #ffffff; }
+    .brand-title .mart { font-family: var(--font-serif); font-style: italic; font-weight: 700; color: var(--sky-vibrant); margin-left: 2px; }
+
+    .project-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sky-vibrant);
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .section-nav-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover, .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .figma-guide-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+
+    .figma-guide-btn svg { width: 16px; height: 16px; fill: #ffffff; }
+
+    /* Canvas Container */
+    .figma-canvas-container {
+      flex: 1;
+      padding: 36px 32px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    .canvas-heading-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .canvas-main-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .canvas-subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 900px;
+      line-height: 1.5;
+    }
+
+    /* Section Group Title */
+    .section-header-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 16px;
+    }
+
+    .section-header-title .count-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Horizontal Artboards Row */
+    .artboards-row {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 40px;
+      overflow-x: auto;
+      padding-bottom: 24px;
+      scrollbar-width: thin;
+      scrollbar-color: #334155 #0f172a;
+    }
+
+    .artboard-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .artboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .artboard-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .artboard-dim {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .artboard-open-link {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--sky-vibrant);
+      text-decoration: none;
+    }
+
+    .artboard-iframe {
+      width: 412px;
+      height: 892px;
+      border: none;
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 10px #1e293b;
+      background: #ffffff;
+      display: block;
+    }
+
+    .artboard-iframe-wide {
+      width: 100%;
+      height: 720px;
+      border: none;
+      border-radius: 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 8px #1e293b;
+      background: #ffffff;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Presentation Toolbar -->
+  <header class="figma-toolbar">
+    <div class="toolbar-left">
+      <div class="brand-logo-pill">
+        <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+        <div class="brand-title">
+          <span class="kharis">Kharis</span><span class="mart">mart</span>
+        </div>
+      </div>
+      <span class="project-badge">Full Figma UI & Prototyping Kit</span>
+    </div>
+
+    <div class="section-nav-tabs">
+      <a href="#section-screens" class="tab-btn">📱 Layar Utama & Sub-Menu</a>
+      <a href="#section-dialogs" class="tab-btn">💬 Pop-Up Dialog</a>
+      <a href="#section-buttons" class="tab-btn">🔘 State Tombol (Klik/Idle)</a>
+      <a href="#section-loading" class="tab-btn">⏳ Loading & Prototype</a>
+    </div>
+
+    <div class="toolbar-right">
+      <a href="./PANDUAN_IMPORT_FIGMA.md" target="_blank" class="figma-guide-btn">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        Panduan Prototyping
+      </a>
+    </div>
+  </header>
+
+  <!-- Canvas Container -->
+  <main class="figma-canvas-container">
+    <div class="canvas-heading-block">
+      <h1 class="canvas-main-title">
+        🎨 Kharismart Mobile Design System & Prototyping Canvas
+      </h1>
+      <p class="canvas-subtitle">
+        Koleksi lengkap seluruh antarmuka: Splash screen, Layar Utama, Halaman Menu Toko, Sub-Menu Form/Staf, 8 Tampilan Pop-up Dialog, Lembar Variasi State Tombol (Default vs Klik), serta 3 Layar Transisi Loading Screen untuk pembuatan Prototype interaktif di Figma.
+      </p>
+    </div>
+
+    <!-- ==========================================
+         SECTION 1: LAYAR UTAMA & SUB-MENU (13 FRAMES)
+         ========================================== -->
+    <section id="section-screens">
+      <h2 class="section-header-title">
+        📱 Bagian 1: Halaman Menu Utama & Sub-Menu
+        <span class="count-pill">13 Layar Penuh</span>
+      </h2>
+
+      <div class="artboards-row">
+        <!-- 10. Splash Screen -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>10. Splash Branding Screen</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/10_splash_screen.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/10_splash_screen.html"></iframe>
+        </div>
+
+        <!-- 01. Lock Screen -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>01. Layar Kunci & PIN Numpad</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/01_lock_screen.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/01_lock_screen.html"></iframe>
+        </div>
+
+        <!-- 02. Dashboard -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>02. Dashboard Analitik & Kas Fisik</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/02_dashboard.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/02_dashboard.html"></iframe>
+        </div>
+
+        <!-- 11. Store Menu Screen -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>11. Halaman Menu & Fitur Toko</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/11_store_menu.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/11_store_menu.html"></iframe>
+        </div>
+
+        <!-- 03. POS Screen -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>03. Point of Sale (POS Kasir)</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/03_pos_cashier.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/03_pos_cashier.html"></iframe>
+        </div>
+
+        <!-- 04. Checkout Modal -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>04. Checkout & Split Payment Sheet</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/04_pos_checkout.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/04_pos_checkout.html"></iframe>
+        </div>
+
+        <!-- 05. Inventory Screen -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>05. Master Inventaris Barang</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/05_inventory.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/05_inventory.html"></iframe>
+        </div>
+
+        <!-- 12. Add/Edit Product -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>12. Form Tambah & Edit Produk</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/12_add_edit_product.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/12_add_edit_product.html"></iframe>
+        </div>
+
+        <!-- 06. Debt Ledger -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>06. Buku Piutang & Kasbon</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/06_debt_ledger.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/06_debt_ledger.html"></iframe>
+        </div>
+
+        <!-- 07. Finance Screen -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>07. Buku Kas & Finansial</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/07_finance.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/07_finance.html"></iframe>
+        </div>
+
+        <!-- 08. History & Receipt -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>08. Riwayat & Cetak Struk 58mm</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/08_history_receipt.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/08_history_receipt.html"></iframe>
+        </div>
+
+        <!-- 13. Staff Management -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>13. Manajemen Staf & Hak Akses</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/13_staff_management.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/13_staff_management.html"></iframe>
+        </div>
+
+        <!-- 09. Store Settings -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>09. Pengaturan & Preferensi Toko</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/09_settings.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/09_settings.html"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         SECTION 2: POP-UP & MODAL DIALOGS (8 FRAMES)
+         ========================================== -->
+    <section id="section-dialogs">
+      <h2 class="section-header-title">
+        💬 Bagian 2: Tampilan Pop-Up & Modal Dialog
+        <span class="count-pill">8 Pop-up Dialog</span>
+      </h2>
+
+      <div class="artboards-row">
+        <!-- P1: Checkout Success Dialog -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>P1. Pop-up Checkout Sukses</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/dialogs/dialog_checkout_success.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/dialogs/dialog_checkout_success.html"></iframe>
+        </div>
+
+        <!-- P2: Camera Scanner Dialog -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>P2. Pop-up Scanner Kamera Barcode</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/dialogs/dialog_camera_scanner.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/dialogs/dialog_camera_scanner.html"></iframe>
+        </div>
+
+        <!-- P3: Restock Dialog -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>P3. Pop-up Kulakan / Restock</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/dialogs/dialog_restock.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/dialogs/dialog_restock.html"></iframe>
+        </div>
+
+        <!-- P4: Stock Opname Dialog -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>P4. Pop-up Penyesuaian Opname</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/dialogs/dialog_stock_opname.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/dialogs/dialog_stock_opname.html"></iframe>
+        </div>
+
+        <!-- P5: Pay Debt Dialog -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>P5. Pop-up Bayar Cicilan Kasbon</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/dialogs/dialog_pay_debt.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/dialogs/dialog_pay_debt.html"></iframe>
+        </div>
+
+        <!-- P6: Add Finance Dialog -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>P6. Pop-up Catat Mutasi Kas</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/dialogs/dialog_add_finance.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/dialogs/dialog_add_finance.html"></iframe>
+        </div>
+
+        <!-- P7: Category Manage Dialog -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>P7. Pop-up Kelola Kategori</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/dialogs/dialog_category_manage.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/dialogs/dialog_category_manage.html"></iframe>
+        </div>
+
+        <!-- P8: Edit Target Dialog -->
+        <div class="artboard-wrapper">
+          <div class="artboard-header">
+            <div class="artboard-title"><span>P8. Pop-up Ubah Target Omset</span><span class="artboard-dim">412 × 892</span></div>
+            <a href="./screens/dialogs/dialog_edit_target.html" target="_blank" class="artboard-open-link">Buka ↗</a>
+          </div>
+          <iframe class="artboard-iframe" src="./screens/dialogs/dialog_edit_target.html"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         SECTION 3: BUTTON STATES & INTERACTIVE KIT
+         ========================================== -->
+    <section id="section-buttons">
+      <h2 class="section-header-title">
+        🔘 Bagian 3: Lembar State Tombol Interaktif (Component Variants Kit)
+        <span class="count-pill">Figma Interactive Components</span>
+      </h2>
+      <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13px; color: var(--text-secondary);">Mencakup status: <strong>Default (Idle)</strong>, <strong>Hover</strong>, <strong>Pressed (Saat Di-klik)</strong>, dan <strong>Disabled</strong> untuk seluruh varian tombol di aplikasi.</span>
+        <a href="./screens/components/button_states_uikit.html" target="_blank" class="artboard-open-link">Buka Sendiri di Tab Baru ↗</a>
+      </div>
+      <iframe class="artboard-iframe-wide" src="./screens/components/button_states_uikit.html"></iframe>
+    </section>
+
+    <!-- ==========================================
+         SECTION 4: LOADING SCREENS & PROTOTYPE TRANSITIONS
+         ========================================== -->
+    <section id="section-loading">
+      <h2 class="section-header-title">
+        ⏳ Bagian 4: Layar Loading & Transisi Prototype
+        <span class="count-pill">3 Layar Transisi</span>
+      </h2>
+      <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13px; color: var(--text-secondary);">Gunakan trigger <em>After Delay</em> pada Figma Prototype untuk mensimulasikan waktu pemrosesan transaksi atomik Room DB dan skeleton shimmer.</span>
+        <a href="./screens/14_loading_screens.html" target="_blank" class="artboard-open-link">Buka Sendiri di Tab Baru ↗</a>
+      </div>
+      <iframe class="artboard-iframe-wide" src="./screens/14_loading_screens.html"></iframe>
+    </section>
+  </main>
+
+</body>
+</html>

@@ -44,6 +44,11 @@ fun KharismartBrandText(
 ) {
     val kharisText = if (capitalize) "Kharis" else "kharis"
     val martText = "mart"
+    // Optical size compensation for PT Serif Bold Italic:
+    // Serif italic has a naturally smaller x-height (~46% em) than Roboto Sans-Serif (~53% em)
+    // and narrower stroke weight. Scaling by 1.18x balances the optical weight and height
+    // so "mart" aligns cleanly with "kharis".
+    val martFontSize = (fontSize.value * 1.18f).sp
 
     Row(
         modifier = modifier,
@@ -57,18 +62,20 @@ fun KharismartBrandText(
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.SansSerif,
             color = textColor,
-            letterSpacing = (-0.5).sp
+            letterSpacing = (-0.5).sp,
+            modifier = Modifier.alignByBaseline()
         )
 
         // Second word: "mart" - Stylized, dynamic italic serif (PT Serif Bold Italic)
         Text(
             text = martText,
-            fontSize = fontSize,
+            fontSize = martFontSize,
             fontWeight = FontWeight.Bold,
             fontStyle = FontStyle.Italic,
             fontFamily = BrandSerifFontFamily,
             color = accentColor,
-            letterSpacing = 0.5.sp
+            letterSpacing = 0.5.sp,
+            modifier = Modifier.alignByBaseline()
         )
     }
 }

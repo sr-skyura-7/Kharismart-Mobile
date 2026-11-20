@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - Pop-up Kulakan / Restock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --sky-container: #e0f2fe;
+      --bg-white: #ffffff;
+      --border-stroke: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-safe: #10b981;
+      --status-safe-bg: #d1fae5;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+
+    .dialog-card {
+      width: 100%;
+      background: var(--bg-white);
+      border-radius: 24px;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .dialog-header {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dialog-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .product-target-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .current-stock-info {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* Form Inputs */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .input-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .input-field {
+      height: 44px;
+      border: 1.5px solid var(--border-stroke);
+      border-radius: 12px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+    }
+
+    .input-field input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    /* Calculation Highlight */
+    .total-cost-box {
+      background: var(--sky-container);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total-cost-left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cost-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #0369a1;
+    }
+
+    .cost-amount {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0369a1;
+    }
+
+    .stock-badge-new {
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Dialog Actions */
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-cancel {
+      flex: 1;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border-stroke);
+      background: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      flex: 2;
+      height: 44px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-popup-restock">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h3 class="dialog-title">Restock / Kulakan Barang</h3>
+        <span class="product-target-name">Minyak Goreng Bimoli 2L</span>
+        <span class="current-stock-info">Stok Saat Ini: 18 Pouch</span>
+      </div>
+
+      <!-- Quantity to Add -->
+      <div class="input-group">
+        <label class="input-label">Jumlah Barang Masuk</label>
+        <div class="input-field">
+          <input type="text" value="24">
+          <span style="font-size: 12px; font-weight: 700; color: var(--text-tertiary);">Pouch</span>
+        </div>
+      </div>
+
+      <!-- Cost Price Input -->
+      <div class="input-group">
+        <label class="input-label">Harga Modal Satuan (HPP Baru)</label>
+        <div class="input-field">
+          <input type="text" value="Rp 33.500">
+        </div>
+      </div>
+
+      <!-- Total Cost Highlight -->
+      <div class="total-cost-box">
+        <div class="total-cost-left">
+          <span class="cost-label">Total Beban Kulakan (Kas Keluar)</span>
+          <span class="cost-amount">Rp 804.000</span>
+        </div>
+        <span class="stock-badge-new">Total: 42 Pouch</span>
+      </div>
+
+      <!-- Notes Field -->
+      <div class="input-group">
+        <label class="input-label">Keterangan / Nama Supplier</label>
+        <div class="input-field">
+          <input type="text" value="Grosir Sembako Berkah Jaya">
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="dialog-actions">
+        <button class="btn-cancel">Batal</button>
+        <button class="btn-submit">Simpan Restock</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

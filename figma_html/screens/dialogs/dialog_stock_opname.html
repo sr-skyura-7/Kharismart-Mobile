@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - Pop-up Stock Opname</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --bg-white: #ffffff;
+      --border-stroke: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-danger: #ef4444;
+      --status-danger-bg: #fee2e2;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+
+    .dialog-card {
+      width: 100%;
+      background: var(--bg-white);
+      border-radius: 24px;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .dialog-header {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dialog-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .product-target-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .current-stock-info {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .input-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .input-field {
+      height: 44px;
+      border: 1.5px solid var(--border-stroke);
+      border-radius: 12px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+    }
+
+    .input-field input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    /* Selisih Stock Alert Box */
+    .selisih-box {
+      background: var(--status-danger-bg);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .selisih-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #991b1b;
+    }
+
+    .selisih-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--status-danger);
+    }
+
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-cancel {
+      flex: 1;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border-stroke);
+      background: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      flex: 2;
+      height: 44px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-popup-stock-opname">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h3 class="dialog-title">Stock Opname (Audit Fisik)</h3>
+        <span class="product-target-name">Telur Ayam Negeri 1kg</span>
+        <span class="current-stock-info">Stok Tercatat Sistem: 5 kg</span>
+      </div>
+
+      <!-- Real Count Input -->
+      <div class="input-group">
+        <label class="input-label">Stok Fisik Ditemukan Riil</label>
+        <div class="input-field">
+          <input type="text" value="3">
+          <span style="font-size: 12px; font-weight: 700; color: var(--text-tertiary);">kg</span>
+        </div>
+      </div>
+
+      <!-- Selisih Difference -->
+      <div class="selisih-box">
+        <span class="selisih-label">Selisih Koreksi Stok</span>
+        <span class="selisih-val">-2 kg (Berkurang)</span>
+      </div>
+
+      <!-- Reason Note -->
+      <div class="input-group">
+        <label class="input-label">Alasan Penyesuaian</label>
+        <div class="input-field">
+          <input type="text" value="2 butir retak & bocor saat penataan rak">
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="btn-cancel">Batal</button>
+        <button class="btn-submit">Simpan Opname</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

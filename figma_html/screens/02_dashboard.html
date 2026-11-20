@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - 02 Dashboard Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=PT+Serif:ital,wght@1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #0ea5e9;
+      --sky-vibrant: #38bdf8;
+      --sky-soft: #7dd3fc;
+      --sky-container: #e0f2fe;
+      --sky-whisper: #f0f9ff;
+      --bg-white: #ffffff;
+      --bg-offwhite: #f8fafc;
+      --surface-variant: #f1f5f9;
+      --border-stroke: #e2e8f0;
+      --divider-color: #eef2f6;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-safe: #10b981;
+      --status-safe-bg: #d1fae5;
+      --status-warning: #f59e0b;
+      --status-warning-bg: #fef3c7;
+      --status-danger: #ef4444;
+      --status-danger-bg: #fee2e2;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'PT Serif', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: var(--bg-offwhite);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Android Status Bar */
+    .status-bar {
+      height: 38px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-white);
+      z-index: 10;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-icons svg {
+      width: 15px;
+      height: 15px;
+      fill: var(--text-primary);
+    }
+
+    /* Top App Bar */
+    .top-app-bar {
+      height: 60px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-white);
+      border-bottom: 1px solid var(--border-stroke);
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-logo-icon svg {
+      width: 20px;
+      height: 20px;
+      fill: #ffffff;
+    }
+
+    .brand-text-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-name {
+      display: flex;
+      align-items: baseline;
+      font-size: 18px;
+      line-height: 1.1;
+    }
+
+    .brand-kharis {
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .brand-mart {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-style: italic;
+      color: var(--primary);
+      margin-left: 2px;
+      font-size: 20px;
+    }
+
+    .staff-subtitle {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-stroke);
+      background: var(--bg-white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--text-secondary);
+    }
+
+    .lock-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-stroke);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--status-danger);
+      cursor: pointer;
+    }
+
+    .lock-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--status-danger);
+    }
+
+    /* Scrollable Content Container */
+    .scrollable-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scrollbar-width: none;
+    }
+
+    .scrollable-body::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* 1. Target Progress Hero Card */
+    .target-hero-card {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      border-radius: 24px;
+      padding: 20px;
+      color: #ffffff;
+      box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .target-hero-card::after {
+      content: '';
+      position: absolute;
+      top: -30px;
+      right: -30px;
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    .target-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .target-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      width: fit-content;
+      backdrop-filter: blur(4px);
+    }
+
+    .target-current-rev {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-top: 4px;
+    }
+
+    .target-goal {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 500;
+    }
+
+    /* Circular SVG Ring */
+    .progress-ring-container {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      flex-shrink: 0;
+    }
+
+    .progress-ring-svg {
+      transform: rotate(-90deg);
+      width: 76px;
+      height: 76px;
+    }
+
+    .progress-ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.2);
+      stroke-width: 7;
+    }
+
+    .progress-ring-val {
+      fill: none;
+      stroke: #38bdf8;
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-dasharray: 201;
+      stroke-dashoffset: 50; /* ~75% */
+    }
+
+    .ring-percentage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    /* 2. Physical Cash Drawer Hero */
+    .cash-drawer-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-stroke);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+    }
+
+    .cash-drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .cash-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cash-icon-pill {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--status-safe-bg);
+      color: var(--status-safe);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cash-icon-pill svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--status-safe);
+    }
+
+    .cash-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .cash-drawer-link {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .cash-amount-hero {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+      margin-bottom: 14px;
+    }
+
+    .cash-breakdown-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--divider-color);
+    }
+
+    .breakdown-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .breakdown-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+    }
+
+    .breakdown-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .breakdown-val.plus {
+      color: var(--status-safe);
+    }
+
+    .breakdown-val.minus {
+      color: var(--status-danger);
+    }
+
+    /* 3. Metric Dual Cards */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-stroke);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .metric-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .metric-icon-small {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .metric-icon-small.safe {
+      background: var(--status-safe-bg);
+    }
+
+    .metric-icon-small.safe svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--status-safe);
+    }
+
+    .metric-icon-small.warning {
+      background: var(--status-warning-bg);
+    }
+
+    .metric-icon-small.warning svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--status-warning);
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .metric-subtitle {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* 4. Section Headers */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .section-link {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    /* Low Stock Warning Card */
+    .warning-box {
+      background: var(--bg-white);
+      border: 1px solid var(--border-stroke);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .stock-warning-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--divider-color);
+    }
+
+    .stock-warning-row:last-child {
+      border-bottom: none;
+    }
+
+    .product-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .product-stock-count {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .stock-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .stock-pill.danger {
+      background: var(--status-danger-bg);
+      color: var(--status-danger);
+    }
+
+    .stock-pill.warning {
+      background: var(--status-warning-bg);
+      color: var(--status-warning);
+    }
+
+    .stock-pill.safe {
+      background: var(--status-safe-bg);
+      color: var(--status-safe);
+    }
+
+    /* 5. Top Selling Products */
+    .top-products-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-stroke);
+      border-radius: 18px;
+      padding: 8px 16px;
+    }
+
+    .top-prod-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--divider-color);
+    }
+
+    .top-prod-row:last-child {
+      border-bottom: none;
+    }
+
+    .rank-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--sky-container);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .top-prod-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-prod-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .top-prod-sales {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .top-prod-revenue {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* =========================================
+       PERSISTENT BOTTOM NAVIGATION BAR
+       Exact match to KharismartBottomBar.kt
+       ========================================= */
+    .bottom-bar-wrapper {
+      position: relative;
+      height: 72px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .bottom-bar-svg-bg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 72px;
+      pointer-events: none;
+      filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.04));
+    }
+
+    .bottom-nav-surface {
+      width: 100%;
+      height: 72px;
+      background: transparent;
+      border-top: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 4px 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .nav-tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      flex: 1;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .nav-pill-box {
+      width: 54px;
+      height: 32px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+    }
+
+    .nav-tab-item.active .nav-pill-box {
+      background: var(--sky-container);
+    }
+
+    .nav-tab-item svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--text-secondary);
+    }
+
+    .nav-tab-item.active svg {
+      fill: var(--primary);
+    }
+
+    .nav-tab-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .nav-tab-item.active .nav-tab-label {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    /* Floating Center KASIR Hero Button */
+    .hero-pos-slot {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-kasir-btn {
+      position: absolute;
+      top: -26px;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: var(--bg-white);
+      padding: 3px;
+      box-shadow: 0 8px 18px rgba(2, 132, 199, 0.28);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      z-index: 2;
+    }
+
+    .hero-kasir-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--sky-container) 0%, var(--sky-container) 100%);
+      border: 2px solid rgba(2, 132, 199, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+    }
+
+    .hero-kasir-inner svg {
+      width: 34px;
+      height: 34px;
+      fill: var(--primary);
+    }
+
+    .hero-kasir-text {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      margin-top: 1px;
+    }
+
+    /* Android Nav Bar */
+    .android-nav-handle {
+      height: 18px;
+      background: var(--bg-white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-pill {
+      width: 120px;
+      height: 4px;
+      background-color: var(--text-tertiary);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-dashboard">
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>09:41</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 24 24"><path d="M12 3C7.5 3 3.7 4.9 1 8l11 13L23 8c-2.7-3.1-6.5-5-11-5z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 4h3v16h-3V4zM11 9h3v11h-3V9zM5 14h3v6H5v-6z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 7H7c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-1 8H8V9h8v6zm4-5h1v4h-1z"/></svg>
+      </div>
+    </div>
+
+    <!-- Top App Bar -->
+    <div class="top-app-bar">
+      <div class="brand-group">
+        <div class="brand-logo-icon">
+          <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+        </div>
+        <div class="brand-text-col">
+          <div class="brand-name">
+            <span class="brand-kharis">Kharis</span><span class="brand-mart">mart</span>
+          </div>
+          <span class="staff-subtitle">Ahmad Fauzi • Admin Toko</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" title="Pengaturan">
+          <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        </button>
+        <button class="lock-btn">
+          <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+          Kunci
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Body Content -->
+    <div class="scrollable-body">
+      <!-- 1. Target Progress Hero Card -->
+      <div class="target-hero-card">
+        <div class="target-info">
+          <span class="target-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></svg>
+            Target Omset November
+          </span>
+          <div class="target-current-rev">Rp 18.750.000</div>
+          <div class="target-goal">Dari target bulanan Rp 25.000.000</div>
+        </div>
+        <div class="progress-ring-container">
+          <svg class="progress-ring-svg" viewBox="0 0 76 76">
+            <circle class="progress-ring-bg" cx="38" cy="38" r="32" />
+            <circle class="progress-ring-val" cx="38" cy="38" r="32" />
+          </svg>
+          <div class="ring-percentage">75%</div>
+        </div>
+      </div>
+
+      <!-- 2. Physical Cash Drawer Hero -->
+      <div class="cash-drawer-card">
+        <div class="cash-drawer-header">
+          <div class="cash-title-wrap">
+            <div class="cash-icon-pill">
+              <svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+            </div>
+            <span class="cash-label">Saldo Kas Fisik di Laci</span>
+          </div>
+          <a href="#" class="cash-drawer-link">Buku Kas →</a>
+        </div>
+        <div class="cash-amount-hero">Rp 3.420.000</div>
+        <div class="cash-breakdown-grid">
+          <div class="breakdown-item">
+            <span class="breakdown-label">Penjualan Tunai</span>
+            <span class="breakdown-val plus">+Rp 2.850.000</span>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-label">Bayar Piutang</span>
+            <span class="breakdown-val plus">+Rp 820.000</span>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-label">Pemasukan Kas Lain</span>
+            <span class="breakdown-val plus">+Rp 150.000</span>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-label">Beban & Kulakan</span>
+            <span class="breakdown-val minus">-Rp 400.000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Metrics Dual Cards -->
+      <div class="metrics-row">
+        <div class="metric-card">
+          <div class="metric-card-top">
+            <span class="metric-name">Laba Bersih</span>
+            <div class="metric-icon-small safe">
+              <svg viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></svg>
+            </div>
+          </div>
+          <div class="metric-val">Rp 4.250.000</div>
+          <div class="metric-subtitle">Laba Kotor: Rp 6.100.000</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-card-top">
+            <span class="metric-name">Total Piutang</span>
+            <div class="metric-icon-small warning">
+              <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+            </div>
+          </div>
+          <div class="metric-val">Rp 1.150.000</div>
+          <div class="metric-subtitle">4 Pelanggan belum lunas</div>
+        </div>
+      </div>
+
+      <!-- 4. Low Stock Warning -->
+      <div class="section-header">
+        <span class="section-title">Peringatan Stok Menipis</span>
+        <a href="#" class="section-link">Kelola Stok →</a>
+      </div>
+      <div class="warning-box">
+        <div class="stock-warning-row">
+          <div class="product-meta">
+            <span class="product-title">Minyak Goreng Bimoli 2L</span>
+            <span class="product-stock-count">Sisa: 0 pouch • Min: 5 pouch</span>
+          </div>
+          <span class="stock-pill danger">Habis</span>
+        </div>
+        <div class="stock-warning-row">
+          <div class="product-meta">
+            <span class="product-title">Gula Pasir Gulaku 1kg</span>
+            <span class="product-stock-count">Sisa: 2 bungkus • Min: 8 bungkus</span>
+          </div>
+          <span class="stock-pill warning">Menipis</span>
+        </div>
+        <div class="stock-warning-row">
+          <div class="product-meta">
+            <span class="product-title">Telur Ayam Negeri 1kg</span>
+            <span class="product-stock-count">Sisa: 3 kg • Min: 10 kg</span>
+          </div>
+          <span class="stock-pill warning">Menipis</span>
+        </div>
+      </div>
+
+      <!-- 5. Top Selling Products -->
+      <div class="section-header">
+        <span class="section-title">Produk Terlaris Minggu Ini</span>
+      </div>
+      <div class="top-products-card">
+        <div class="top-prod-row">
+          <div class="rank-circle">#1</div>
+          <div class="top-prod-info">
+            <span class="top-prod-name">Indomie Goreng Spesial</span>
+            <span class="top-prod-sales">184 bungkus terjual</span>
+          </div>
+          <div class="top-prod-revenue">Rp 644.000</div>
+        </div>
+        <div class="top-prod-row">
+          <div class="rank-circle">#2</div>
+          <div class="top-prod-info">
+            <span class="top-prod-name">Le Minerale 600ml</span>
+            <span class="top-prod-sales">142 botol terjual</span>
+          </div>
+          <div class="top-prod-revenue">Rp 426.000</div>
+        </div>
+        <div class="top-prod-row">
+          <div class="rank-circle">#3</div>
+          <div class="top-prod-info">
+            <span class="top-prod-name">Kopi Kapal Api Spesial Mix</span>
+            <span class="top-prod-sales">96 sachet terjual</span>
+          </div>
+          <div class="top-prod-revenue">Rp 192.000</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Persistent Bottom Bar (Melengkung Cekung di Tengah) -->
+    <div class="bottom-bar-wrapper">
+      <svg class="bottom-bar-svg-bg" viewBox="0 0 390 72" preserveAspectRatio="none">
+        <path d="M 0,0 L 141,0 C 149,0 151.5,14.5 156,22.5 C 164.5,36.5 178.5,45 195,45 C 211.5,45 225.5,36.5 234,22.5 C 238.5,14.5 241,0 249,0 L 390,0 L 390,72 L 0,72 Z" fill="var(--bg-white)" stroke="var(--border-stroke)" stroke-width="1"/>
+      </svg>
+      <div class="bottom-nav-surface">
+        <!-- 1. Dashboard (Active) -->
+        <a class="nav-tab-item active">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          </div>
+          <span class="nav-tab-label">Dashboard</span>
+        </a>
+
+        <!-- 2. Barang (Inventaris) -->
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-1 18H5V9h14v11zm1-13H4V4h16v3z"/></svg>
+          </div>
+          <span class="nav-tab-label">Barang</span>
+        </a>
+
+        <!-- 3. Kasir Slot + Hero Button -->
+        <div class="hero-pos-slot">
+          <a class="hero-kasir-btn">
+            <div class="hero-kasir-inner">
+              <svg viewBox="0 0 24 24"><path d="M19 2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 16H5V7h14v11zm-2-7H7v-2h10v2zm-4 4H7v-2h6v2z"/></svg>
+              <span class="hero-kasir-text">KASIR</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- 4. Buku Kas -->
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z"/></svg>
+          </div>
+          <span class="nav-tab-label">Buku Kas</span>
+        </a>
+
+        <!-- 5. Riwayat Struk -->
+        <a class="nav-tab-item">
+          <div class="nav-pill-box">
+            <svg viewBox="0 0 24 24"><path d="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/></svg>
+          </div>
+          <span class="nav-tab-label">Riwayat</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Android Nav Bar -->
+    <div class="android-nav-handle">
+      <div class="nav-pill"></div>
+    </div>
+  </div>
+
+</body>
+</html>

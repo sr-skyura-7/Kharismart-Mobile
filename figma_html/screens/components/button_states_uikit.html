@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1200, initial-scale=1.0">
+  <title>Kharismart - Design System Button States & Interactive Component Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=PT+Serif:ital,wght@1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-pressed: #075985;
+      --primary-light: #0ea5e9;
+      --sky-container: #e0f2fe;
+      --sky-whisper: #f0f9ff;
+      --bg-canvas: #0b0f19;
+      --bg-white: #ffffff;
+      --bg-offwhite: #f8fafc;
+      --surface-variant: #f1f5f9;
+      --border-stroke: #e2e8f0;
+      --divider-color: #eef2f6;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-safe: #10b981;
+      --status-safe-bg: #d1fae5;
+      --status-danger: #ef4444;
+      --status-danger-bg: #fee2e2;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--bg-canvas);
+      color: #f8fafc;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* Header Presentation */
+    .kit-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 24px;
+    }
+
+    .kit-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(2, 132, 199, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .kit-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .kit-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 800px;
+      line-height: 1.5;
+    }
+
+    /* Matrix Table Layout for Figma Import */
+    .states-matrix-card {
+      background: #ffffff;
+      border-radius: 28px;
+      padding: 32px;
+      color: var(--text-primary);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: 240px repeat(4, 1fr);
+      gap: 16px;
+      align-items: center;
+    }
+
+    .grid-header {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--border-stroke);
+    }
+
+    .row-meta-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .component-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .component-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .state-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 8px;
+      background: var(--bg-offwhite);
+      border-radius: 16px;
+      border: 1px solid var(--border-stroke);
+      min-height: 72px;
+    }
+
+    /* ==========================================================
+       BUTTON STYLES & INTERACTION STATES
+       ========================================================== */
+
+    /* 1. Primary Action Button */
+    .btn-primary {
+      height: 46px;
+      padding: 0 20px;
+      border-radius: 12px;
+      background: var(--primary);
+      border: none;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary svg { width: 16px; height: 16px; fill: #ffffff; }
+
+    .btn-primary.hover {
+      background: var(--primary-hover);
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary.pressed {
+      background: var(--primary-pressed);
+      box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2);
+      transform: scale(0.96);
+    }
+
+    .btn-primary.disabled {
+      background: var(--border-stroke);
+      color: var(--text-tertiary);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn-primary.disabled svg { fill: var(--text-tertiary); }
+
+    /* 2. Secondary / Outlined Button */
+    .btn-secondary {
+      height: 46px;
+      padding: 0 18px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1.5px solid var(--border-stroke);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary svg { width: 16px; height: 16px; fill: var(--text-secondary); }
+
+    .btn-secondary.hover {
+      background: var(--surface-variant);
+      border-color: #cbd5e1;
+      color: var(--primary);
+    }
+    .btn-secondary.hover svg { fill: var(--primary); }
+
+    .btn-secondary.pressed {
+      background: var(--sky-container);
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: scale(0.96);
+    }
+    .btn-secondary.pressed svg { fill: var(--primary); }
+
+    .btn-secondary.disabled {
+      background: #f8fafc;
+      border-color: var(--border-stroke);
+      color: var(--text-tertiary);
+      cursor: not-allowed;
+    }
+
+    /* 3. Danger Action Button */
+    .btn-danger {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1.5px solid rgba(239, 68, 68, 0.3);
+      color: var(--status-danger);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .btn-danger svg { width: 15px; height: 15px; fill: var(--status-danger); }
+
+    .btn-danger.hover {
+      background: #fef2f2;
+      border-color: var(--status-danger);
+    }
+
+    .btn-danger.pressed {
+      background: var(--status-danger);
+      color: #ffffff;
+      border-color: var(--status-danger);
+      transform: scale(0.96);
+    }
+    .btn-danger.pressed svg { fill: #ffffff; }
+
+    /* 4. Prominent Center Floating Kasir Hero Button */
+    .hero-kasir-variant {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    .hero-kasir-variant.unselected {
+      background: var(--sky-container);
+      border: 1.5px solid rgba(2, 132, 199, 0.4);
+      color: var(--primary);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .hero-kasir-variant.hover {
+      background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 100%);
+      border: 1.5px solid var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(2, 132, 199, 0.3);
+    }
+
+    .hero-kasir-variant.selected {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      box-shadow: 0 10px 22px rgba(2, 132, 199, 0.45);
+    }
+
+    .hero-kasir-variant.pressed {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      transform: scale(0.92);
+      box-shadow: 0 4px 8px rgba(2, 132, 199, 0.3);
+    }
+
+    .hero-kasir-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .hero-kasir-col svg { width: 26px; height: 26px; fill: currentColor; }
+    .hero-kasir-col span { font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; }
+
+    /* 5. WhatsApp-Style Bottom Nav Tab */
+    .tab-variant {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .tab-capsule {
+      width: 56px;
+      height: 32px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .tab-variant.unselected .tab-capsule {
+      background: transparent;
+    }
+    .tab-variant.unselected svg { width: 22px; height: 22px; fill: var(--text-secondary); }
+    .tab-variant.unselected .tab-txt { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+
+    .tab-variant.hover .tab-capsule {
+      background: var(--surface-variant);
+    }
+    .tab-variant.hover svg { width: 22px; height: 22px; fill: var(--text-primary); }
+    .tab-variant.hover .tab-txt { font-size: 11px; font-weight: 600; color: var(--text-primary); }
+
+    .tab-variant.selected .tab-capsule {
+      background: var(--sky-container);
+    }
+    .tab-variant.selected svg { width: 22px; height: 22px; fill: var(--primary); }
+    .tab-variant.selected .tab-txt { font-size: 11px; font-weight: 800; color: var(--primary); }
+
+    .tab-variant.pressed {
+      transform: scale(0.94);
+    }
+    .tab-variant.pressed .tab-capsule {
+      background: #bae6fd;
+    }
+    .tab-variant.pressed svg { fill: var(--primary-pressed); }
+    .tab-variant.pressed .tab-txt { font-size: 11px; font-weight: 800; color: var(--primary-pressed); }
+
+    /* 6. Numpad Keypad Key */
+    .numpad-key-box {
+      width: 60px;
+      height: 54px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid var(--border-stroke);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .numpad-key-box.hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .numpad-key-box.pressed {
+      background: var(--surface-variant);
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: scale(0.94);
+      box-shadow: 0 0 8px rgba(2, 132, 199, 0.2);
+    }
+
+    .numpad-key-box.action {
+      background: var(--surface-variant);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* 7. Category Filter Chip */
+    .chip-variant {
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      border: 1px solid var(--border-stroke);
+      background: #ffffff;
+      color: var(--text-secondary);
+    }
+
+    .chip-variant.hover {
+      background: var(--surface-variant);
+      color: var(--text-primary);
+      border-color: #cbd5e1;
+    }
+
+    .chip-variant.selected {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);
+    }
+
+    .chip-variant.pressed {
+      background: var(--primary-pressed);
+      color: #ffffff;
+      border-color: var(--primary-pressed);
+      transform: scale(0.95);
+    }
+
+    /* 8. Stepper Counter (+ / -) */
+    .stepper-box {
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--border-stroke);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .stepper-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stepper-btn.pressed {
+      background: var(--sky-container);
+      color: var(--primary);
+    }
+
+    .stepper-num {
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* 9. Floating Action Button (FAB) */
+    .fab-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(2, 132, 199, 0.4);
+    }
+    .fab-btn svg { width: 24px; height: 24px; fill: #ffffff; }
+
+    .fab-btn.hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(2, 132, 199, 0.5);
+    }
+
+    .fab-btn.pressed {
+      background: var(--primary-pressed);
+      transform: scale(0.92);
+      box-shadow: 0 4px 8px rgba(2, 132, 199, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Presentation Header -->
+  <div class="kit-header">
+    <div class="kit-badge">Figma Interactive Component Set</div>
+    <h1 class="kit-title">🔘 Kharismart Button & Interaction States Kit</h1>
+    <p class="kit-desc">
+      Komponen interaktif lengkap yang menampilkan seluruh variasi status tombol: <strong>Default (Idle)</strong>, <strong>Hover</strong>, <strong>Pressed (Saat Di-klik / Sentuh)</strong>, dan <strong>Disabled</strong>. Gunakan kit ini untuk menghubungkan interaksi prototype di Figma menggunakan opsi <em>While Pressing</em> dan <em>While Hovering</em>.
+    </p>
+  </div>
+
+  <!-- States Matrix Table for Figma -->
+  <div class="states-matrix-card">
+
+    <!-- Matrix Header -->
+    <div class="matrix-grid">
+      <div class="grid-header">Komponen & Fungsi</div>
+      <div class="grid-header" style="text-align: center;">1. Default (Idle)</div>
+      <div class="grid-header" style="text-align: center;">2. Hover (Kursor)</div>
+      <div class="grid-header" style="text-align: center; color: var(--primary);">3. Pressed (Di-klik / Sentuh)</div>
+      <div class="grid-header" style="text-align: center; color: var(--text-tertiary);">4. Disabled / Nonaktif</div>
+    </div>
+
+    <!-- Row 1: Primary Action Button -->
+    <div class="matrix-grid">
+      <div class="row-meta-col">
+        <span class="component-name">Primary Button</span>
+        <span class="component-sub">Bayar / Simpan / Tambah</span>
+      </div>
+      <div class="state-cell">
+        <button class="btn-primary">
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          Bayar Transaksi
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="btn-primary hover">
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          Bayar Transaksi
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="btn-primary pressed">
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          Bayar Transaksi
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="btn-primary disabled" disabled>
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          Bayar Transaksi
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Secondary / Outlined Button -->
+    <div class="matrix-grid">
+      <div class="row-meta-col">
+        <span class="component-name">Secondary Button</span>
+        <span class="component-sub">Batal / Kulakan / Opname</span>
+      </div>
+      <div class="state-cell">
+        <button class="btn-secondary">
+          <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          Kulakan (Restock)
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="btn-secondary hover">
+          <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          Kulakan (Restock)
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="btn-secondary pressed">
+          <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          Kulakan (Restock)
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="btn-secondary disabled" disabled>
+          <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          Kulakan (Restock)
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 3: Danger Action Button -->
+    <div class="matrix-grid">
+      <div class="row-meta-col">
+        <span class="component-name">Danger Button</span>
+        <span class="component-sub">Kunci / Hapus / Kosongkan</span>
+      </div>
+      <div class="state-cell">
+        <button class="btn-danger">
+          <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+          Kunci Aplikasi
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="btn-danger hover">
+          <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+          Kunci Aplikasi
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="btn-danger pressed">
+          <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+          Kunci Aplikasi
+        </button>
+      </div>
+      <div class="state-cell">
+        <span style="font-size: 11px; color: var(--text-tertiary); font-style: italic;">Tidak Tersedia</span>
+      </div>
+    </div>
+
+    <!-- Row 4: Floating Kasir Hero Button -->
+    <div class="matrix-grid">
+      <div class="row-meta-col">
+        <span class="component-name">Hero KASIR Button</span>
+        <span class="component-sub">Tombol Lingkaran Menonjol</span>
+      </div>
+      <div class="state-cell">
+        <div class="hero-kasir-variant unselected">
+          <div class="hero-kasir-col">
+            <svg viewBox="0 0 24 24"><path d="M19 2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 16H5V7h14v11zm-2-7H7v-2h10v2zm-4 4H7v-2h6v2z"/></svg>
+            <span>KASIR</span>
+          </div>
+        </div>
+      </div>
+      <div class="state-cell">
+        <div class="hero-kasir-variant hover">
+          <div class="hero-kasir-col" style="color: var(--primary-hover);">
+            <svg viewBox="0 0 24 24"><path d="M19 2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 16H5V7h14v11zm-2-7H7v-2h10v2zm-4 4H7v-2h6v2z"/></svg>
+            <span>KASIR</span>
+          </div>
+        </div>
+      </div>
+      <div class="state-cell">
+        <div class="hero-kasir-variant selected">
+          <div class="hero-kasir-col">
+            <svg viewBox="0 0 24 24"><path d="M19 2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 16H5V7h14v11zm-2-7H7v-2h10v2zm-4 4H7v-2h6v2z"/></svg>
+            <span>KASIR</span>
+          </div>
+        </div>
+      </div>
+      <div class="state-cell">
+        <div class="hero-kasir-variant pressed">
+          <div class="hero-kasir-col">
+            <svg viewBox="0 0 24 24"><path d="M19 2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 16H5V7h14v11zm-2-7H7v-2h10v2zm-4 4H7v-2h6v2z"/></svg>
+            <span>KASIR</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 5: WhatsApp-Style Bottom Nav Tab -->
+    <div class="matrix-grid">
+      <div class="row-meta-col">
+        <span class="component-name">Bottom Nav Tab</span>
+        <span class="component-sub">Dashboard / Barang / Kas</span>
+      </div>
+      <div class="state-cell">
+        <div class="tab-variant unselected">
+          <div class="tab-capsule">
+            <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          </div>
+          <span class="tab-txt">Dashboard</span>
+        </div>
+      </div>
+      <div class="state-cell">
+        <div class="tab-variant hover">
+          <div class="tab-capsule">
+            <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          </div>
+          <span class="tab-txt">Dashboard</span>
+        </div>
+      </div>
+      <div class="state-cell">
+        <div class="tab-variant selected">
+          <div class="tab-capsule">
+            <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          </div>
+          <span class="tab-txt">Dashboard</span>
+        </div>
+      </div>
+      <div class="state-cell">
+        <div class="tab-variant pressed">
+          <div class="tab-capsule">
+            <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          </div>
+          <span class="tab-txt">Dashboard</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 6: Numeric Numpad Key -->
+    <div class="matrix-grid">
+      <div class="row-meta-col">
+        <span class="component-name">Numpad Key PIN</span>
+        <span class="component-sub">Keypad Layar Kunci</span>
+      </div>
+      <div class="state-cell">
+        <div class="numpad-key-box">7</div>
+      </div>
+      <div class="state-cell">
+        <div class="numpad-key-box hover">7</div>
+      </div>
+      <div class="state-cell">
+        <div class="numpad-key-box pressed">7</div>
+      </div>
+      <div class="state-cell">
+        <div class="numpad-key-box action">BATAL</div>
+      </div>
+    </div>
+
+    <!-- Row 7: Category Filter Chip -->
+    <div class="matrix-grid">
+      <div class="row-meta-col">
+        <span class="component-name">Filter Category Chip</span>
+        <span class="component-sub">Pill Kategori Produk</span>
+      </div>
+      <div class="state-cell">
+        <div class="chip-variant">Sembako (34)</div>
+      </div>
+      <div class="state-cell">
+        <div class="chip-variant hover">Sembako (34)</div>
+      </div>
+      <div class="state-cell">
+        <div class="chip-variant selected">Sembako (34)</div>
+      </div>
+      <div class="state-cell">
+        <div class="chip-variant pressed">Sembako (34)</div>
+      </div>
+    </div>
+
+    <!-- Row 8: Stepper Counter -->
+    <div class="matrix-grid">
+      <div class="row-meta-col">
+        <span class="component-name">Cart Stepper (+ / -)</span>
+        <span class="component-sub">Kontrol Qty Keranjang</span>
+      </div>
+      <div class="state-cell">
+        <div class="stepper-box">
+          <button class="stepper-btn">-</button>
+          <span class="stepper-num">5</span>
+          <button class="stepper-btn">+</button>
+        </div>
+      </div>
+      <div class="state-cell">
+        <div class="stepper-box">
+          <button class="stepper-btn hover">-</button>
+          <span class="stepper-num">5</span>
+          <button class="stepper-btn hover">+</button>
+        </div>
+      </div>
+      <div class="state-cell">
+        <div class="stepper-box">
+          <button class="stepper-btn">-</button>
+          <span class="stepper-num" style="color: var(--primary);">6</span>
+          <button class="stepper-btn pressed">+</button>
+        </div>
+      </div>
+      <div class="state-cell">
+        <div class="stepper-box" style="opacity: 0.5;">
+          <button class="stepper-btn" disabled>-</button>
+          <span class="stepper-num">1</span>
+          <button class="stepper-btn" disabled>+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 9: Floating Action Button (FAB) -->
+    <div class="matrix-grid">
+      <div class="row-meta-col">
+        <span class="component-name">Floating Button (FAB)</span>
+        <span class="component-sub">+ Produk / Catat Kas</span>
+      </div>
+      <div class="state-cell">
+        <button class="fab-btn">
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="fab-btn hover">
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="fab-btn pressed">
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+      </div>
+      <div class="state-cell">
+        <button class="fab-btn" style="background: var(--border-stroke); box-shadow: none; cursor: not-allowed;" disabled>
+          <svg viewBox="0 0 24 24" style="fill: var(--text-tertiary);"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

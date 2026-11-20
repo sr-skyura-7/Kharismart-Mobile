@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - Pop-up Target Omset</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --bg-white: #ffffff;
+      --border-stroke: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+
+    .dialog-card {
+      width: 100%;
+      background: var(--bg-white);
+      border-radius: 24px;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .dialog-header {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dialog-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .dialog-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .input-field {
+      height: 48px;
+      border: 1.5px solid var(--border-stroke);
+      border-radius: 12px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+    }
+
+    .input-field input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .chips-flow {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-chip {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-stroke);
+      background: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .preset-chip.active {
+      background: #e0f2fe;
+      color: var(--primary);
+      border-color: rgba(2, 132, 199, 0.3);
+    }
+
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-cancel {
+      flex: 1;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border-stroke);
+      background: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      flex: 2;
+      height: 44px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-popup-target">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h3 class="dialog-title">Target Omset Bulanan</h3>
+        <p class="dialog-subtitle">Atur target penjualan toko untuk cincin progres dashboard</p>
+      </div>
+
+      <div class="input-field">
+        <input type="text" value="Rp 25.000.000">
+      </div>
+
+      <div class="chips-flow">
+        <button class="preset-chip">Rp 15 Juta</button>
+        <button class="preset-chip">Rp 20 Juta</button>
+        <button class="preset-chip active">Rp 25 Juta</button>
+        <button class="preset-chip">Rp 30 Juta</button>
+        <button class="preset-chip">Rp 50 Juta</button>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="btn-cancel">Batal</button>
+        <button class="btn-submit">Simpan Target</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

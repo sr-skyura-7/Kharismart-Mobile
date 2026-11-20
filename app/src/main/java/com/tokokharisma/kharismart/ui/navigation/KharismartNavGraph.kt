@@ -16,7 +16,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -43,6 +46,7 @@ import com.tokokharisma.kharismart.KharismartApp
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.AccessDeniedScreen
+import com.tokokharisma.kharismart.ui.components.BottomBarContentHeight
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardScreen
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardViewModel
@@ -168,8 +172,11 @@ fun KharismartNavGraph(
             }
         }
     ) { innerPadding ->
+        val navBarInsetBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val bottomBarBaseHeight = BottomBarContentHeight + navBarInsetBottom
+
         val bottomBarPadding by animateDpAsState(
-            targetValue = if (showBottomBar) innerPadding.calculateBottomPadding() else 0.dp,
+            targetValue = if (showBottomBar) bottomBarBaseHeight else 0.dp,
             animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
             label = "bottomBarPaddingAnim"
         )

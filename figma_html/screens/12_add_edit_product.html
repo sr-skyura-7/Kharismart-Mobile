@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - 12 Form Tambah & Edit Produk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #0ea5e9;
+      --sky-container: #e0f2fe;
+      --sky-whisper: #f0f9ff;
+      --bg-white: #ffffff;
+      --bg-offwhite: #f8fafc;
+      --surface-variant: #f1f5f9;
+      --border-stroke: #e2e8f0;
+      --divider-color: #eef2f6;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-safe: #10b981;
+      --status-safe-bg: #d1fae5;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: var(--bg-white);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 40px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      z-index: 10;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-icons svg {
+      width: 15px;
+      height: 15px;
+      fill: var(--text-primary);
+    }
+
+    /* Top App Bar */
+    .top-bar {
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-stroke);
+    }
+
+    .back-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface-variant);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .back-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--text-primary);
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    /* Form Body */
+    .form-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scrollbar-width: none;
+    }
+
+    .form-body::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Product Photo Picker */
+    .photo-picker-box {
+      width: 100%;
+      height: 130px;
+      border-radius: 18px;
+      border: 2px dashed var(--border-stroke);
+      background: var(--bg-offwhite);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .photo-icon-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--sky-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-icon-circle svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--primary);
+    }
+
+    .photo-picker-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .photo-picker-sub {
+      font-size: 10px;
+      color: var(--text-tertiary);
+    }
+
+    /* Form Input Fields */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .input-box {
+      height: 46px;
+      border: 1.5px solid var(--border-stroke);
+      border-radius: 12px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-white);
+    }
+
+    .input-box input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .input-box.with-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .field-action-btn {
+      background: var(--sky-container);
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .field-action-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--primary);
+    }
+
+    /* Pricing & Margin Calculation */
+    .dual-input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .margin-calc-card {
+      background: var(--status-safe-bg);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .margin-left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .margin-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #065f46;
+    }
+
+    .margin-value {
+      font-size: 14px;
+      font-weight: 800;
+      color: #065f46;
+    }
+
+    .margin-badge {
+      background: #10b981;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Bottom Action Bar */
+    .form-footer-actions {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border-stroke);
+      display: flex;
+      gap: 10px;
+      background: var(--bg-white);
+      flex-shrink: 0;
+    }
+
+    .btn-cancel {
+      flex: 1;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border-stroke);
+      background: var(--bg-white);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      flex: 2;
+      height: 48px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+
+    .android-nav-handle {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-pill {
+      width: 120px;
+      height: 4px;
+      background-color: var(--text-tertiary);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-add-product">
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>09:41</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 24 24"><path d="M12 3C7.5 3 3.7 4.9 1 8l11 13L23 8c-2.7-3.1-6.5-5-11-5z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 4h3v16h-3V4zM11 9h3v11h-3V9zM5 14h3v6H5v-6z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M17 7H7c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-1 8H8V9h8v6zm4-5h1v4h-1z"/></svg>
+      </div>
+    </div>
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <button class="back-btn">
+        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      </button>
+      <span class="page-title">Tambah Produk Baru</span>
+    </div>
+
+    <!-- Form Body -->
+    <div class="form-body">
+      <!-- 1. Photo Picker -->
+      <div class="photo-picker-box">
+        <div class="photo-icon-circle">
+          <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+        </div>
+        <span class="photo-picker-label">+ Foto Produk (Kamera / Galeri)</span>
+        <span class="photo-picker-sub">Otomatis dikompresi &lt; 1MB (Offline Storage)</span>
+      </div>
+
+      <!-- 2. Barcode Input Field -->
+      <div class="form-group">
+        <label class="form-label">Kode Barcode / SKU</label>
+        <div class="input-box with-actions">
+          <input type="text" value="8992775112012" placeholder="Scan atau ketik barcode...">
+          <button class="field-action-btn">
+            <svg viewBox="0 0 24 24"><path d="M4 4h6V2H4c-1.1 0-2 .9-2 2v6h2V4zm0 16H2v6c0 1.1.9 2 2 2h6v-2H4v-6zm16 6h-6v2h6c1.1 0 2-.9 2-2v-6h-2v6zm0-22h-6v2h6v6h2V4c0-1.1-.9-2-2-2zM3 11h18v2H3z"/></svg>
+            Scan
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Product Name -->
+      <div class="form-group">
+        <label class="form-label">Nama Barang</label>
+        <div class="input-box">
+          <input type="text" value="Minyak Goreng Bimoli 2L Pouch" placeholder="Contoh: Beras Ramos 5kg">
+        </div>
+      </div>
+
+      <!-- 4. Category Dropdown -->
+      <div class="form-group">
+        <label class="form-label">Kategori Produk</label>
+        <div class="input-box">
+          <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Sembako</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--text-tertiary)"><path d="M7 10l5 5 5-5z"/></svg>
+        </div>
+      </div>
+
+      <!-- 5. Pricing Grid (HPP vs Jual) -->
+      <div class="dual-input-grid">
+        <div class="form-group">
+          <label class="form-label">Harga Modal (HPP)</label>
+          <div class="input-box">
+            <input type="text" value="Rp 33.500">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Harga Jual POS</label>
+          <div class="input-box">
+            <input type="text" value="Rp 38.000">
+          </div>
+        </div>
+      </div>
+
+      <!-- Margin Highlight -->
+      <div class="margin-calc-card">
+        <div class="margin-left">
+          <span class="margin-label">Estimasi Laba Kotor per Barang</span>
+          <span class="margin-value">+Rp 4.500 / pouch</span>
+        </div>
+        <span class="margin-badge">Margin +13.4%</span>
+      </div>
+
+      <!-- 6. Stock Count & Minimum -->
+      <div class="dual-input-grid">
+        <div class="form-group">
+          <label class="form-label">Stok Fisik Awal</label>
+          <div class="input-box">
+            <input type="text" value="18">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Batas Stok Minimum</label>
+          <div class="input-box">
+            <input type="text" value="5">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky Footer Actions -->
+    <div class="form-footer-actions">
+      <button class="btn-cancel">Batal</button>
+      <button class="btn-submit">Simpan Produk</button>
+    </div>
+
+    <div class="android-nav-handle">
+      <div class="nav-pill"></div>
+    </div>
+  </div>
+
+</body>
+</html>

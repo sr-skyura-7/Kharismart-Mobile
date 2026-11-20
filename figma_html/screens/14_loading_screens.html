@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1400, initial-scale=1.0">
+  <title>Kharismart - Loading Screens & Prototype Transition States</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --sky-vibrant: #38bdf8;
+      --sky-container: #e0f2fe;
+      --bg-canvas: #0b0f19;
+      --bg-white: #ffffff;
+      --bg-offwhite: #f8fafc;
+      --surface-variant: #f1f5f9;
+      --border-stroke: #e2e8f0;
+      --divider-color: #eef2f6;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-safe: #10b981;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--bg-canvas);
+      color: #f8fafc;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .kit-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 24px;
+    }
+
+    .kit-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(2, 132, 199, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .kit-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .kit-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 800px;
+      line-height: 1.5;
+    }
+
+    /* 3 Frames Row */
+    .loading-frames-row {
+      display: flex;
+      gap: 40px;
+      overflow-x: auto;
+      padding-bottom: 24px;
+    }
+
+    .loading-frame-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .frame-meta-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+    }
+
+    .frame-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .frame-dim {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Standard Mobile Device (412x892) */
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: #ffffff;
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      color: var(--text-primary);
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 40px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      z-index: 20;
+    }
+
+    .status-bar.dark-text { color: var(--text-primary); }
+    .status-bar.light-text { color: #ffffff; }
+
+    .status-icons { display: flex; align-items: center; gap: 6px; }
+    .status-icons svg { width: 15px; height: 15px; fill: currentColor; }
+
+    .android-nav-handle {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      z-index: 20;
+    }
+
+    .nav-pill {
+      width: 120px;
+      height: 4px;
+      background-color: var(--text-tertiary);
+      border-radius: 999px;
+    }
+
+    /* ==========================================================
+       ARTBOARD 1: SKELETON SHIMMER LOADING (Dashboard / POS)
+       ========================================================== */
+    .skeleton-body {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: var(--bg-offwhite);
+    }
+
+    /* Shimmer Effect Animation */
+    .shimmer {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 12px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .sk-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .sk-brand-box { width: 140px; height: 28px; }
+    .sk-icon-btn { width: 36px; height: 36px; border-radius: 10px; }
+
+    .sk-hero-card {
+      height: 120px;
+      border-radius: 24px;
+      width: 100%;
+    }
+
+    .sk-cash-card {
+      height: 130px;
+      border-radius: 20px;
+      width: 100%;
+    }
+
+    .sk-dual-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .sk-metric-card {
+      height: 90px;
+      border-radius: 18px;
+    }
+
+    .sk-section-header {
+      width: 160px;
+      height: 16px;
+      margin-top: 4px;
+    }
+
+    .sk-product-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sk-product-card {
+      height: 64px;
+      border-radius: 16px;
+      width: 100%;
+    }
+
+    /* ==========================================================
+       ARTBOARD 2: PROCESSING CHECKOUT TRANSACTION MODAL
+       ========================================================== */
+    .processing-backdrop {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 10;
+    }
+
+    .processing-card {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 28px;
+      padding: 32px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Pulsating Circular Spinner */
+    .processing-spinner-box {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: var(--sky-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-bottom: 6px;
+    }
+
+    .pulse-ring {
+      position: absolute;
+      inset: -6px;
+      border: 3px solid var(--primary);
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .processing-spinner-box svg {
+      width: 36px;
+      height: 36px;
+      fill: var(--primary);
+    }
+
+    .processing-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .processing-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Live Checkpoints List */
+    .checkpoints-box {
+      width: 100%;
+      background: var(--bg-offwhite);
+      border: 1px solid var(--border-stroke);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+      margin-top: 4px;
+    }
+
+    .checkpoint-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .checkpoint-row.done {
+      color: #065f46;
+    }
+
+    .checkpoint-row.done svg { fill: var(--status-safe); }
+
+    .checkpoint-row.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .checkpoint-row.active svg { fill: var(--primary); animation: spin 1.2s linear infinite; }
+
+    .checkpoint-row svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================
+       ARTBOARD 3: BACKUP / RESTORE PROGRESS LOADING
+       ========================================================== */
+    .sync-body {
+      flex: 1;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 20px;
+      background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 40%, #f8fafc 100%);
+    }
+
+    .sync-icon-circle {
+      width: 84px;
+      height: 84px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 16px 32px -8px rgba(2, 132, 199, 0.4);
+    }
+
+    .sync-icon-circle svg { width: 44px; height: 44px; fill: #ffffff; }
+
+    .sync-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .sync-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      max-width: 300px;
+    }
+
+    /* Progress Bar Card */
+    .progress-bar-card {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border-stroke);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    .progress-labels-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .progress-track-bg {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-variant);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-track-fill {
+      width: 68%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--sky-vibrant), var(--primary));
+      border-radius: 999px;
+    }
+
+    .progress-file-info {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      text-align: left;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .warning-notice {
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .warning-notice svg { width: 14px; height: 14px; fill: var(--text-tertiary); }
+  </style>
+</head>
+<body>
+
+  <!-- Presentation Header -->
+  <div class="kit-header">
+    <div class="kit-badge">Prototyping Transition Screens</div>
+    <h1 class="kit-title">⏳ Kharismart Loading & State Transition Artboards</h1>
+    <p class="kit-desc">
+      Dirancang untuk memudahkan pembuatan <strong>alur Prototype di Figma</strong>. Tautkan transisi layar dengan trigger <em>After Delay</em> atau <em>On Click</em> untuk mensimulasikan waktu pemrosesan transaksi riil, sinkronisasi Room Database, dan transisi kerangka skeleton.
+    </p>
+  </div>
+
+  <!-- 3 Full Device Frames Row -->
+  <div class="loading-frames-row">
+
+    <!-- FRAME 1: SKELETON SHIMMER LOADING (Dashboard / POS) -->
+    <div class="loading-frame-col">
+      <div class="frame-meta-header">
+        <span class="frame-title">1. Skeleton Shimmer (Data Loading)</span>
+        <span class="frame-dim">412 × 892</span>
+      </div>
+      <div class="mobile-frame" id="artboard-loading-skeleton">
+        <div class="status-bar dark-text">
+          <span>09:41</span>
+          <div class="status-icons">
+            <svg viewBox="0 0 24 24"><path d="M12 3C7.5 3 3.7 4.9 1 8l11 13L23 8c-2.7-3.1-6.5-5-11-5z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M17 4h3v16h-3V4zM11 9h3v11h-3V9zM5 14h3v6H5v-6z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M17 7H7c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-1 8H8V9h8v6zm4-5h1v4h-1z"/></svg>
+          </div>
+        </div>
+
+        <div class="skeleton-body">
+          <div class="sk-top-bar">
+            <div class="shimmer sk-brand-box"></div>
+            <div class="shimmer sk-icon-btn"></div>
+          </div>
+
+          <!-- Hero Target Ring Skeleton -->
+          <div class="shimmer sk-hero-card"></div>
+
+          <!-- Hero Cash Drawer Skeleton -->
+          <div class="shimmer sk-cash-card"></div>
+
+          <!-- Dual Metrics Skeleton -->
+          <div class="sk-dual-row">
+            <div class="shimmer sk-metric-card"></div>
+            <div class="shimmer sk-metric-card"></div>
+          </div>
+
+          <!-- Section Title Skeleton -->
+          <div class="shimmer sk-section-header"></div>
+
+          <!-- Product List Skeletons -->
+          <div class="sk-product-list">
+            <div class="shimmer sk-product-card"></div>
+            <div class="shimmer sk-product-card"></div>
+            <div class="shimmer sk-product-card"></div>
+          </div>
+        </div>
+
+        <div class="android-nav-handle">
+          <div class="nav-pill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRAME 2: PROCESSING CHECKOUT MODAL LOADER -->
+    <div class="loading-frame-col">
+      <div class="frame-meta-header">
+        <span class="frame-title">2. Processing Checkout Modal</span>
+        <span class="frame-dim">412 × 892</span>
+      </div>
+      <div class="mobile-frame" id="artboard-loading-checkout">
+        <!-- Dimmed Silhouette in background -->
+        <div class="status-bar light-text" style="z-index: 1;">
+          <span>09:41</span>
+          <div class="status-icons">
+            <svg viewBox="0 0 24 24"><path d="M12 3C7.5 3 3.7 4.9 1 8l11 13L23 8c-2.7-3.1-6.5-5-11-5z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M17 4h3v16h-3V4zM11 9h3v11h-3V9zM5 14h3v6H5v-6z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M17 7H7c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-1 8H8V9h8v6zm4-5h1v4h-1z"/></svg>
+          </div>
+        </div>
+
+        <div class="processing-backdrop">
+          <div class="processing-card">
+            <div class="processing-spinner-box">
+              <div class="pulse-ring"></div>
+              <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </div>
+
+            <h3 class="processing-title">Memproses Transaksi POS</h3>
+            <p class="processing-subtitle">
+              Menjalankan transaksi atomik (withTransaction) pada database SQLite Room...
+            </p>
+
+            <div class="checkpoints-box">
+              <div class="checkpoint-row done">
+                <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                <span>Validasi nominal uang & kembalian pas</span>
+              </div>
+              <div class="checkpoint-row done">
+                <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                <span>Mengurangi stok fisik 4 macam barang</span>
+              </div>
+              <div class="checkpoint-row active">
+                <svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
+                <span>Menyusun nota struk printer thermal...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="android-nav-handle">
+          <div class="nav-pill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRAME 3: BACKUP / RESTORE DATABASE PROGRESS -->
+    <div class="loading-frame-col">
+      <div class="frame-meta-header">
+        <span class="frame-title">3. Backup & Restore ZIP Progress</span>
+        <span class="frame-dim">412 × 892</span>
+      </div>
+      <div class="mobile-frame" id="artboard-loading-backup">
+        <div class="status-bar dark-text">
+          <span>09:41</span>
+          <div class="status-icons">
+            <svg viewBox="0 0 24 24"><path d="M12 3C7.5 3 3.7 4.9 1 8l11 13L23 8c-2.7-3.1-6.5-5-11-5z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M17 4h3v16h-3V4zM11 9h3v11h-3V9zM5 14h3v6H5v-6z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M17 7H7c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-1 8H8V9h8v6zm4-5h1v4h-1z"/></svg>
+          </div>
+        </div>
+
+        <div class="sync-body">
+          <div class="sync-icon-circle">
+            <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+          </div>
+
+          <div>
+            <h2 class="sync-title">Mencadangkan Data Toko</h2>
+            <p class="sync-desc">
+              Sedang mengompresi database SQLite <code>kharismart.db</code> dan seluruh foto produk internal ke berkas ZIP aman...
+            </p>
+          </div>
+
+          <div class="progress-bar-card">
+            <div class="progress-labels-row">
+              <span style="color: var(--text-secondary);">Progres Pencadangan</span>
+              <span style="color: var(--primary);">68%</span>
+            </div>
+            <div class="progress-track-bg">
+              <div class="progress-track-fill"></div>
+            </div>
+            <div class="progress-file-info">
+              product_photos/bimoli_2l_01.jpg (2.4 MB / 3.8 MB)
+            </div>
+          </div>
+
+          <div class="warning-notice">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            <span>Mohon jangan menutup aplikasi selama proses pencadangan</span>
+          </div>
+        </div>
+
+        <div class="android-nav-handle">
+          <div class="nav-pill"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

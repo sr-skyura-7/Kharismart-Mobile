@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=412, initial-scale=1.0">
+  <title>Kharismart - Pop-up Catat Mutasi Kas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --bg-white: #ffffff;
+      --border-stroke: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --status-safe: #10b981;
+      --status-danger: #ef4444;
+      --status-danger-bg: #fee2e2;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .mobile-frame {
+      width: 412px;
+      height: 892px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 10px #1e293b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+
+    .dialog-card {
+      width: 100%;
+      background: var(--bg-white);
+      border-radius: 24px;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dialog-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    /* Type Switcher Tabs */
+    .type-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .type-tab-btn {
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    .type-tab-btn.active.out {
+      background: #ffffff;
+      color: var(--status-danger);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .input-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .input-field {
+      height: 44px;
+      border: 1.5px solid var(--border-stroke);
+      border-radius: 12px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+    }
+
+    .input-field input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text-primary);
+      font-weight: 800;
+    }
+
+    /* Category Chips */
+    .chips-flow {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cat-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-stroke);
+      background: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .cat-chip.active {
+      background: #fee2e2;
+      color: var(--status-danger);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-cancel {
+      flex: 1;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border-stroke);
+      background: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      flex: 2;
+      height: 44px;
+      border-radius: 12px;
+      border: none;
+      background: var(--status-danger);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-frame" id="artboard-popup-add-finance">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h3 class="dialog-title">Catat Arus Kas Baru</h3>
+      </div>
+
+      <!-- Type Switcher -->
+      <div class="type-switcher">
+        <button class="type-tab-btn active out">Pengeluaran Kas (-)</button>
+        <button class="type-tab-btn">Pemasukan (+)</button>
+      </div>
+
+      <!-- Amount -->
+      <div class="input-group">
+        <label class="input-label">Nominal Uang Tunai</label>
+        <div class="input-field">
+          <input type="text" value="Rp 250.000">
+        </div>
+      </div>
+
+      <!-- Category Chips -->
+      <div class="input-group">
+        <label class="input-label">Kategori Pos Kas</label>
+        <div class="chips-flow">
+          <button class="cat-chip active">Listrik & Air PLN</button>
+          <button class="cat-chip">Gaji Kasir</button>
+          <button class="cat-chip">Operasional Toko</button>
+          <button class="cat-chip">Kebersihan</button>
+          <button class="cat-chip">Lain-Lain</button>
+        </div>
+      </div>
+
+      <!-- Notes Field -->
+      <div class="input-group">
+        <label class="input-label">Catatan Transaksi</label>
+        <div class="input-field">
+          <input type="text" value="Beli Token Listrik PLN Toko 200rb + Admin">
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="btn-cancel">Batal</button>
+        <button class="btn-submit">Simpan Pengeluaran</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
