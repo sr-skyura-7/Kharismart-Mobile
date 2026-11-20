@@ -22,6 +22,9 @@ class StorePreferencesHelper(private val context: Context) {
     private val soundEffectsKey = booleanPreferencesKey("sound_effects_enabled")
     private val darkModeKey = stringPreferencesKey("dark_mode_option")
     private val inventoryLayoutModeKey = stringPreferencesKey("inventory_layout_mode")
+    private val financeLayoutModeKey = stringPreferencesKey("finance_layout_mode")
+    private val historyLayoutModeKey = stringPreferencesKey("history_layout_mode")
+    private val debtLayoutModeKey = stringPreferencesKey("debt_layout_mode")
 
     val darkModeOption: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[darkModeKey] ?: "SYSTEM"
@@ -29,6 +32,18 @@ class StorePreferencesHelper(private val context: Context) {
 
     val inventoryLayoutMode: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[inventoryLayoutModeKey] ?: "LIST"
+    }
+
+    val financeLayoutMode: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[financeLayoutModeKey] ?: "CARD"
+    }
+
+    val historyLayoutMode: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[historyLayoutModeKey] ?: "CARD"
+    }
+
+    val debtLayoutMode: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[debtLayoutModeKey] ?: "CARD"
     }
 
     val soundEffectsEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -100,6 +115,24 @@ class StorePreferencesHelper(private val context: Context) {
     suspend fun setInventoryLayoutMode(mode: String) {
         context.dataStore.edit { preferences ->
             preferences[inventoryLayoutModeKey] = mode.uppercase().trim()
+        }
+    }
+
+    suspend fun setFinanceLayoutMode(mode: String) {
+        context.dataStore.edit { preferences ->
+            preferences[financeLayoutModeKey] = mode.uppercase().trim()
+        }
+    }
+
+    suspend fun setHistoryLayoutMode(mode: String) {
+        context.dataStore.edit { preferences ->
+            preferences[historyLayoutModeKey] = mode.uppercase().trim()
+        }
+    }
+
+    suspend fun setDebtLayoutMode(mode: String) {
+        context.dataStore.edit { preferences ->
+            preferences[debtLayoutModeKey] = mode.uppercase().trim()
         }
     }
 

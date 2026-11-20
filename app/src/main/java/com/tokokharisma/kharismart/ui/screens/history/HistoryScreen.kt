@@ -24,7 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Receipt
@@ -33,6 +35,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -44,8 +47,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,6 +83,8 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.export.CsvExporter
 import com.tokokharisma.kharismart.utils.ext.toFormattedDate
 import com.tokokharisma.kharismart.utils.ext.toRupiah
+import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +101,14 @@ fun HistoryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val prefs = remember { StorePreferencesHelper(context) }
+    val savedLayoutMode by prefs.historyLayoutMode.collectAsState(initial = "CARD")
+    var isCardView by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(savedLayoutMode) {
+        isCardView = savedLayoutMode != "LIST"
+    }
 
     BackHandler(enabled = true) {
         onNavigateBack()
@@ -125,6 +144,21 @@ fun HistoryScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            val targetCard = !isCardView
+                            isCardView = targetCard
+                            coroutineScope.launch {
+                                prefs.setHistoryLayoutMode(if (targetCard) "CARD" else "LIST")
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = if (isCardView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                            contentDescription = if (isCardView) "Beralih ke Tampilan List" else "Beralih ke Tampilan Card",
+                            tint = OceanBluePrimary
+                        )
+                    }
                     IconButton(
                         onClick = {
                             if (uiState.transactions.isEmpty()) {
@@ -295,20 +329,39 @@ fun HistoryScreen(
                     }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(uiState.transactions, key = { it.transactionId }) { transaction ->
-                        TransactionCardItem(
-                            transaction = transaction,
-                            onClick = { viewModel.selectTransaction(transaction) }
-                        )
+                if (isCardView) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(uiState.transactions, key = { it.transactionId }) { transaction ->
+                            TransactionCardItem(
+                                transaction = transaction,
+                                onClick = { viewModel.selectTransaction(transaction) }
+                            )
+                        }
+                        item {
+                            Spacer(modifier = Modifier.height(30.dp))
+                        }
                     }
-                    item {
-                        Spacer(modifier = Modifier.height(30.dp))
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        items(uiState.transactions, key = { it.transactionId }) { transaction ->
+                            TransactionListItem(
+                                transaction = transaction,
+                                onClick = { viewModel.selectTransaction(transaction) }
+                            )
+                        }
+                        item {
+                            Spacer(modifier = Modifier.height(30.dp))
+                        }
                     }
                 }
             }
@@ -463,5 +516,102 @@ private fun TransactionCardItem(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TransactionListItem(
+    transaction: TransactionRecord,
+    onClick: () -> Unit
+) {
+    val (methodBg, methodColor, methodText) = when (transaction.method.lowercase()) {
+        "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafe, "TUNAI")
+        "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
+        "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
+        "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarning, "KREDIT")
+        "prive" -> Triple(Color(0xFFF3E8FF), Color(0xFF7C3AED), "PRIVE")
+        else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(SkyBlueContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                    contentDescription = null,
+                    tint = OceanBluePrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = transaction.receiptNo,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = methodBg,
+                        contentColor = methodColor
+                    ) {
+                        Text(
+                            text = methodText,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+
+                val totalQty = transaction.items.sumOf { it.quantity }
+                Text(
+                    text = "${transaction.date.toFormattedDate()} • $totalQty barang",
+                    fontSize = 11.sp,
+                    color = TextSecondary
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Column(horizontalAlignment = Alignment.End) {
+                val displayAmount = if (transaction.method.lowercase() == "prive") transaction.totalCost else transaction.total
+                val displayColor = if (transaction.method.lowercase() == "prive") Color(0xFF7C3AED) else OceanBluePrimary
+                Text(
+                    text = displayAmount.toRupiah(),
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = displayColor
+                )
+                Text(
+                    text = "Lihat struk",
+                    fontSize = 10.5.sp,
+                    color = TextSecondary
+                )
+            }
+        }
+        HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), thickness = 0.8.dp)
     }
 }

@@ -23,11 +23,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
@@ -62,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +98,7 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.export.CsvExporter
 import com.tokokharisma.kharismart.utils.ext.toFormattedDate
 import com.tokokharisma.kharismart.utils.ext.toRupiah
+import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,6 +119,13 @@ fun DebtLedgerScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val prefs = remember { StorePreferencesHelper(context) }
+    val savedLayoutMode by prefs.debtLayoutMode.collectAsState(initial = "CARD")
+    var isCardView by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(savedLayoutMode) {
+        isCardView = savedLayoutMode != "LIST"
+    }
 
     var debtToDelete by remember { mutableStateOf<Debt?>(null) }
     var selectedTransactionForReceipt by remember { mutableStateOf<TransactionRecord?>(null) }
@@ -167,6 +178,21 @@ fun DebtLedgerScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            val targetCard = !isCardView
+                            isCardView = targetCard
+                            coroutineScope.launch {
+                                prefs.setDebtLayoutMode(if (targetCard) "CARD" else "LIST")
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = if (isCardView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                            contentDescription = if (isCardView) "Beralih ke Tampilan List" else "Beralih ke Tampilan Card",
+                            tint = OceanBluePrimary
+                        )
+                    }
                     IconButton(
                         onClick = {
                             if (uiState.debts.isEmpty()) {
@@ -367,33 +393,65 @@ fun DebtLedgerScreen(
                     }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(uiState.debts, key = { it.debtId }) { debt ->
-                        DebtCardItem(
-                            debt = debt,
-                            canDeleteManual = currentUser.role == Role.ADMIN && !debt.isFromPos,
-                            canPay = currentUser.userId != -1L,
-                            onPayClick = { viewModel.openPaymentDialog(debt) },
-                            onViewReceiptClick = {
-                                debt.transactionId?.let { txId ->
-                                    coroutineScope.launch {
-                                        val tx = saleRepository.getTransactionByIdDirect(txId)
-                                        if (tx != null) {
-                                            selectedTransactionForReceipt = tx
+                if (isCardView) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(uiState.debts, key = { it.debtId }) { debt ->
+                            DebtCardItem(
+                                debt = debt,
+                                canDeleteManual = currentUser.role == Role.ADMIN && !debt.isFromPos,
+                                canPay = currentUser.userId != -1L,
+                                onPayClick = { viewModel.openPaymentDialog(debt) },
+                                onViewReceiptClick = {
+                                    debt.transactionId?.let { txId ->
+                                        coroutineScope.launch {
+                                            val tx = saleRepository.getTransactionByIdDirect(txId)
+                                            if (tx != null) {
+                                                selectedTransactionForReceipt = tx
+                                            }
                                         }
                                     }
-                                }
-                            },
-                            onDeleteClick = { debtToDelete = debt }
-                        )
+                                },
+                                onDeleteClick = { debtToDelete = debt }
+                            )
+                        }
+                        item {
+                            Spacer(modifier = Modifier.height(60.dp))
+                        }
                     }
-                    item {
-                        Spacer(modifier = Modifier.height(60.dp))
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        items(uiState.debts, key = { it.debtId }) { debt ->
+                            DebtListItem(
+                                debt = debt,
+                                canDeleteManual = currentUser.role == Role.ADMIN && !debt.isFromPos,
+                                canPay = currentUser.userId != -1L,
+                                onPayClick = { viewModel.openPaymentDialog(debt) },
+                                onViewReceiptClick = {
+                                    debt.transactionId?.let { txId ->
+                                        coroutineScope.launch {
+                                            val tx = saleRepository.getTransactionByIdDirect(txId)
+                                            if (tx != null) {
+                                                selectedTransactionForReceipt = tx
+                                            }
+                                        }
+                                    }
+                                },
+                                onDeleteClick = { debtToDelete = debt }
+                            )
+                        }
+                        item {
+                            Spacer(modifier = Modifier.height(60.dp))
+                        }
                     }
                 }
             }
@@ -612,5 +670,128 @@ private fun DebtCardItem(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DebtListItem(
+    debt: Debt,
+    canDeleteManual: Boolean,
+    canPay: Boolean = true,
+    onPayClick: () -> Unit,
+    onViewReceiptClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(SkyBlueContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = null,
+                    tint = OceanBluePrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = debt.customerName,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = if (debt.isPaid) StatusSafe.copy(alpha = 0.12f) else StatusDanger.copy(alpha = 0.12f),
+                        contentColor = if (debt.isPaid) StatusSafe else StatusDanger
+                    ) {
+                        Text(
+                            text = if (debt.isPaid) "LUNAS" else "BELUM LUNAS",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = if (debt.isFromPos) "Kasir" else "Manual",
+                        fontSize = 10.5.sp,
+                        color = if (debt.isFromPos) OceanBluePrimary else TextSecondary
+                    )
+                    if (!debt.dueDate.isNullOrBlank()) {
+                        Text(
+                            text = " • Tempo: ${debt.dueDate.toFormattedDate()}",
+                            fontSize = 10.5.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = debt.remainingAmount.toRupiah(),
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (debt.isPaid) StatusSafe else StatusDanger
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (debt.isFromPos) {
+                        IconButton(onClick = onViewReceiptClick, modifier = Modifier.size(28.dp)) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                                contentDescription = "Lihat Struk",
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    if (canDeleteManual) {
+                        IconButton(onClick = onDeleteClick, modifier = Modifier.size(28.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = "Hapus",
+                                tint = StatusDanger,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    if (!debt.isPaid && canPay) {
+                        Button(
+                            onClick = onPayClick,
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.height(26.dp)
+                        ) {
+                            Text("Bayar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), thickness = 0.8.dp)
     }
 }

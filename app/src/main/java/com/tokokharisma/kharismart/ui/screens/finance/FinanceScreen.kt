@@ -22,11 +22,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
@@ -47,7 +49,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +74,8 @@ import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.export.CsvExporter
 import com.tokokharisma.kharismart.utils.ext.toRupiah
+import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -87,6 +95,14 @@ fun FinanceScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val prefs = remember { StorePreferencesHelper(context) }
+    val savedLayoutMode by prefs.financeLayoutMode.collectAsState(initial = "CARD")
+    var isCardView by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(savedLayoutMode) {
+        isCardView = savedLayoutMode != "LIST"
+    }
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let {
@@ -132,6 +148,21 @@ fun FinanceScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            val targetCard = !isCardView
+                            isCardView = targetCard
+                            coroutineScope.launch {
+                                prefs.setFinanceLayoutMode(if (targetCard) "CARD" else "LIST")
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = if (isCardView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                            contentDescription = if (isCardView) "Beralih ke Tampilan List" else "Beralih ke Tampilan Card",
+                            tint = OceanBluePrimary
+                        )
+                    }
                     IconButton(
                         onClick = {
                             if (uiState.records.isEmpty()) {
@@ -333,18 +364,35 @@ fun FinanceScreen(
                     }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(uiState.records, key = { it.financeId }) { record ->
-                        FinanceRecordItem(
-                            record = record,
-                            onDelete = { viewModel.deleteFinance(record.financeId) }
-                        )
+                if (isCardView) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(uiState.records, key = { it.financeId }) { record ->
+                            FinanceRecordCardItem(
+                                record = record,
+                                onDelete = { viewModel.deleteFinance(record.financeId) }
+                            )
+                        }
+                        item {
+                            Spacer(modifier = Modifier.height(80.dp))
+                        }
                     }
-                    item {
-                        Spacer(modifier = Modifier.height(80.dp))
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        items(uiState.records, key = { it.financeId }) { record ->
+                            FinanceRecordListItem(
+                                record = record,
+                                onDelete = { viewModel.deleteFinance(record.financeId) }
+                            )
+                        }
+                        item {
+                            Spacer(modifier = Modifier.height(80.dp))
+                        }
                     }
                 }
             }
@@ -519,7 +567,7 @@ private fun FinanceFilterChip(
 }
 
 @Composable
-private fun FinanceRecordItem(
+private fun FinanceRecordCardItem(
     record: FinanceRecord,
     onDelete: () -> Unit
 ) {
@@ -528,20 +576,128 @@ private fun FinanceRecordItem(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
     ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(themeColor.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isExpense) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                            contentDescription = null,
+                            tint = themeColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Column {
+                        Text(
+                            text = record.category,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = formatIsoToReadable(record.date),
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = themeColor.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = if (isExpense) "PENGELUARAN" else "PEMASUKAN",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = themeColor,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            if (!record.notes.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = SurfaceVariant
+                ) {
+                    Text(
+                        text = record.notes,
+                        fontSize = 12.sp,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = (if (isExpense) "- " else "+ ") + record.amount.toRupiah(),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    color = themeColor
+                )
+
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Hapus",
+                        tint = TextSecondary.copy(alpha = 0.6f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FinanceRecordListItem(
+    record: FinanceRecord,
+    onDelete: () -> Unit
+) {
+    val isExpense = record.isExpense
+    val themeColor = if (isExpense) StatusDanger else StatusSafe
+
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(vertical = 10.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Icon Badge
+            // Icon Badge Mini
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
                     .background(themeColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
@@ -550,25 +706,42 @@ private fun FinanceRecordItem(
                     imageVector = if (isExpense) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                     contentDescription = null,
                     tint = themeColor,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
             // Details
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = record.category,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = TextPrimary
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = record.category,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        color = TextPrimary
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = themeColor.copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            text = if (isExpense) "KELUAR" else "MASUK",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = themeColor,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                        )
+                    }
+                }
 
                 if (!record.notes.isNullOrBlank()) {
                     Text(
                         text = record.notes,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         color = TextSecondary,
                         maxLines = 1
                     )
@@ -576,17 +749,19 @@ private fun FinanceRecordItem(
 
                 Text(
                     text = formatIsoToReadable(record.date),
-                    fontSize = 11.sp,
+                    fontSize = 10.5.sp,
                     color = TextSecondary
                 )
             }
 
+            Spacer(modifier = Modifier.width(8.dp))
+
             // Amount & Delete
-            Column(horizontalAlignment = Alignment.End) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = (if (isExpense) "- " else "+ ") + record.amount.toRupiah(),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp,
                     color = themeColor
                 )
 
@@ -603,6 +778,7 @@ private fun FinanceRecordItem(
                 }
             }
         }
+        HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), thickness = 0.8.dp)
     }
 }
 
