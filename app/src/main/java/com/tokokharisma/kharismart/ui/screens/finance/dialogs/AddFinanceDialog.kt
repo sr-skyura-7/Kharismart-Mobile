@@ -78,6 +78,7 @@ import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
@@ -300,12 +301,12 @@ fun AddFinanceDialog(
                 OutlinedTextField(
                     value = amountInput,
                     onValueChange = { newValue ->
-                        if (newValue.all { it.isDigit() }) {
-                            amountInput = newValue
-                        }
+                        val digits = newValue.filter { it.isDigit() }
+                        amountInput = digits
                     },
                     label = { Text("Nominal Uang") },
                     prefix = { Text("Rp ", fontWeight = FontWeight.Bold) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

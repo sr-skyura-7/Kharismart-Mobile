@@ -37,6 +37,7 @@ import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
 @Composable
@@ -74,12 +75,12 @@ fun DiscountDialog(
                 OutlinedTextField(
                     value = discountInput,
                     onValueChange = { newValue ->
-                        if (newValue.all { it.isDigit() }) {
-                            discountInput = newValue
-                        }
+                        val digits = newValue.filter { it.isDigit() }
+                        discountInput = digits
                     },
                     label = { Text("Nominal Diskon") },
                     prefix = { Text("Rp ", fontWeight = FontWeight.Bold) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

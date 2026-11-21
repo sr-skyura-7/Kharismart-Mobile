@@ -78,6 +78,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import com.tokokharisma.kharismart.utils.hardware.HardwareBarcodeScannerListener
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
@@ -347,6 +348,8 @@ fun AddEditProductScreen(
                     value = uiState.price,
                     onValueChange = { viewModel.onPriceChanged(it) },
                     label = { Text("Harga Jual (Rp) *") },
+                    prefix = { Text("Rp ", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
@@ -360,6 +363,8 @@ fun AddEditProductScreen(
                     value = uiState.costPrice,
                     onValueChange = { viewModel.onCostPriceChanged(it) },
                     label = { Text("Harga Modal (Rp) *") },
+                    prefix = { Text("Rp ", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),

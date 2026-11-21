@@ -17,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Card
@@ -38,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,6 +55,8 @@ import com.tokokharisma.kharismart.ui.theme.SkyBlueText
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
 @Composable
@@ -64,6 +69,8 @@ fun RestockItemRow(
 ) {
     var isEditingCost by remember { mutableStateOf(false) }
     var costInput by remember(item.costPrice) { mutableStateOf(item.costPrice.toString()) }
+    var isEditingQty by remember { mutableStateOf(false) }
+    var qtyInputText by remember(item.quantityPlanned) { mutableStateOf(item.quantityPlanned.toString()) }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -119,7 +126,10 @@ fun RestockItemRow(
                 }
 
                 IconButton(
-                    onClick = onDelete,
+                    onClick = {
+                        SoundEffectHelper.playCartRemove()
+                        onDelete()
+                    },
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
@@ -167,73 +177,154 @@ fun RestockItemRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Quantity Stepper
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(BackgroundOffWhite)
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Surface(
+                // Quantity Stepper with Direct Tap-To-Edit Input (Kasus 2 & 5)
+                if (isEditingQty) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .clickable {
-                                if (item.quantityPlanned > 1) {
-                                    onUpdateQuantity(item.quantityPlanned - 1)
-                                } else {
-                                    onDelete()
-                                }
-                            },
-                        color = BackgroundWhite
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(BackgroundOffWhite)
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        OutlinedTextField(
+                            value = qtyInputText,
+                            onValueChange = { newVal: String ->
+                                val digitsOnly = newVal.filter { it.isDigit() }
+                                qtyInputText = if (digitsOnly.length <= 4) digitsOnly else digitsOnly.take(4)
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                textAlign = TextAlign.Center,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = TextPrimary
+                            ),
+                            modifier = Modifier
+                                .width(56.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = OceanBluePrimary,
+                                unfocusedBorderColor = BorderStroke,
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = Color.White
+                            )
+                        )
+                        IconButton(
+                            onClick = {
+                                val parsed = qtyInputText.toIntOrNull() ?: item.quantityPlanned
+                                if (parsed > 0) {
+                                    SoundEffectHelper.playBeep()
+                                    onUpdateQuantity(parsed)
+                                }
+                                isEditingQty = false
+                            },
+                            modifier = Modifier.size(28.dp)
+                        ) {
                             Icon(
-                                imageVector = Icons.Default.Remove,
-                                contentDescription = "Kurang",
-                                tint = TextPrimary,
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Simpan",
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = { isEditingQty = false },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Batal",
+                                tint = TextSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                     }
-
-                    Text(
-                        text = "${item.quantityPlanned} Unit",
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        modifier = Modifier.padding(horizontal = 12.dp)
-                    )
-
-                    Surface(
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .clickable {
-                                onUpdateQuantity(item.quantityPlanned + 1)
-                            },
-                        color = OceanBluePrimary
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(BackgroundOffWhite)
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Tambah",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
+                        Surface(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    SoundEffectHelper.playQuantityDecrease()
+                                    if (item.quantityPlanned > 1) {
+                                        onUpdateQuantity(item.quantityPlanned - 1)
+                                    } else {
+                                        onDelete()
+                                    }
+                                },
+                            color = BackgroundWhite
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = "Kurang",
+                                    tint = TextPrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable {
+                                    qtyInputText = item.quantityPlanned.toString()
+                                    isEditingQty = true
+                                },
+                            color = Color.Transparent
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "${item.quantityPlanned} Unit",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    SoundEffectHelper.playBeep()
+                                    onUpdateQuantity(item.quantityPlanned + 1)
+                                },
+                            color = OceanBluePrimary
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Tambah",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
 
-                // Cost Price (tap to edit)
+                // Cost Price (tap to edit with Rupiah formatting)
                 if (isEditingCost) {
                     OutlinedTextField(
                         value = costInput,
                         onValueChange = { costInput = it.filter { ch -> ch.isDigit() } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        visualTransformation = RupiahAmountVisualTransformation(),
+                        prefix = { Text("Rp ", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
                         singleLine = true,
-                        modifier = Modifier.width(130.dp),
+                        modifier = Modifier.width(140.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = OceanBluePrimary,
                             unfocusedBorderColor = BorderStroke

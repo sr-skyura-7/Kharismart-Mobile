@@ -49,6 +49,7 @@ import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 
 @Composable
 fun AddManualDebtDialog(
@@ -146,6 +147,7 @@ fun AddManualDebtDialog(
                     },
                     label = { Text("Total Nominal Piutang *") },
                     prefix = { Text("Rp ", fontWeight = FontWeight.Bold, color = TextPrimary) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -167,6 +169,7 @@ fun AddManualDebtDialog(
                     },
                     label = { Text("Pembayaran Awal / DP (Opsional)") },
                     prefix = { Text("Rp ", fontWeight = FontWeight.Bold, color = TextPrimary) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

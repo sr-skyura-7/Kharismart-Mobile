@@ -36,6 +36,7 @@ import com.tokokharisma.kharismart.ui.theme.SkyBlueText
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
 @Composable
@@ -121,6 +122,8 @@ fun RestockDialog(
                     value = costPriceText,
                     onValueChange = { costPriceText = it.filter { ch -> ch.isDigit() } },
                     label = { Text("Harga Modal Baru per Unit (Rp)") },
+                    prefix = { Text("Rp ", fontWeight = FontWeight.Bold) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),

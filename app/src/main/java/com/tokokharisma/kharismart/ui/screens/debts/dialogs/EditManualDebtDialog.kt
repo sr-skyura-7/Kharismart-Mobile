@@ -54,6 +54,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
 @Composable
@@ -176,6 +177,7 @@ fun EditManualDebtDialog(
                     },
                     label = { Text("Total Nominal Piutang Baru *") },
                     prefix = { Text("Rp ", fontWeight = FontWeight.Bold, color = TextPrimary) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

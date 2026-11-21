@@ -1,5 +1,10 @@
 package com.tokokharisma.kharismart.ui.screens.inventory.restock.dialogs
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,11 +22,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -40,12 +50,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.domain.model.RestockPlanItem
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
 import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
@@ -54,16 +67,25 @@ import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import com.tokokharisma.kharismart.utils.ext.toRupiah
+
+data class LastAddedProductFeedback(
+    val productName: String,
+    val addedQty: Int,
+    val totalQtyInPlan: Int
+)
 
 @Composable
 fun AddProductToPlanDialog(
     candidateProducts: List<Product>,
+    currentPlanItems: List<RestockPlanItem> = emptyList(),
     onSearch: (String) -> Unit,
     onAddProduct: (productId: Long, qty: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    var lastFeedback by remember { mutableStateOf<LastAddedProductFeedback?>(null) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -72,7 +94,7 @@ fun AddProductToPlanDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .fillMaxHeight(0.85f),
+                .fillMaxHeight(0.88f),
             shape = RoundedCornerShape(20.dp),
             color = BackgroundWhite,
             tonalElevation = 6.dp
@@ -80,7 +102,7 @@ fun AddProductToPlanDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp)
+                    .padding(18.dp)
             ) {
                 // Header
                 Row(
@@ -88,16 +110,16 @@ fun AddProductToPlanDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Tambah Barang ke Rencana",
-                            fontSize = 18.sp,
+                            fontSize = 17.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
                         Text(
-                            text = "Pilih barang yang ingin dimasukkan ke daftar belanja",
-                            fontSize = 12.sp,
+                            text = "Tentukan jumlah dan pilih barang untuk dimasukkan ke daftar",
+                            fontSize = 11.5.sp,
                             color = TextSecondary
                         )
                     }
@@ -106,7 +128,7 @@ fun AddProductToPlanDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Search Box
                 OutlinedTextField(
@@ -140,7 +162,7 @@ fun AddProductToPlanDialog(
                     )
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // List of candidates
                 if (candidateProducts.isEmpty()) {
@@ -164,13 +186,77 @@ fun AddProductToPlanDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(candidateProducts, key = { it.productId }) { prod ->
+                            val currentQtyInPlan = currentPlanItems.find { it.productId == prod.productId }?.quantityPlanned ?: 0
                             CandidateProductCard(
                                 product = prod,
-                                onAdd = {
-                                    val defQty = maxOf(1, (prod.minStock * 2) - prod.stock)
-                                    onAddProduct(prod.productId, defQty)
+                                inPlanQty = currentQtyInPlan,
+                                onAdd = { qty ->
+                                    SoundEffectHelper.playBeep()
+                                    onAddProduct(prod.productId, qty)
+                                    lastFeedback = LastAddedProductFeedback(
+                                        productName = prod.name,
+                                        addedQty = qty,
+                                        totalQtyInPlan = currentQtyInPlan + qty
+                                    )
                                 }
                             )
+                        }
+                    }
+                }
+
+                // Dynamic Notification Banner (Kasus 1: Notifikasi Informatif tentang barang yang baru ditambahkan)
+                AnimatedVisibility(
+                    visible = lastFeedback != null,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    lastFeedback?.let { fb ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = SkyBlueContainer,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(OceanBluePrimary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = fb.productName,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = OceanBluePrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "Ditambahkan +${fb.addedQty} unit • Total di rencana: ${fb.totalQtyInPlan} unit",
+                                        fontSize = 11.sp,
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -182,66 +268,185 @@ fun AddProductToPlanDialog(
 @Composable
 private fun CandidateProductCard(
     product: Product,
-    onAdd: () -> Unit
+    inPlanQty: Int,
+    onAdd: (qty: Int) -> Unit
 ) {
+    val defaultRecommendedQty = maxOf(1, (product.minStock * 2) - product.stock)
+    var qtyInputText by remember(product.productId) { mutableStateOf(defaultRecommendedQty.toString()) }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = BackgroundOffWhite),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = product.name,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+            // Product info
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Stok: ${product.stock} (Min: ${product.minStock})",
-                        fontSize = 12.sp,
-                        color = TextSecondary
+                        text = product.name,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    StockStatusPill(stock = product.stock, minStock = product.minStock)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Stok: ${product.stock} (Min: ${product.minStock})",
+                            fontSize = 11.5.sp,
+                            color = TextSecondary
+                        )
+                        StockStatusPill(stock = product.stock, minStock = product.minStock)
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Est. Modal: ${product.costPrice.toRupiah()}",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = OceanBluePrimary
+                    )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Est. Modal: ${product.costPrice.toRupiah()}",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = OceanBluePrimary
-                )
+
+                if (inPlanQty > 0) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = SkyBlueContainer,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.3f))
+                    ) {
+                        Text(
+                            text = "Di rencana: $inPlanQty",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OceanBluePrimary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            Surface(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onAdd),
-                color = OceanBluePrimary
+            // Quantity Control Row with Direct Number Input (Kasus 5) & Add Button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                // Stepper + Direct Editable Numeric Input
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White)
+                        .padding(horizontal = 2.dp, vertical = 2.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                val current = qtyInputText.toIntOrNull() ?: 1
+                                if (current > 1) {
+                                    SoundEffectHelper.playQuantityDecrease()
+                                    qtyInputText = (current - 1).toString()
+                                }
+                            },
+                        color = BackgroundOffWhite
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Remove,
+                                contentDescription = "Kurang",
+                                tint = TextPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = qtyInputText,
+                        onValueChange = { newVal: String ->
+                            val digitsOnly = newVal.filter { it.isDigit() }
+                            qtyInputText = if (digitsOnly.length <= 4) digitsOnly else digitsOnly.take(4)
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = TextPrimary
+                        ),
+                        modifier = Modifier
+                            .width(54.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = OceanBluePrimary,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White
+                        )
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                val current = qtyInputText.toIntOrNull() ?: 0
+                                SoundEffectHelper.playBeep()
+                                qtyInputText = (current + 1).toString()
+                            },
+                        color = OceanBluePrimary.copy(alpha = 0.15f)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Tambah",
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Add to plan button
+                Button(
+                    onClick = {
+                        val parsed = qtyInputText.toIntOrNull() ?: 1
+                        val finalQty = if (parsed > 0) parsed else 1
+                        onAdd(finalQty)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.height(34.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Tambah",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = Color.White
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Tambah",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
                 }
             }

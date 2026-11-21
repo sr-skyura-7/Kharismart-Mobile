@@ -38,6 +38,7 @@ import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -75,12 +76,12 @@ fun EditTargetDialog(
                 OutlinedTextField(
                     value = targetInput,
                     onValueChange = { newValue ->
-                        if (newValue.all { it.isDigit() }) {
-                            targetInput = newValue
-                        }
+                        val digits = newValue.filter { it.isDigit() }
+                        targetInput = digits
                     },
                     label = { Text("Target Omset (Rp)") },
                     prefix = { Text("Rp ", fontWeight = FontWeight.Bold) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

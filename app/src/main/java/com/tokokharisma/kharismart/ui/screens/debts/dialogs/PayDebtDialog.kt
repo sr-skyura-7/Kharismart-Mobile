@@ -66,6 +66,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.utils.ext.toFormattedDate
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
@@ -198,6 +199,7 @@ fun PayDebtDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     prefix = { Text("Rp ", fontWeight = FontWeight.Bold, color = TextPrimary) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = inputError != null,

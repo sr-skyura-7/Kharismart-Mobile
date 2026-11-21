@@ -33,6 +33,7 @@ import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
 @Composable
@@ -76,7 +77,9 @@ fun EditBudgetDialog(
                     value = budgetText,
                     onValueChange = { budgetText = it.filter { ch -> ch.isDigit() } },
                     label = { Text("Plafon Anggaran (Rp)") },
-                    placeholder = { Text("Contoh: 3000000") },
+                    prefix = { Text("Rp ", fontWeight = FontWeight.Bold) },
+                    visualTransformation = RupiahAmountVisualTransformation(),
+                    placeholder = { Text("Contoh: 3.000.000") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),

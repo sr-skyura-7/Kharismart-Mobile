@@ -395,6 +395,7 @@ fun RestockPlannerScreen(
     if (uiState.showAddProductDialog) {
         AddProductToPlanDialog(
             candidateProducts = uiState.candidateProducts,
+            currentPlanItems = uiState.activePlan?.items ?: emptyList(),
             onSearch = { viewModel.searchCandidateProducts(it) },
             onAddProduct = { productId, qty ->
                 viewModel.addProduct(productId, qty)

@@ -76,6 +76,7 @@ import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
+import com.tokokharisma.kharismart.utils.ext.RupiahAmountVisualTransformation
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -254,12 +255,12 @@ fun CheckoutDialog(
                             OutlinedTextField(
                                 value = cashPaidInput,
                                 onValueChange = { newValue ->
-                                    if (newValue.all { it.isDigit() }) {
-                                        cashPaidInput = newValue
-                                    }
+                                    val digits = newValue.filter { it.isDigit() }
+                                    cashPaidInput = digits
                                 },
                                 label = { Text("Jumlah Uang Diterima") },
                                 prefix = { Text("Rp ", fontWeight = FontWeight.Bold) },
+                                visualTransformation = RupiahAmountVisualTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
@@ -648,12 +649,12 @@ fun CheckoutDialog(
                             OutlinedTextField(
                                 value = dpAmountInput,
                                 onValueChange = { newValue ->
-                                    if (newValue.all { it.isDigit() }) {
-                                        dpAmountInput = newValue
-                                    }
+                                    val digits = newValue.filter { it.isDigit() }
+                                    dpAmountInput = digits
                                 },
                                 label = { Text("Bayar di Muka / DP (Opsional)") },
                                 prefix = { Text("Rp ", fontWeight = FontWeight.Bold) },
+                                visualTransformation = RupiahAmountVisualTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
