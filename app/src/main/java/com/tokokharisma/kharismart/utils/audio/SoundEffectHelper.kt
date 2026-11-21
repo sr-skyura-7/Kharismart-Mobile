@@ -352,19 +352,21 @@ object SoundEffectHelper {
     }
 
     /**
-     * Subtle cash outflow tone (~180ms, 440 Hz -> 330 Hz gentle glide).
+     * Crisp Paper/Wallet Note Tap (~120ms).
+     * Warm, authentic double-tap resembling placing cash / paper expense receipt in drawer.
      * Triggered when recording operational expense (listrik, gaji, kresek, dll).
      */
     fun playExpenseRecorded() {
-        playTrack(expenseTrack, expensePcm, ToneGenerator.TONE_PROP_BEEP, 60) { expenseTrack = it }
+        playTrack(expenseTrack, expensePcm, ToneGenerator.TONE_PROP_BEEP, 50) { expenseTrack = it }
     }
 
     /**
-     * Crisp cash inflow coin ring (~160ms, 2600 Hz with brass shimmer).
+     * Warm Golden Coin Clink (~220ms, 1650 Hz & 2200 Hz with mellow decay).
+     * Full-bodied, non-piercing metallic coin resonance.
      * Triggered when recording misc income / pendapatan lain-lain.
      */
     fun playIncomeRecorded() {
-        playTrack(incomeTrack, incomePcm, ToneGenerator.TONE_PROP_ACK, 100) { incomeTrack = it }
+        playTrack(incomeTrack, incomePcm, ToneGenerator.TONE_PROP_ACK, 120) { incomeTrack = it }
     }
 
     /**
@@ -826,30 +828,49 @@ object SoundEffectHelper {
     }
 
     private fun generateExpenseRecordedPcm(sampleRate: Int = 44100): ShortArray {
-        val durationSec = 0.18
+        val durationSec = 0.12
         val numSamples = (sampleRate * durationSec).toInt()
         val samples = ShortArray(numSamples)
         for (i in 0 until numSamples) {
             val t = i.toDouble() / sampleRate
-            val env = if (t < 0.004) t / 0.004 else exp(-20.0 * t)
-            // Soft cash outflow: 440 Hz down to 330 Hz
-            val freq = 440.0 - (110.0 * (t / durationSec))
-            val sig = 0.80 * sin(2.0 * PI * freq * t) + 0.15 * sin(2.0 * PI * (freq * 2) * t)
-            val v = (sig * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            var sum = 0.0
+
+            // Tap 1 at 0.00s: 680 Hz paper/ledger impact
+            if (t < 0.06) {
+                val env1 = if (t < 0.003) t / 0.003 else exp(-45.0 * t)
+                sum += (0.65 * sin(2.0 * PI * 680.0 * t) + 0.20 * sin(2.0 * PI * 1360.0 * t)) * env1
+            }
+
+            // Tap 2 at 0.035s: 520 Hz warm drawer settle
+            if (t >= 0.035) {
+                val rel = t - 0.035
+                val env2 = if (rel < 0.003) rel / 0.003 else exp(-38.0 * rel)
+                sum += (0.60 * sin(2.0 * PI * 520.0 * rel) + 0.15 * sin(2.0 * PI * 1040.0 * rel)) * env2
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
             samples[i] = v.toShort()
         }
         return samples
     }
 
     private fun generateIncomeRecordedPcm(sampleRate: Int = 44100): ShortArray {
-        val durationSec = 0.16
+        val durationSec = 0.22
         val numSamples = (sampleRate * durationSec).toInt()
         val samples = ShortArray(numSamples)
         for (i in 0 until numSamples) {
             val t = i.toDouble() / sampleRate
-            val env = if (t < 0.002) t / 0.002 else exp(-28.0 * t)
-            // Crisp high silver coin ring: 2600 Hz + 5200 Hz
-            val sig = 0.65 * sin(2.0 * PI * 2600.0 * t) + 0.30 * sin(2.0 * PI * 5200.0 * t)
+            val env = if (t < 0.003) t / 0.003 else exp(-18.0 * t)
+
+            // Warm golden coin dual harmonics: 1650 Hz fundamental + 2200 Hz clean fifth
+            var sig = 0.65 * sin(2.0 * PI * 1650.0 * t) + 0.35 * sin(2.0 * PI * 2200.0 * t)
+
+            // Subtle initial shimmer for realism (0 to 50ms)
+            if (t < 0.05) {
+                val shimmerEnv = exp(-50.0 * t)
+                sig += 0.12 * sin(2.0 * PI * 3300.0 * t) * shimmerEnv
+            }
+
             val v = (sig * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
             samples[i] = v.toShort()
         }
