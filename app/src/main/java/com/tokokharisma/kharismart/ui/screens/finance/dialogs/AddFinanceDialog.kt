@@ -1,8 +1,10 @@
 package com.tokokharisma.kharismart.ui.screens.finance.dialogs
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,21 +12,38 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -48,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -65,7 +85,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AddFinanceDialog(
     isLoading: Boolean,
@@ -74,7 +93,7 @@ fun AddFinanceDialog(
 ) {
     var selectedTypeIndex by remember { mutableIntStateOf(0) } // 0: Expense, 1: Income
     var categoryInput by remember { mutableStateOf("Listrik") }
-    var isCategoryDropdownExpanded by remember { mutableStateOf(false) }
+    var showCategoryPicker by remember { mutableStateOf(false) }
     var amountInput by remember { mutableStateOf("") }
     var dateInput by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())) }
     var notesInput by remember { mutableStateOf("") }
@@ -170,55 +189,106 @@ fun AddFinanceDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Category Dropdown Selection
-                val categories = if (selectedTypeIndex == 0) expenseCategories else incomeCategories
+                // Category Pop-up Trigger Card
+                val activeColor = if (selectedTypeIndex == 0) StatusDanger else StatusSafe
+                val activeBg = if (selectedTypeIndex == 0) StatusDanger.copy(alpha = 0.08f) else StatusSafe.copy(alpha = 0.08f)
+                val catIcon = getFinanceCategoryIcon(categoryInput)
 
-                ExposedDropdownMenuBox(
-                    expanded = isCategoryDropdownExpanded,
-                    onExpandedChange = { isCategoryDropdownExpanded = !isCategoryDropdownExpanded },
+                Surface(
+                    onClick = { showCategoryPicker = true },
+                    shape = RoundedCornerShape(14.dp),
+                    color = activeBg,
+                    border = BorderStroke(1.dp, activeColor.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
-                        value = categoryInput,
-                        onValueChange = {
-                            categoryInput = it
-                            isCategoryDropdownExpanded = true
-                        },
-                        label = { Text("Kategori Transaksi Kas") },
-                        placeholder = { Text("Pilih atau ketik kategori...") },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isCategoryDropdownExpanded)
-                        },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = OceanBluePrimary,
-                            focusedLabelColor = OceanBluePrimary
-                        ),
-                        shape = RoundedCornerShape(12.dp),
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .menuAnchor()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = isCategoryDropdownExpanded,
-                        onDismissRequest = { isCategoryDropdownExpanded = false }
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        categories.forEach { cat ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = cat,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (categoryInput == cat) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                },
-                                onClick = {
-                                    categoryInput = cat
-                                    isCategoryDropdownExpanded = false
-                                },
-                                contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(activeColor.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = catIcon,
+                                    contentDescription = null,
+                                    tint = activeColor,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Kategori ${if (selectedTypeIndex == 0) "Pengeluaran" else "Pemasukan"}",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                                Text(
+                                    text = categoryInput.ifBlank { "Pilih Kategori" },
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = activeColor,
+                            contentColor = Color.White
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "Pilih",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Tune,
+                                    contentDescription = "Pilih Kategori",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
                         }
                     }
+                }
+
+                // If "Lain-lain" or custom name typed, show textfield to customize
+                val isCustomCategory = categoryInput == "Lain-lain" ||
+                    categoryInput !in (if (selectedTypeIndex == 0) expenseCategories else incomeCategories)
+                if (isCustomCategory) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = if (categoryInput == "Lain-lain") "" else categoryInput,
+                        onValueChange = { categoryInput = it },
+                        label = { Text("Ketik Nama Kategori Kas") },
+                        placeholder = { Text("Contoh: Beli ATK kantor, Uang makan...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = activeColor,
+                            focusedLabelColor = activeColor
+                        )
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -322,5 +392,127 @@ fun AddFinanceDialog(
                 }
             }
         }
+    }
+
+    // Category Picker Pop-up Dialog
+    if (showCategoryPicker) {
+        val categories = if (selectedTypeIndex == 0) expenseCategories else incomeCategories
+        val activeColor = if (selectedTypeIndex == 0) StatusDanger else StatusSafe
+
+        Dialog(onDismissRequest = { showCategoryPicker = false }) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp)),
+                color = BackgroundWhite
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(20.dp)
+                        .fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Pilih Kategori ${if (selectedTypeIndex == 0) "Pengeluaran" else "Pemasukan"}",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Tap untuk memilih kategori secara instan",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        IconButton(onClick = { showCategoryPicker = false }) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Tutup", tint = TextSecondary)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 350.dp)
+                    ) {
+                        items(categories) { cat ->
+                            val isSelected = categoryInput == cat
+                            val icon = getFinanceCategoryIcon(cat)
+                            Card(
+                                onClick = {
+                                    categoryInput = cat
+                                    showCategoryPicker = false
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isSelected) activeColor.copy(alpha = 0.12f) else SurfaceVariant.copy(alpha = 0.6f)
+                                ),
+                                border = BorderStroke(
+                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                    color = if (isSelected) activeColor else com.tokokharisma.kharismart.ui.theme.BorderStroke
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isSelected) activeColor else Color.White),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = null,
+                                            tint = if (isSelected) Color.White else activeColor,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = cat,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) activeColor else TextPrimary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun getFinanceCategoryIcon(category: String): androidx.compose.ui.graphics.vector.ImageVector {
+    return when (category) {
+        "Listrik" -> Icons.Default.Bolt
+        "Gaji Karyawan" -> Icons.Default.People
+        "Operasional Toko" -> Icons.Default.Storefront
+        "Kebersihan" -> Icons.Default.CleaningServices
+        "Sewa Tempat" -> Icons.Default.Apartment
+        "Transport / Bensin" -> Icons.Default.LocalGasStation
+        "Perlengkapan Toko" -> Icons.Default.ShoppingBag
+        "Prive Pemilik" -> Icons.Default.AccountBalanceWallet
+        "Pendapatan Lain-lain" -> Icons.Default.Payments
+        "Bonus / Hadiah" -> Icons.Default.CardGiftcard
+        "Penjualan Kardus / Rongsok" -> Icons.Default.Inventory2
+        else -> Icons.Default.EditNote
     }
 }

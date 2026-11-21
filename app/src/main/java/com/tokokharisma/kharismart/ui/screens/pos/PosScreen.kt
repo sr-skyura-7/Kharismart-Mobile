@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -102,6 +103,7 @@ import coil.compose.AsyncImage
 import com.tokokharisma.kharismart.domain.model.CartItem
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.CategoryPickerBottomSheet
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
 import com.tokokharisma.kharismart.ui.navigation.Screen
@@ -536,8 +538,8 @@ private fun CatalogSection(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Category Dropdown & Quick Eceran / Non-Barcode Row
-        var isCategoryDropdownExpanded by remember { mutableStateOf(false) }
+        // Category Pop-up & Quick Eceran / Non-Barcode Row
+        var showCategoryBottomSheet by remember { mutableStateOf(false) }
         val selectedCategoryName = uiState.categories.find { it.categoryId == uiState.selectedCategoryId }?.name ?: "Semua Kategori"
 
         Row(
@@ -545,88 +547,82 @@ private fun CatalogSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Category Dropdown Selector
-            Box(modifier = Modifier.weight(1f)) {
-                Surface(
-                    onClick = { isCategoryDropdownExpanded = true },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (uiState.selectedCategoryId != null) SkyBlueContainer else SurfaceVariant,
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (uiState.selectedCategoryId != null) OceanBluePrimary else BorderStroke
-                    ),
-                    modifier = Modifier.fillMaxWidth()
+            // Category Pop-up Picker Trigger Card
+            Surface(
+                onClick = { showCategoryBottomSheet = true },
+                shape = RoundedCornerShape(12.dp),
+                color = if (uiState.selectedCategoryId != null) SkyBlueContainer else SurfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (uiState.selectedCategoryId != null) OceanBluePrimary else BorderStroke
+                ),
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f, fill = false)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f, fill = false)
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(if (uiState.selectedCategoryId != null) OceanBluePrimary else Color.White),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Category,
                                 contentDescription = null,
-                                tint = if (uiState.selectedCategoryId != null) OceanBluePrimary else TextSecondary,
-                                modifier = Modifier.size(16.dp)
+                                tint = if (uiState.selectedCategoryId != null) Color.White else OceanBluePrimary,
+                                modifier = Modifier.size(15.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
                             Text(
                                 text = selectedCategoryName,
                                 fontSize = 12.5.sp,
-                                fontWeight = if (uiState.selectedCategoryId != null) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = FontWeight.Bold,
                                 color = if (uiState.selectedCategoryId != null) OceanBluePrimary else TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = "Pilih Kategori",
-                            tint = TextSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                DropdownMenu(
-                    expanded = isCategoryDropdownExpanded,
-                    onDismissRequest = { isCategoryDropdownExpanded = false },
-                    modifier = Modifier.fillMaxWidth(0.6f)
-                ) {
-                    DropdownMenuItem(
-                        text = {
                             Text(
-                                "Semua Kategori",
-                                fontSize = 13.sp,
-                                fontWeight = if (uiState.selectedCategoryId == null) FontWeight.Bold else FontWeight.Normal,
-                                color = if (uiState.selectedCategoryId == null) OceanBluePrimary else TextPrimary
+                                text = "Kategori Produk",
+                                fontSize = 10.sp,
+                                color = TextSecondary,
+                                maxLines = 1
                             )
-                        },
-                        onClick = {
-                            onCategorySelected(null)
-                            isCategoryDropdownExpanded = false
                         }
-                    )
-                    HorizontalDivider()
-                    uiState.categories.forEach { cat ->
-                        val isSelected = uiState.selectedCategoryId == cat.categoryId
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    cat.name,
-                                    fontSize = 13.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) OceanBluePrimary else TextPrimary
-                                )
-                            },
-                            onClick = {
-                                onCategorySelected(cat.categoryId)
-                                isCategoryDropdownExpanded = false
-                            }
-                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (uiState.selectedCategoryId != null) OceanBluePrimary.copy(alpha = 0.15f) else Color.White,
+                        modifier = Modifier.padding(start = 4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = "Pilih",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (uiState.selectedCategoryId != null) OceanBluePrimary else TextSecondary
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = "Pilih",
+                                tint = if (uiState.selectedCategoryId != null) OceanBluePrimary else TextSecondary,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -660,6 +656,21 @@ private fun CatalogSection(
                     )
                 }
             }
+        }
+
+        if (showCategoryBottomSheet) {
+            val counts = remember(uiState.products) {
+                uiState.products.groupBy { it.categoryId }.mapValues { it.value.size }
+            }
+            CategoryPickerBottomSheet(
+                title = "Pilih Kategori Produk",
+                categories = uiState.categories,
+                selectedCategoryId = uiState.selectedCategoryId,
+                productCounts = counts,
+                totalProductCount = uiState.products.size,
+                onCategorySelected = onCategorySelected,
+                onDismiss = { showCategoryBottomSheet = false }
+            )
         }
 
         Spacer(modifier = Modifier.height(14.dp))
