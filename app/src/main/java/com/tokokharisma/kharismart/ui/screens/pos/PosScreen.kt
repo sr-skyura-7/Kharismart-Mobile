@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -543,7 +544,9 @@ private fun CatalogSection(
         val selectedCategoryName = uiState.categories.find { it.categoryId == uiState.selectedCategoryId }?.name ?: "Semua Kategori"
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -556,10 +559,14 @@ private fun CatalogSection(
                     1.dp,
                     if (uiState.selectedCategoryId != null) OceanBluePrimary else BorderStroke
                 ),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -635,25 +642,45 @@ private fun CatalogSection(
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
                     if (uiState.filterNoBarcodeOnly) OceanBluePrimary else BorderStroke
-                )
+                ),
+                modifier = Modifier.fillMaxHeight()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Widgets,
-                        contentDescription = null,
-                        tint = if (uiState.filterNoBarcodeOnly) OceanBluePrimary else TextSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Eceran / No Barcode",
-                        fontSize = 11.5.sp,
-                        fontWeight = if (uiState.filterNoBarcodeOnly) FontWeight.Bold else FontWeight.Medium,
-                        color = if (uiState.filterNoBarcodeOnly) OceanBluePrimary else TextPrimary
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(if (uiState.filterNoBarcodeOnly) OceanBluePrimary else Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Widgets,
+                            contentDescription = null,
+                            tint = if (uiState.filterNoBarcodeOnly) Color.White else OceanBluePrimary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "Eceran",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (uiState.filterNoBarcodeOnly) OceanBluePrimary else TextPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "No Barcode",
+                            fontSize = 10.sp,
+                            color = if (uiState.filterNoBarcodeOnly) OceanBluePrimary.copy(alpha = 0.8f) else TextSecondary,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

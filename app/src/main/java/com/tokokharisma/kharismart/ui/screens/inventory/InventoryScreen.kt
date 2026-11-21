@@ -9,8 +9,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -333,7 +335,8 @@ fun InventoryScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -346,10 +349,14 @@ fun InventoryScreen(
                         1.dp,
                         if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else BorderStroke
                     ),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -382,7 +389,7 @@ fun InventoryScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "Kategori Inventaris",
+                                    text = "Kategori Produk",
                                     fontSize = 10.sp,
                                     color = TextSecondary,
                                     maxLines = 1
@@ -417,14 +424,55 @@ fun InventoryScreen(
                     }
                 }
 
-                // "Stok Menipis" Warning Filter
-                InventoryFilterChip(
-                    label = "Menipis / Habis",
-                    isSelected = uiState.filterLowStockOnly,
-                    icon = Icons.Default.Warning,
-                    activeColor = StatusWarning,
-                    onClick = { viewModel.toggleLowStockFilter() }
-                )
+                // "Stok Menipis" Warning Filter Card (Matching exact height, shape, and internal alignment)
+                Surface(
+                    onClick = { viewModel.toggleLowStockFilter() },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (uiState.filterLowStockOnly) StatusWarning.copy(alpha = 0.15f) else SurfaceVariant,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (uiState.filterLowStockOnly) StatusWarning else BorderStroke
+                    ),
+                    modifier = Modifier.fillMaxHeight()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(if (uiState.filterLowStockOnly) StatusWarning else Color.White),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = if (uiState.filterLowStockOnly) Color.White else StatusWarning,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = "Menipis",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (uiState.filterLowStockOnly) StatusWarning else TextPrimary,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "Stok Habis",
+                                fontSize = 10.sp,
+                                color = if (uiState.filterLowStockOnly) StatusWarning.copy(alpha = 0.85f) else TextSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
 
             if (showCategoryBottomSheet) {
