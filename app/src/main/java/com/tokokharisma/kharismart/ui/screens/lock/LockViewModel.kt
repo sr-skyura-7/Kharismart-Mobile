@@ -237,6 +237,7 @@ class LockViewModel(
             val isValid = userRepository.verifyPin(selected.userId, pin)
             if (isValid) {
                 // Successful login
+                SoundEffectHelper.playVaultUnlock()
                 _uiState.update {
                     it.copy(
                         authenticatedUser = selected,
@@ -249,7 +250,7 @@ class LockViewModel(
                 }
             } else {
                 // Failed login
-                SoundEffectHelper.playErrorAlert()
+                SoundEffectHelper.playAccessDenied()
                 val newFailed = currentState.failedAttempts + 1
                 if (newFailed >= 5) {
                     triggerLockout()

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.tokokharisma.kharismart.domain.model.Category
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -153,6 +154,7 @@ class InventoryViewModel(
         viewModelScope.launch {
             val result = inventoryRepository.restockProduct(productId, quantity, newCostPrice, notes)
             result.onSuccess {
+                SoundEffectHelper.playRestockSuccess()
                 _dialogState.update {
                     it.copy(
                         showRestock = false,
@@ -162,6 +164,7 @@ class InventoryViewModel(
                     )
                 }
             }.onFailure { err ->
+                SoundEffectHelper.playErrorAlert()
                 _dialogState.update {
                     it.copy(errorMessage = err.message ?: "Restock gagal")
                 }
@@ -170,9 +173,15 @@ class InventoryViewModel(
     }
 
     fun submitStockOpname(productId: Long, actualStock: Int, reason: String) {
+        val prevStock = _dialogState.value.selectedProduct?.stock ?: actualStock
         viewModelScope.launch {
             val result = inventoryRepository.adjustStockOpname(productId, actualStock, reason)
             result.onSuccess {
+                if (actualStock < prevStock) {
+                    SoundEffectHelper.playStockOpnameDiscrepancy()
+                } else {
+                    SoundEffectHelper.playStockOpnameMatch()
+                }
                 _dialogState.update {
                     it.copy(
                         showOpname = false,
@@ -182,6 +191,7 @@ class InventoryViewModel(
                     )
                 }
             }.onFailure { err ->
+                SoundEffectHelper.playErrorAlert()
                 _dialogState.update {
                     it.copy(errorMessage = err.message ?: "Stok opname gagal")
                 }

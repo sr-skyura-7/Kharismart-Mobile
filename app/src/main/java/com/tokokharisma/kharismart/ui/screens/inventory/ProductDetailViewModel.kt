@@ -3,6 +3,7 @@ package com.tokokharisma.kharismart.ui.screens.inventory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -92,6 +93,7 @@ class ProductDetailViewModel(
             _uiState.update { it.copy(isRestocking = true) }
             val result = inventoryRepository.restockProduct(productId, qty, newCost, notes)
             result.onSuccess {
+                SoundEffectHelper.playRestockSuccess()
                 _uiState.update {
                     it.copy(
                         isRestocking = false,
@@ -100,6 +102,7 @@ class ProductDetailViewModel(
                     )
                 }
             }.onFailure { err ->
+                SoundEffectHelper.playErrorAlert()
                 _uiState.update {
                     it.copy(
                         isRestocking = false,

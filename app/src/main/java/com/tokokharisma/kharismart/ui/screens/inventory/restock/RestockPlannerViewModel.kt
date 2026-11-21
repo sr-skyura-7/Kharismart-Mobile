@@ -6,6 +6,7 @@ import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.RestockPlan
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
 import com.tokokharisma.kharismart.domain.repository.RestockRepository
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import com.tokokharisma.kharismart.utils.ext.toFormattedDate
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -222,6 +223,7 @@ class RestockPlannerViewModel(
                 .onSuccess {
                     // Buat draf baru untuk rencana belanja berikutnya
                     restockRepository.getOrCreateActiveDraftPlan()
+                    SoundEffectHelper.playRestockSuccess()
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -230,6 +232,7 @@ class RestockPlannerViewModel(
                     }
                 }
                 .onFailure { err ->
+                    SoundEffectHelper.playErrorAlert()
                     _uiState.update {
                         it.copy(
                             isLoading = false,

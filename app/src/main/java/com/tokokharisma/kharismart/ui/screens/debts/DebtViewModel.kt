@@ -109,7 +109,7 @@ class DebtViewModel(
                 notes = notes
             )
             result.onSuccess {
-                SoundEffectHelper.playSuccessChime()
+                SoundEffectHelper.playDebtRepaymentSuccess()
                 _successMessage.value = "Pembayaran piutang berhasil dicatat"
                 _selectedDebtForPayment.value = null
             }.onFailure { e ->
@@ -135,9 +135,11 @@ class DebtViewModel(
                 notes = notes
             )
             result.onSuccess {
+                SoundEffectHelper.playNewDebtRecorded()
                 _successMessage.value = "Piutang baru untuk '$customerName' berhasil dicatat"
                 _showAddManualDialog.value = false
             }.onFailure { e ->
+                SoundEffectHelper.playErrorAlert()
                 _errorMessage.value = e.message ?: "Gagal mencatat piutang"
             }
         }

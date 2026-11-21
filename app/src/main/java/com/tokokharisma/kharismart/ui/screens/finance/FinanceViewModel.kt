@@ -3,6 +3,7 @@ package com.tokokharisma.kharismart.ui.screens.finance
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -135,6 +136,11 @@ class FinanceViewModel(
             val result = financeRepository.addFinance(type, category, amount, date, notes)
             result.fold(
                 onSuccess = {
+                    if (type == "expense") {
+                        SoundEffectHelper.playExpenseRecorded()
+                    } else {
+                        SoundEffectHelper.playIncomeRecorded()
+                    }
                     val label = if (type == "expense") "Pengeluaran" else "Pemasukan"
                     _uiState.update {
                         it.copy(
@@ -145,6 +151,7 @@ class FinanceViewModel(
                     }
                 },
                 onFailure = { error ->
+                    SoundEffectHelper.playErrorAlert()
                     _uiState.update {
                         it.copy(
                             isLoading = false,

@@ -69,6 +69,15 @@ object SoundEffectHelper {
     private val cartRemovePcm: ShortArray by lazy { generateCartRemovePcm() }
     private val cashPaymentPcm: ShortArray by lazy { generateCashRegisterChimePcm() }
     private val debitPaymentPcm: ShortArray by lazy { generateDebitPaymentChimePcm() }
+    private val restockSuccessPcm: ShortArray by lazy { generateRestockSuccessPcm() }
+    private val debtRepaymentPcm: ShortArray by lazy { generateDebtRepaymentPcm() }
+    private val newDebtPcm: ShortArray by lazy { generateNewDebtRecordedPcm() }
+    private val stockOpnameMatchPcm: ShortArray by lazy { generateStockOpnameMatchPcm() }
+    private val stockOpnameDiscrepancyPcm: ShortArray by lazy { generateStockOpnameDiscrepancyPcm() }
+    private val expensePcm: ShortArray by lazy { generateExpenseRecordedPcm() }
+    private val incomePcm: ShortArray by lazy { generateIncomeRecordedPcm() }
+    private val vaultUnlockPcm: ShortArray by lazy { generateVaultUnlockPcm() }
+    private val accessDeniedPcm: ShortArray by lazy { generateAccessDeniedPcm() }
     private val cashTabPcm: ShortArray by lazy { generateCoinClinkPcm() }
     private val debitTabPcm: ShortArray by lazy { generateDigitalClickPcm() }
 
@@ -81,6 +90,15 @@ object SoundEffectHelper {
     private var cartRemoveTrack: AudioTrack? = null
     private var cashPaymentTrack: AudioTrack? = null
     private var debitPaymentTrack: AudioTrack? = null
+    private var restockSuccessTrack: AudioTrack? = null
+    private var debtRepaymentTrack: AudioTrack? = null
+    private var newDebtTrack: AudioTrack? = null
+    private var stockOpnameMatchTrack: AudioTrack? = null
+    private var stockOpnameDiscrepancyTrack: AudioTrack? = null
+    private var expenseTrack: AudioTrack? = null
+    private var incomeTrack: AudioTrack? = null
+    private var vaultUnlockTrack: AudioTrack? = null
+    private var accessDeniedTrack: AudioTrack? = null
     private var cashTabTrack: AudioTrack? = null
     private var debitTabTrack: AudioTrack? = null
 
@@ -108,6 +126,15 @@ object SoundEffectHelper {
             if (cartRemoveTrack == null) cartRemoveTrack = createStaticTrack(cartRemovePcm)
             if (cashPaymentTrack == null) cashPaymentTrack = createStaticTrack(cashPaymentPcm)
             if (debitPaymentTrack == null) debitPaymentTrack = createStaticTrack(debitPaymentPcm)
+            if (restockSuccessTrack == null) restockSuccessTrack = createStaticTrack(restockSuccessPcm)
+            if (debtRepaymentTrack == null) debtRepaymentTrack = createStaticTrack(debtRepaymentPcm)
+            if (newDebtTrack == null) newDebtTrack = createStaticTrack(newDebtPcm)
+            if (stockOpnameMatchTrack == null) stockOpnameMatchTrack = createStaticTrack(stockOpnameMatchPcm)
+            if (stockOpnameDiscrepancyTrack == null) stockOpnameDiscrepancyTrack = createStaticTrack(stockOpnameDiscrepancyPcm)
+            if (expenseTrack == null) expenseTrack = createStaticTrack(expensePcm)
+            if (incomeTrack == null) incomeTrack = createStaticTrack(incomePcm)
+            if (vaultUnlockTrack == null) vaultUnlockTrack = createStaticTrack(vaultUnlockPcm)
+            if (accessDeniedTrack == null) accessDeniedTrack = createStaticTrack(accessDeniedPcm)
             if (cashTabTrack == null) cashTabTrack = createStaticTrack(cashTabPcm)
             if (debitTabTrack == null) debitTabTrack = createStaticTrack(debitTabPcm)
         } catch (_: Throwable) {
@@ -281,6 +308,79 @@ object SoundEffectHelper {
      */
     fun playDebitPaymentSuccess() {
         playTrack(debitPaymentTrack, debitPaymentPcm, ToneGenerator.TONE_PROP_ACK, 220) { debitPaymentTrack = it }
+    }
+
+    /**
+     * Joyous 4-note ascending triumphant inventory replenishment chime (~650ms).
+     * Triggered on completing restock procurement plans or product restocking.
+     * C5 (523 Hz) -> E5 (659 Hz) -> G5 (784 Hz) -> High C6 (1046 Hz) + E6 resolution chord with warm brass shimmer.
+     */
+    fun playRestockSuccess() {
+        playTrack(restockSuccessTrack, restockSuccessPcm, ToneGenerator.TONE_PROP_ACK, 250) { restockSuccessTrack = it }
+    }
+
+    /**
+     * Joyous debt repayment chime with double coin clink and sweet harmonic resolution (~450ms).
+     * Triggered when customer debt / kasbon is partially or fully paid.
+     */
+    fun playDebtRepaymentSuccess() {
+        playTrack(debtRepaymentTrack, debtRepaymentPcm, ToneGenerator.TONE_PROP_ACK, 250) { debtRepaymentTrack = it }
+    }
+
+    /**
+     * Firm, formal legal ledger stamp click (~180ms).
+     * Triggered when a new customer credit / kasbon ledger is recorded.
+     */
+    fun playNewDebtRecorded() {
+        playTrack(newDebtTrack, newDebtPcm, ToneGenerator.TONE_PROP_BEEP, 70) { newDebtTrack = it }
+    }
+
+    /**
+     * Positive dual-tone ascending stock audit pip (~200ms, 880 Hz -> 1175 Hz).
+     * Triggered when stock opname physical count matches or is surplus.
+     */
+    fun playStockOpnameMatch() {
+        playTrack(stockOpnameMatchTrack, stockOpnameMatchPcm, ToneGenerator.TONE_PROP_ACK, 180) { stockOpnameMatchTrack = it }
+    }
+
+    /**
+     * Gentle descending discrepancy alert pulse (~280ms, 640 Hz -> 460 Hz).
+     * Triggered when stock opname physical count is less than system stock (shrinkage/deficit).
+     */
+    fun playStockOpnameDiscrepancy() {
+        playTrack(stockOpnameDiscrepancyTrack, stockOpnameDiscrepancyPcm, ToneGenerator.TONE_PROP_NACK, 220) { stockOpnameDiscrepancyTrack = it }
+    }
+
+    /**
+     * Subtle cash outflow tone (~180ms, 440 Hz -> 330 Hz gentle glide).
+     * Triggered when recording operational expense (listrik, gaji, kresek, dll).
+     */
+    fun playExpenseRecorded() {
+        playTrack(expenseTrack, expensePcm, ToneGenerator.TONE_PROP_BEEP, 60) { expenseTrack = it }
+    }
+
+    /**
+     * Crisp cash inflow coin ring (~160ms, 2600 Hz with brass shimmer).
+     * Triggered when recording misc income / pendapatan lain-lain.
+     */
+    fun playIncomeRecorded() {
+        playTrack(incomeTrack, incomePcm, ToneGenerator.TONE_PROP_ACK, 100) { incomeTrack = it }
+    }
+
+    /**
+     * Snappy mechanical vault latch unlock click (~100ms).
+     * Triggered when staff/admin enters the correct PIN and unlocks the screen.
+     */
+    fun playVaultUnlock() {
+        playTrack(vaultUnlockTrack, vaultUnlockPcm, ToneGenerator.TONE_PROP_ACK, 80) { vaultUnlockTrack = it }
+    }
+
+    /**
+     * Low security access denial double buzz (~260ms, 220 Hz).
+     * Triggered when wrong PIN is entered on lock screen.
+     */
+    fun playAccessDenied() {
+        playTrack(accessDeniedTrack, accessDeniedPcm, ToneGenerator.TONE_PROP_NACK, 220) { accessDeniedTrack = it }
     }
 
     /**
@@ -580,6 +680,236 @@ object SoundEffectHelper {
         return samples
     }
 
+    private fun generateRestockSuccessPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.65
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            var sum = 0.0
+
+            // Note 1: C5 (523.25 Hz), starts at 0.00s to 0.25s
+            if (t < 0.25) {
+                val env1 = if (t < 0.004) t / 0.004 else exp(-14.0 * t)
+                sum += (0.45 * sin(2.0 * PI * 523.25 * t) + 0.15 * sin(2.0 * PI * 1046.50 * t)) * env1
+            }
+
+            // Note 2: E5 (659.25 Hz), starts at 0.08s
+            if (t in 0.08..0.35) {
+                val rel = t - 0.08
+                val env2 = if (rel < 0.004) rel / 0.004 else exp(-12.0 * rel)
+                sum += (0.48 * sin(2.0 * PI * 659.25 * rel) + 0.16 * sin(2.0 * PI * 1318.51 * rel)) * env2
+            }
+
+            // Note 3: G5 (783.99 Hz), starts at 0.16s
+            if (t in 0.16..0.45) {
+                val rel = t - 0.16
+                val env3 = if (rel < 0.004) rel / 0.004 else exp(-10.0 * rel)
+                sum += (0.50 * sin(2.0 * PI * 783.99 * rel) + 0.18 * sin(2.0 * PI * 1567.98 * rel)) * env3
+            }
+
+            // Note 4: High C6 (1046.50 Hz) + E6 (1318.51 Hz) resolution chord with rich bell shimmer from 0.24s
+            if (t >= 0.24) {
+                val rel = t - 0.24
+                val env4 = if (rel < 0.005) rel / 0.005 else exp(-6.5 * rel)
+                sum += (0.45 * sin(2.0 * PI * 1046.50 * rel) + 0.28 * sin(2.0 * PI * 1318.51 * rel) + 0.12 * sin(2.0 * PI * 2093.00 * rel)) * env4
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateDebtRepaymentPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.45
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            var sum = 0.0
+
+            // Coin 1 at 0.00s: 2800 Hz & 4200 Hz
+            if (t < 0.10) {
+                val env1 = if (t < 0.002) t / 0.002 else exp(-40.0 * t)
+                sum += (0.35 * sin(2.0 * PI * 2800.0 * t) + 0.20 * sin(2.0 * PI * 4200.0 * t)) * env1
+            }
+
+            // Coin 2 at 0.08s: 3200 Hz & 4800 Hz
+            if (t in 0.08..0.22) {
+                val rel = t - 0.08
+                val env2 = if (rel < 0.002) rel / 0.002 else exp(-35.0 * rel)
+                sum += (0.40 * sin(2.0 * PI * 3200.0 * rel) + 0.25 * sin(2.0 * PI * 4800.0 * rel)) * env2
+            }
+
+            // Sweet resolution chime (G5 784 Hz + C6 1046.5 Hz) starting at 0.14s
+            if (t >= 0.14) {
+                val rel = t - 0.14
+                val envChime = if (rel < 0.004) rel / 0.004 else exp(-8.5 * rel)
+                sum += (0.45 * sin(2.0 * PI * 783.99 * rel) + 0.35 * sin(2.0 * PI * 1046.50 * rel) + 0.15 * sin(2.0 * PI * 1567.98 * rel)) * envChime
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateNewDebtRecordedPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.18
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            var sum = 0.0
+
+            // Firm legal stamp click (850 Hz at 0.00s)
+            if (t < 0.08) {
+                val env1 = if (t < 0.003) t / 0.003 else exp(-55.0 * t)
+                sum += (0.65 * sin(2.0 * PI * 850.0 * t) + 0.20 * sin(2.0 * PI * 1700.0 * t)) * env1
+            }
+
+            // Secondary ledger register tap (520 Hz at 0.04s)
+            if (t >= 0.04) {
+                val rel = t - 0.04
+                val env2 = if (rel < 0.003) rel / 0.003 else exp(-40.0 * rel)
+                sum += (0.60 * sin(2.0 * PI * 520.0 * rel) + 0.15 * sin(2.0 * PI * 1040.0 * rel)) * env2
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateStockOpnameMatchPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.20
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            var sum = 0.0
+
+            // Pip 1: A5 (880 Hz) at 0.00s
+            if (t < 0.08) {
+                val env1 = if (t < 0.003) t / 0.003 else exp(-35.0 * t)
+                sum += (0.65 * sin(2.0 * PI * 880.0 * t) + 0.15 * sin(2.0 * PI * 1760.0 * t)) * env1
+            }
+
+            // Pip 2: D6 (1174.66 Hz) at 0.06s
+            if (t >= 0.06) {
+                val rel = t - 0.06
+                val env2 = if (rel < 0.003) rel / 0.003 else exp(-25.0 * rel)
+                sum += (0.70 * sin(2.0 * PI * 1174.66 * rel) + 0.20 * sin(2.0 * PI * 2349.32 * rel)) * env2
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateStockOpnameDiscrepancyPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.28
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            val env = if (t < 0.005) t / 0.005 else exp(-14.0 * t)
+            // Frequency slides gently from 640 Hz down to 460 Hz
+            val freq = 640.0 - (180.0 * (t / durationSec))
+            val sig = 0.75 * sin(2.0 * PI * freq * t) + 0.20 * sin(2.0 * PI * (freq * 2) * t)
+            val v = (sig * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateExpenseRecordedPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.18
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            val env = if (t < 0.004) t / 0.004 else exp(-20.0 * t)
+            // Soft cash outflow: 440 Hz down to 330 Hz
+            val freq = 440.0 - (110.0 * (t / durationSec))
+            val sig = 0.80 * sin(2.0 * PI * freq * t) + 0.15 * sin(2.0 * PI * (freq * 2) * t)
+            val v = (sig * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateIncomeRecordedPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.16
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            val env = if (t < 0.002) t / 0.002 else exp(-28.0 * t)
+            // Crisp high silver coin ring: 2600 Hz + 5200 Hz
+            val sig = 0.65 * sin(2.0 * PI * 2600.0 * t) + 0.30 * sin(2.0 * PI * 5200.0 * t)
+            val v = (sig * env * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateVaultUnlockPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.10
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            var sum = 0.0
+
+            // Latch pin tap at 0.00s (1400 Hz)
+            if (t < 0.03) {
+                val env1 = if (t < 0.002) t / 0.002 else exp(-90.0 * t)
+                sum += 0.70 * sin(2.0 * PI * 1400.0 * t) * env1
+            }
+
+            // Vault latch slide & snap at 0.025s (2100 Hz & 3150 Hz)
+            if (t >= 0.025) {
+                val rel = t - 0.025
+                val env2 = if (rel < 0.002) rel / 0.002 else exp(-45.0 * rel)
+                sum += (0.65 * sin(2.0 * PI * 2100.0 * rel) + 0.30 * sin(2.0 * PI * 3150.0 * rel)) * env2
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
+    private fun generateAccessDeniedPcm(sampleRate: Int = 44100): ShortArray {
+        val durationSec = 0.26
+        val numSamples = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(numSamples)
+        for (i in 0 until numSamples) {
+            val t = i.toDouble() / sampleRate
+            var sum = 0.0
+
+            // Buzz 1: 0.00s to 0.10s
+            if (t < 0.10) {
+                val env1 = if (t < 0.005) t / 0.005 else exp(-16.0 * t)
+                sum += (0.70 * sin(2.0 * PI * 220.0 * t) + 0.25 * sin(2.0 * PI * 440.0 * t)) * env1
+            }
+
+            // Buzz 2: 0.13s to 0.24s
+            if (t in 0.13..0.24) {
+                val rel = t - 0.13
+                val env2 = if (rel < 0.005) rel / 0.005 else exp(-16.0 * rel)
+                sum += (0.70 * sin(2.0 * PI * 220.0 * rel) + 0.25 * sin(2.0 * PI * 440.0 * rel)) * env2
+            }
+
+            val v = (sum.coerceIn(-0.95, 0.95) * Short.MAX_VALUE).toInt()
+            samples[i] = v.toShort()
+        }
+        return samples
+    }
+
     fun release() {
         try {
             beepTrack?.release()
@@ -600,6 +930,24 @@ object SoundEffectHelper {
             cashPaymentTrack = null
             debitPaymentTrack?.release()
             debitPaymentTrack = null
+            restockSuccessTrack?.release()
+            restockSuccessTrack = null
+            debtRepaymentTrack?.release()
+            debtRepaymentTrack = null
+            newDebtTrack?.release()
+            newDebtTrack = null
+            stockOpnameMatchTrack?.release()
+            stockOpnameMatchTrack = null
+            stockOpnameDiscrepancyTrack?.release()
+            stockOpnameDiscrepancyTrack = null
+            expenseTrack?.release()
+            expenseTrack = null
+            incomeTrack?.release()
+            incomeTrack = null
+            vaultUnlockTrack?.release()
+            vaultUnlockTrack = null
+            accessDeniedTrack?.release()
+            accessDeniedTrack = null
             cashTabTrack?.release()
             cashTabTrack = null
             debitTabTrack?.release()
