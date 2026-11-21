@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
@@ -52,6 +53,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -322,44 +324,111 @@ fun InventoryScreen(
                 }
             }
 
-            // Category & Low Stock Filter Row
-            LazyRow(
+            // Category Dropdown & Low Stock Filter Row
+            var isCategoryDropdownExpanded by remember { mutableStateOf(false) }
+            val selectedCategoryName = uiState.categories.find { it.categoryId == uiState.selectedCategoryId }?.name ?: "Semua Kategori"
+
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // "Semua" Chip
-                item {
-                    val isAllSelected = uiState.selectedCategoryId == null && !uiState.filterLowStockOnly
-                    InventoryFilterChip(
-                        label = "Semua",
-                        isSelected = isAllSelected,
-                        onClick = { viewModel.selectCategory(null) }
-                    )
+                // Category Dropdown Selector
+                Box(modifier = Modifier.weight(1f)) {
+                    Surface(
+                        onClick = { isCategoryDropdownExpanded = true },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) SkyBlueContainer else SurfaceVariant,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else BorderStroke
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f, fill = false)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Category,
+                                    contentDescription = null,
+                                    tint = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else TextSecondary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = selectedCategoryName,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = "Pilih Kategori",
+                                tint = TextSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = isCategoryDropdownExpanded,
+                        onDismissRequest = { isCategoryDropdownExpanded = false },
+                        modifier = Modifier.fillMaxWidth(0.6f)
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    "Semua Kategori",
+                                    fontSize = 13.sp,
+                                    fontWeight = if (uiState.selectedCategoryId == null && !uiState.filterLowStockOnly) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (uiState.selectedCategoryId == null && !uiState.filterLowStockOnly) OceanBluePrimary else TextPrimary
+                                )
+                            },
+                            onClick = {
+                                viewModel.selectCategory(null)
+                                isCategoryDropdownExpanded = false
+                            }
+                        )
+                        HorizontalDivider()
+                        uiState.categories.forEach { category ->
+                            val isSelected = uiState.selectedCategoryId == category.categoryId && !uiState.filterLowStockOnly
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        category.name,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isSelected) OceanBluePrimary else TextPrimary
+                                    )
+                                },
+                                onClick = {
+                                    viewModel.selectCategory(category.categoryId)
+                                    isCategoryDropdownExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
 
                 // "Stok Menipis" Warning Filter
-                item {
-                    InventoryFilterChip(
-                        label = "Menipis / Habis",
-                        isSelected = uiState.filterLowStockOnly,
-                        icon = Icons.Default.Warning,
-                        activeColor = StatusWarning,
-                        onClick = { viewModel.toggleLowStockFilter() }
-                    )
-                }
-
-                // Dynamic Categories
-                items(uiState.categories, key = { it.categoryId }) { category ->
-                    val isSelected = uiState.selectedCategoryId == category.categoryId && !uiState.filterLowStockOnly
-                    InventoryFilterChip(
-                        label = category.name,
-                        isSelected = isSelected,
-                        onClick = { viewModel.selectCategory(category.categoryId) }
-                    )
-                }
+                InventoryFilterChip(
+                    label = "Menipis / Habis",
+                    isSelected = uiState.filterLowStockOnly,
+                    icon = Icons.Default.Warning,
+                    activeColor = StatusWarning,
+                    onClick = { viewModel.toggleLowStockFilter() }
+                )
             }
 
             // Low Stock Restock Planner Banner

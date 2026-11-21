@@ -37,6 +37,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddShoppingCart
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -47,6 +49,7 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -54,6 +57,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -225,6 +230,7 @@ fun PosScreen(
                                 uiState = uiState,
                                 onSearchQueryChanged = { viewModel.onSearchQueryChanged(it) },
                                 onCategorySelected = { viewModel.onCategorySelected(it) },
+                                onToggleNoBarcodeFilter = { viewModel.toggleNoBarcodeFilter() },
                                 onAddToCart = { viewModel.addToCart(it) },
                                 onOpenScanner = { viewModel.openCameraScanner() }
                             )
@@ -263,6 +269,7 @@ fun PosScreen(
                             uiState = uiState,
                             onSearchQueryChanged = { viewModel.onSearchQueryChanged(it) },
                             onCategorySelected = { viewModel.onCategorySelected(it) },
+                            onToggleNoBarcodeFilter = { viewModel.toggleNoBarcodeFilter() },
                             onAddToCart = { viewModel.addToCart(it) },
                             onOpenScanner = { viewModel.openCameraScanner() }
                         )
@@ -471,6 +478,7 @@ private fun CatalogSection(
     uiState: PosUiState,
     onSearchQueryChanged: (String) -> Unit,
     onCategorySelected: (Long?) -> Unit,
+    onToggleNoBarcodeFilter: () -> Unit,
     onAddToCart: (Product) -> Unit,
     onOpenScanner: () -> Unit,
     modifier: Modifier = Modifier
@@ -528,24 +536,129 @@ private fun CatalogSection(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Category Filter Chips
-        LazyRow(
+        // Category Dropdown & Quick Eceran / Non-Barcode Row
+        var isCategoryDropdownExpanded by remember { mutableStateOf(false) }
+        val selectedCategoryName = uiState.categories.find { it.categoryId == uiState.selectedCategoryId }?.name ?: "Semua Kategori"
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            item {
-                CategoryChip(
-                    name = "Semua",
-                    isSelected = uiState.selectedCategoryId == null,
-                    onClick = { onCategorySelected(null) }
-                )
+            // Category Dropdown Selector
+            Box(modifier = Modifier.weight(1f)) {
+                Surface(
+                    onClick = { isCategoryDropdownExpanded = true },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (uiState.selectedCategoryId != null) SkyBlueContainer else SurfaceVariant,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (uiState.selectedCategoryId != null) OceanBluePrimary else BorderStroke
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f, fill = false)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Category,
+                                contentDescription = null,
+                                tint = if (uiState.selectedCategoryId != null) OceanBluePrimary else TextSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = selectedCategoryName,
+                                fontSize = 12.5.sp,
+                                fontWeight = if (uiState.selectedCategoryId != null) FontWeight.Bold else FontWeight.Medium,
+                                color = if (uiState.selectedCategoryId != null) OceanBluePrimary else TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = "Pilih Kategori",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                DropdownMenu(
+                    expanded = isCategoryDropdownExpanded,
+                    onDismissRequest = { isCategoryDropdownExpanded = false },
+                    modifier = Modifier.fillMaxWidth(0.6f)
+                ) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                "Semua Kategori",
+                                fontSize = 13.sp,
+                                fontWeight = if (uiState.selectedCategoryId == null) FontWeight.Bold else FontWeight.Normal,
+                                color = if (uiState.selectedCategoryId == null) OceanBluePrimary else TextPrimary
+                            )
+                        },
+                        onClick = {
+                            onCategorySelected(null)
+                            isCategoryDropdownExpanded = false
+                        }
+                    )
+                    HorizontalDivider()
+                    uiState.categories.forEach { cat ->
+                        val isSelected = uiState.selectedCategoryId == cat.categoryId
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    cat.name,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isSelected) OceanBluePrimary else TextPrimary
+                                )
+                            },
+                            onClick = {
+                                onCategorySelected(cat.categoryId)
+                                isCategoryDropdownExpanded = false
+                            }
+                        )
+                    }
+                }
             }
-            items(uiState.categories, key = { it.categoryId }) { cat ->
-                CategoryChip(
-                    name = cat.name,
-                    isSelected = uiState.selectedCategoryId == cat.categoryId,
-                    onClick = { onCategorySelected(cat.categoryId) }
+
+            // Quick Eceran / Non-Barcode Filter Chip (Addresses Kasus 1)
+            Surface(
+                onClick = onToggleNoBarcodeFilter,
+                shape = RoundedCornerShape(12.dp),
+                color = if (uiState.filterNoBarcodeOnly) SkyBlueContainer else SurfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (uiState.filterNoBarcodeOnly) OceanBluePrimary else BorderStroke
                 )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Widgets,
+                        contentDescription = null,
+                        tint = if (uiState.filterNoBarcodeOnly) OceanBluePrimary else TextSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Eceran / No Barcode",
+                        fontSize = 11.5.sp,
+                        fontWeight = if (uiState.filterNoBarcodeOnly) FontWeight.Bold else FontWeight.Medium,
+                        color = if (uiState.filterNoBarcodeOnly) OceanBluePrimary else TextPrimary
+                    )
+                }
             }
         }
 
@@ -598,6 +711,7 @@ private fun CatalogSection(
     }
 }
 
+@Suppress("Unused")
 @Composable
 private fun CategoryChip(
     name: String,

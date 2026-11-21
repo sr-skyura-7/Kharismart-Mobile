@@ -26,5 +26,11 @@ interface DebtRepository {
         dueDate: String? = null,
         notes: String? = null
     ): Result<Long>
+    suspend fun updateManualDebt(
+        debtId: Long,
+        customerName: String,
+        totalAmount: Long,
+        dueDate: String? = null
+    ): Result<Unit>
     suspend fun deleteManualDebt(debtId: Long): Result<Unit>
 }

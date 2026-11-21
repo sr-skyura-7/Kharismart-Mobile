@@ -21,6 +21,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -61,7 +65,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AddFinanceDialog(
     isLoading: Boolean,
@@ -70,11 +74,12 @@ fun AddFinanceDialog(
 ) {
     var selectedTypeIndex by remember { mutableIntStateOf(0) } // 0: Expense, 1: Income
     var categoryInput by remember { mutableStateOf("Listrik") }
+    var isCategoryDropdownExpanded by remember { mutableStateOf(false) }
     var amountInput by remember { mutableStateOf("") }
     var dateInput by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())) }
     var notesInput by remember { mutableStateOf("") }
 
-    val expenseCategories = listOf("Listrik", "Gaji Karyawan", "Operasional", "Kebersihan", "Sewa Tempat", "Transport / Bensin", "Perlengkapan Toko", "Prive Pemilik", "Lain-lain")
+    val expenseCategories = listOf("Listrik", "Gaji Karyawan", "Operasional Toko", "Kebersihan", "Sewa Tempat", "Transport / Bensin", "Perlengkapan Toko", "Prive Pemilik", "Lain-lain")
     val incomeCategories = listOf("Pendapatan Lain-lain", "Bonus / Hadiah", "Penjualan Kardus / Rongsok", "Lain-lain")
 
     val currentType = if (selectedTypeIndex == 0) "expense" else "income"
@@ -165,56 +170,56 @@ fun AddFinanceDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Category Quick Selection
-                Text(
-                    text = "Pilih Kategori:",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-
+                // Category Dropdown Selection
                 val categories = if (selectedTypeIndex == 0) expenseCategories else incomeCategories
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+
+                ExposedDropdownMenuBox(
+                    expanded = isCategoryDropdownExpanded,
+                    onExpandedChange = { isCategoryDropdownExpanded = !isCategoryDropdownExpanded },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    categories.forEach { cat ->
-                        val isSelected = categoryInput == cat
-                        val activeColor = if (selectedTypeIndex == 0) StatusDanger else StatusSafe
-                        Surface(
-                            onClick = { categoryInput = cat },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) activeColor else SurfaceVariant,
-                            contentColor = if (isSelected) Color.White else TextPrimary
-                        ) {
-                            Text(
-                                text = cat,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) Color.White else TextPrimary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    OutlinedTextField(
+                        value = categoryInput,
+                        onValueChange = {
+                            categoryInput = it
+                            isCategoryDropdownExpanded = true
+                        },
+                        label = { Text("Kategori Transaksi Kas") },
+                        placeholder = { Text("Pilih atau ketik kategori...") },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isCategoryDropdownExpanded)
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = OceanBluePrimary,
+                            focusedLabelColor = OceanBluePrimary
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = isCategoryDropdownExpanded,
+                        onDismissRequest = { isCategoryDropdownExpanded = false }
+                    ) {
+                        categories.forEach { cat ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = cat,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (categoryInput == cat) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                onClick = {
+                                    categoryInput = cat
+                                    isCategoryDropdownExpanded = false
+                                },
+                                contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                             )
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Category custom text input if needed
-                OutlinedTextField(
-                    value = categoryInput,
-                    onValueChange = { categoryInput = it },
-                    label = { Text("Nama Kategori") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OceanBluePrimary,
-                        focusedLabelColor = OceanBluePrimary
-                    )
-                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 

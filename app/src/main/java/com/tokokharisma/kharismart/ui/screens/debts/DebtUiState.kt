@@ -17,6 +17,8 @@ data class DebtUiState(
     val statusFilter: DebtStatusFilter = DebtStatusFilter.ALL,
     val isLoading: Boolean = false,
     val selectedDebtForPayment: Debt? = null,
+    val selectedDebtForDetail: Debt? = null,
+    val selectedDebtForEdit: Debt? = null,
     val selectedDebtPayments: List<DebtPayment> = emptyList(),
     val showAddManualDialog: Boolean = false,
     val errorMessage: String? = null,

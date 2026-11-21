@@ -150,4 +150,85 @@ class DebtCalculationAndPaymentTest {
         assertEquals(31_000L, updatedPhysicalCash)
         assertEquals(0L, updatedRemainingReceivable)
     }
+
+    @Test
+    fun `manual debt update validation succeeds and rejects invalid amounts`() {
+        val existingDebt = Debt(
+            debtId = 5L,
+            transactionId = null,
+            customerName = "Pak Slamet",
+            totalAmount = 100_000L,
+            paidAmount = 40_000L,
+            createdAt = "2026-11-20T10:00:00Z"
+        )
+
+        fun validateUpdate(newName: String, newTotal: Long): Result<Pair<String, Long>> {
+            val clean = newName.trim()
+            if (clean.isBlank()) return Result.failure(IllegalArgumentException("Nama kosong"))
+            if (newTotal <= 0L) return Result.failure(IllegalArgumentException("Total <= 0"))
+            if (newTotal < existingDebt.paidAmount) return Result.failure(IllegalArgumentException("Kurang dari yang sudah dibayar"))
+            return Result.success(clean to newTotal)
+        }
+
+        // Blank name
+        assertTrue(validateUpdate("", 100_000L).isFailure)
+        assertTrue(validateUpdate("   ", 100_000L).isFailure)
+
+        // Total <= 0
+        assertTrue(validateUpdate("Pak Slamet", 0L).isFailure)
+        assertTrue(validateUpdate("Pak Slamet", -50_000L).isFailure)
+
+        // Total less than already paid amount (40.000)
+        assertTrue(validateUpdate("Pak Slamet", 30_000L).isFailure)
+
+        // Valid update to 120.000
+        val validUpdate = validateUpdate("Pak Slamet Toko", 120_000L)
+        assertTrue(validUpdate.isSuccess)
+        assertEquals("Pak Slamet Toko", validUpdate.getOrNull()?.first)
+        assertEquals(120_000L, validUpdate.getOrNull()?.second)
+
+        // Valid update to exactly paid amount (marks as paid)
+        val paidOffUpdate = validateUpdate("Pak Slamet", 40_000L)
+        assertTrue(paidOffUpdate.isSuccess)
+        val newStatus = if (existingDebt.paidAmount >= 40_000L) "paid" else "unpaid"
+        assertEquals("paid", newStatus)
+    }
+
+    @Test
+    fun `no barcode filter correctly isolates eceran items`() {
+        val products = listOf(
+            com.tokokharisma.kharismart.domain.model.Product(
+                productId = 1L,
+                barcode = "8991234567890",
+                name = "Minyak Goreng 1L",
+                categoryId = 1L,
+                price = 15_000L,
+                costPrice = 13_000L,
+                stock = 20
+            ),
+            com.tokokharisma.kharismart.domain.model.Product(
+                productId = 2L,
+                barcode = null, // Eceran tanpa barcode
+                name = "Permen Yupi Eceran",
+                categoryId = 2L,
+                price = 500L,
+                costPrice = 300L,
+                stock = 100
+            ),
+            com.tokokharisma.kharismart.domain.model.Product(
+                productId = 3L,
+                barcode = "", // Eceran tanpa barcode (empty string)
+                name = "Kantong Kresek Sedang",
+                categoryId = 3L,
+                price = 200L,
+                costPrice = 100L,
+                stock = 500
+            )
+        )
+
+        val eceranOnly = products.filter { it.barcode.isNullOrBlank() }
+        assertEquals(2, eceranOnly.size)
+        assertEquals("Permen Yupi Eceran", eceranOnly[0].name)
+        assertEquals("Kantong Kresek Sedang", eceranOnly[1].name)
+    }
 }

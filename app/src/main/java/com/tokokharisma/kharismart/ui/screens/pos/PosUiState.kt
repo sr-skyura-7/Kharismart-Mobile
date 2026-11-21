@@ -10,6 +10,7 @@ data class PosUiState(
     val discount: Long = 0L,
     val searchQuery: String = "",
     val selectedCategoryId: Long? = null,
+    val filterNoBarcodeOnly: Boolean = false,
     val categories: List<Category> = emptyList(),
     val products: List<Product> = emptyList(),
     val isCheckoutDialogOpen: Boolean = false,

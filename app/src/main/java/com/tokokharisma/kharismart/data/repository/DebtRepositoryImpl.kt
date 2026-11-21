@@ -171,6 +171,54 @@ class DebtRepositoryImpl(
         }
     }
 
+    override suspend fun updateManualDebt(
+        debtId: Long,
+        customerName: String,
+        totalAmount: Long,
+        dueDate: String?
+    ): Result<Unit> {
+        return try {
+            val cleanName = customerName.trim()
+            if (cleanName.isBlank()) {
+                return Result.failure(IllegalArgumentException("Nama pelanggan wajib diisi"))
+            }
+
+            if (totalAmount <= 0L) {
+                return Result.failure(IllegalArgumentException("Total piutang harus lebih dari 0"))
+            }
+
+            val debt = debtDao.getDebtById(debtId)
+                ?: return Result.failure(IllegalArgumentException("Data piutang tidak ditemukan"))
+
+            if (debt.transactionId != null) {
+                return Result.failure(IllegalStateException("Piutang dari transaksi POS kasir tidak dapat diedit secara manual"))
+            }
+
+            if (totalAmount < debt.paidAmount) {
+                return Result.failure(
+                    IllegalArgumentException("Total piutang (${totalAmount.toRupiah()}) tidak boleh lebih kecil dari yang sudah dibayar (${debt.paidAmount.toRupiah()})")
+                )
+            }
+
+            val newStatus = if (debt.paidAmount >= totalAmount) "paid" else "unpaid"
+            val updated = debt.copy(
+                customerName = cleanName,
+                totalAmount = totalAmount,
+                status = newStatus,
+                dueDate = dueDate?.takeIf { it.isNotBlank() }
+            )
+
+            val rows = debtDao.updateDebt(updated)
+            if (rows == 0) {
+                return Result.failure(IllegalStateException("Gagal memperbarui catatan piutang"))
+            }
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun deleteManualDebt(debtId: Long): Result<Unit> {
         return try {
             val debt = debtDao.getDebtById(debtId)

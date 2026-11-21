@@ -28,6 +28,8 @@ class DebtViewModel(
     val statusFilter: StateFlow<DebtStatusFilter> = _statusFilter.asStateFlow()
 
     private val _selectedDebtForPayment = MutableStateFlow<Debt?>(null)
+    private val _selectedDebtForDetail = MutableStateFlow<Debt?>(null)
+    private val _selectedDebtForEdit = MutableStateFlow<Debt?>(null)
     private val _showAddManualDialog = MutableStateFlow(false)
     private val _errorMessage = MutableStateFlow<String?>(null)
     private val _successMessage = MutableStateFlow<String?>(null)
@@ -38,7 +40,9 @@ class DebtViewModel(
         debtRepository.searchDebts(query = query, statusFilter = filter.value)
     }
 
-    private val paymentsForSelectedDebtFlow = _selectedDebtForPayment.flatMapLatest { debt ->
+    private val paymentsForSelectedDebtFlow = combine(_selectedDebtForPayment, _selectedDebtForDetail) { paymentDebt, detailDebt ->
+        paymentDebt ?: detailDebt
+    }.flatMapLatest { debt ->
         if (debt != null) {
             debtRepository.getPaymentsForDebt(debt.debtId)
         } else {
@@ -62,6 +66,10 @@ class DebtViewModel(
         )
     }.combine(_selectedDebtForPayment) { state, selectedDebt ->
         state.copy(selectedDebtForPayment = selectedDebt)
+    }.combine(_selectedDebtForDetail) { state, detailDebt ->
+        state.copy(selectedDebtForDetail = detailDebt)
+    }.combine(_selectedDebtForEdit) { state, editDebt ->
+        state.copy(selectedDebtForEdit = editDebt)
     }.combine(paymentsForSelectedDebtFlow) { state, payments ->
         state.copy(selectedDebtPayments = payments)
     }.combine(_showAddManualDialog) { state, showAdd ->
@@ -90,6 +98,22 @@ class DebtViewModel(
 
     fun closePaymentDialog() {
         _selectedDebtForPayment.value = null
+    }
+
+    fun openDetailDialog(debt: Debt) {
+        _selectedDebtForDetail.value = debt
+    }
+
+    fun closeDetailDialog() {
+        _selectedDebtForDetail.value = null
+    }
+
+    fun openEditDialog(debt: Debt) {
+        _selectedDebtForEdit.value = debt
+    }
+
+    fun closeEditDialog() {
+        _selectedDebtForEdit.value = null
     }
 
     fun openAddManualDialog() {
@@ -141,6 +165,29 @@ class DebtViewModel(
             }.onFailure { e ->
                 SoundEffectHelper.playErrorAlert()
                 _errorMessage.value = e.message ?: "Gagal mencatat piutang"
+            }
+        }
+    }
+
+    fun updateManualDebt(
+        debtId: Long,
+        customerName: String,
+        totalAmount: Long,
+        dueDate: String? = null
+    ) {
+        viewModelScope.launch {
+            val result = debtRepository.updateManualDebt(
+                debtId = debtId,
+                customerName = customerName,
+                totalAmount = totalAmount,
+                dueDate = dueDate
+            )
+            result.onSuccess {
+                _successMessage.value = "Catatan piutang '$customerName' berhasil diperbarui"
+                _selectedDebtForEdit.value = null
+            }.onFailure { e ->
+                SoundEffectHelper.playErrorAlert()
+                _errorMessage.value = e.message ?: "Gagal memperbarui piutang"
             }
         }
     }

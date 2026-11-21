@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +34,9 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
@@ -87,6 +90,8 @@ import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.ReceiptDetailsDialog
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.debts.dialogs.AddManualDebtDialog
+import com.tokokharisma.kharismart.ui.screens.debts.dialogs.DebtDetailHistoryDialog
+import com.tokokharisma.kharismart.ui.screens.debts.dialogs.EditManualDebtDialog
 import com.tokokharisma.kharismart.ui.screens.debts.dialogs.PayDebtDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -410,8 +415,11 @@ fun DebtLedgerScreen(
                             DebtGridCardItem(
                                 debt = debt,
                                 canDeleteManual = currentUser.role == Role.ADMIN && !debt.isFromPos,
+                                canEditManual = currentUser.role == Role.ADMIN && !debt.isFromPos,
                                 canPay = currentUser.userId != -1L,
                                 onPayClick = { viewModel.openPaymentDialog(debt) },
+                                onDetailClick = { viewModel.openDetailDialog(debt) },
+                                onEditClick = { viewModel.openEditDialog(debt) },
                                 onViewReceiptClick = {
                                     debt.transactionId?.let { txId ->
                                         coroutineScope.launch {
@@ -440,8 +448,11 @@ fun DebtLedgerScreen(
                             DebtListItem(
                                 debt = debt,
                                 canDeleteManual = currentUser.role == Role.ADMIN && !debt.isFromPos,
+                                canEditManual = currentUser.role == Role.ADMIN && !debt.isFromPos,
                                 canPay = currentUser.userId != -1L,
                                 onPayClick = { viewModel.openPaymentDialog(debt) },
+                                onDetailClick = { viewModel.openDetailDialog(debt) },
+                                onEditClick = { viewModel.openEditDialog(debt) },
                                 onViewReceiptClick = {
                                     debt.transactionId?.let { txId ->
                                         coroutineScope.launch {
@@ -472,6 +483,26 @@ fun DebtLedgerScreen(
             onDismiss = { viewModel.closePaymentDialog() },
             onConfirmPayment = { amount, method, notes ->
                 viewModel.payDebt(debt.debtId, amount, method, notes)
+            }
+        )
+    }
+
+    uiState.selectedDebtForDetail?.let { debt ->
+        DebtDetailHistoryDialog(
+            debt = debt,
+            paymentsHistory = uiState.selectedDebtPayments,
+            canPay = currentUser.userId != -1L,
+            onDismiss = { viewModel.closeDetailDialog() },
+            onOpenPayment = { viewModel.openPaymentDialog(debt) }
+        )
+    }
+
+    uiState.selectedDebtForEdit?.let { debt ->
+        EditManualDebtDialog(
+            debt = debt,
+            onDismiss = { viewModel.closeEditDialog() },
+            onConfirm = { name, total, due ->
+                viewModel.updateManualDebt(debt.debtId, name, total, due)
             }
         )
     }
@@ -683,12 +714,16 @@ private fun DebtCardItem(
 private fun DebtGridCardItem(
     debt: Debt,
     canDeleteManual: Boolean,
+    canEditManual: Boolean,
     canPay: Boolean = true,
     onPayClick: () -> Unit,
+    onDetailClick: () -> Unit,
+    onEditClick: () -> Unit,
     onViewReceiptClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     Card(
+        onClick = onDetailClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
@@ -787,6 +822,24 @@ private fun DebtGridCardItem(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(onClick = onDetailClick, modifier = Modifier.size(26.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.History,
+                        contentDescription = "Riwayat & Detail",
+                        tint = TextSecondary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+                if (canEditManual) {
+                    IconButton(onClick = onEditClick, modifier = Modifier.size(26.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit Catatan",
+                            tint = OceanBluePrimary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
                 if (debt.isFromPos) {
                     IconButton(onClick = onViewReceiptClick, modifier = Modifier.size(26.dp)) {
                         Icon(
@@ -828,12 +881,19 @@ private fun DebtGridCardItem(
 private fun DebtListItem(
     debt: Debt,
     canDeleteManual: Boolean,
+    canEditManual: Boolean,
     canPay: Boolean = true,
     onPayClick: () -> Unit,
+    onDetailClick: () -> Unit,
+    onEditClick: () -> Unit,
     onViewReceiptClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onDetailClick)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -909,6 +969,24 @@ private fun DebtListItem(
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onDetailClick, modifier = Modifier.size(28.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = "Riwayat & Detail",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    if (canEditManual) {
+                        IconButton(onClick = onEditClick, modifier = Modifier.size(28.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Edit Catatan",
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                     if (debt.isFromPos) {
                         IconButton(onClick = onViewReceiptClick, modifier = Modifier.size(28.dp)) {
                             Icon(

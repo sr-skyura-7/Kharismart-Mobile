@@ -30,6 +30,9 @@ class PosViewModel(
     private val _selectedCategoryId = MutableStateFlow<Long?>(null)
     val selectedCategoryId: StateFlow<Long?> = _selectedCategoryId.asStateFlow()
 
+    private val _filterNoBarcodeOnly = MutableStateFlow(false)
+    val filterNoBarcodeOnly: StateFlow<Boolean> = _filterNoBarcodeOnly.asStateFlow()
+
     private val _uiState = MutableStateFlow(PosUiState())
     val uiState: StateFlow<PosUiState> = _uiState.asStateFlow()
 
@@ -43,10 +46,10 @@ class PosViewModel(
 
         // Reactive Catalog Flow
         viewModelScope.launch {
-            combine(_searchQuery, _selectedCategoryId) { query, catId ->
-                Pair(query, catId)
-            }.flatMapLatest { (query, catId) ->
-                when {
+            combine(_searchQuery, _selectedCategoryId, _filterNoBarcodeOnly) { query, catId, noBarcode ->
+                Triple(query, catId, noBarcode)
+            }.flatMapLatest { (query, catId, noBarcode) ->
+                val baseFlow = when {
                     query.isNotBlank() -> {
                         saleRepository.searchProducts(query).combine(_selectedCategoryId) { searchResults, categoryId ->
                             if (categoryId == null) searchResults
@@ -55,6 +58,14 @@ class PosViewModel(
                     }
                     catId != null -> saleRepository.getProductsByCategory(catId)
                     else -> saleRepository.getActiveProducts()
+                }
+
+                baseFlow.combine(_filterNoBarcodeOnly) { list, onlyNoBarcode ->
+                    if (onlyNoBarcode) {
+                        list.filter { it.barcode.isNullOrBlank() }
+                    } else {
+                        list
+                    }
                 }
             }.collect { productList ->
                 _uiState.update { it.copy(products = productList) }
@@ -72,6 +83,12 @@ class PosViewModel(
     fun onCategorySelected(categoryId: Long?) {
         _selectedCategoryId.value = categoryId
         _uiState.update { it.copy(selectedCategoryId = categoryId) }
+    }
+
+    fun toggleNoBarcodeFilter() {
+        val newVal = !_filterNoBarcodeOnly.value
+        _filterNoBarcodeOnly.value = newVal
+        _uiState.update { it.copy(filterNoBarcodeOnly = newVal) }
     }
 
     // --- Cart Actions ---
