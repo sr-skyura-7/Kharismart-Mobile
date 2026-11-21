@@ -10,12 +10,14 @@ import com.tokokharisma.kharismart.data.repository.DashboardRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.DebtRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.FinanceRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.InventoryRepositoryImpl
+import com.tokokharisma.kharismart.data.repository.RestockRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.SaleRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.UserRepositoryImpl
 import com.tokokharisma.kharismart.domain.repository.DashboardRepository
 import com.tokokharisma.kharismart.domain.repository.DebtRepository
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
+import com.tokokharisma.kharismart.domain.repository.RestockRepository
 import com.tokokharisma.kharismart.domain.repository.SaleRepository
 import com.tokokharisma.kharismart.domain.repository.UserRepository
 import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
@@ -41,6 +43,9 @@ class KharismartApp : Application(), ImageLoaderFactory {
         private set
 
     lateinit var dashboardRepository: DashboardRepository
+        private set
+
+    lateinit var restockRepository: RestockRepository
         private set
 
     lateinit var preferencesHelper: StorePreferencesHelper
@@ -98,6 +103,15 @@ class KharismartApp : Application(), ImageLoaderFactory {
             stockMovementDao = database.stockMovementDao(),
             productDao = database.productDao(),
             preferencesHelper = preferencesHelper
+        )
+        restockRepository = RestockRepositoryImpl(
+            database = database,
+            restockPlanDao = database.restockPlanDao(),
+            productDao = database.productDao(),
+            stockMovementDao = database.stockMovementDao(),
+            transactionDao = database.transactionDao(),
+            debtPaymentDao = database.debtPaymentDao(),
+            financeDao = database.financeDao()
         )
     }
 

@@ -48,6 +48,8 @@ import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.AccessDeniedScreen
 import com.tokokharisma.kharismart.ui.components.BottomBarContentHeight
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
+import com.tokokharisma.kharismart.ui.screens.analytics.CategoryRevenueScreen
+import com.tokokharisma.kharismart.ui.screens.analytics.CategoryRevenueViewModel
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardScreen
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardViewModel
 import com.tokokharisma.kharismart.ui.screens.debts.DebtLedgerScreen
@@ -63,6 +65,8 @@ import com.tokokharisma.kharismart.ui.screens.inventory.InventoryScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.InventoryViewModel
 import com.tokokharisma.kharismart.ui.screens.inventory.ProductDetailScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.ProductDetailViewModel
+import com.tokokharisma.kharismart.ui.screens.inventory.restock.RestockPlannerScreen
+import com.tokokharisma.kharismart.ui.screens.inventory.restock.RestockPlannerViewModel
 import com.tokokharisma.kharismart.ui.screens.lock.LockScreen
 import com.tokokharisma.kharismart.ui.screens.lock.LockViewModel
 import com.tokokharisma.kharismart.ui.screens.menu.StoreMenuScreen
@@ -301,6 +305,12 @@ fun KharismartNavGraph(
                     onNavigateToStoreMenu = {
                         navController.navigate(Screen.StoreMenu.route) { launchSingleTop = true }
                     },
+                    onNavigateToRestockPlanner = {
+                        navController.navigate(Screen.RestockPlanner.route) { launchSingleTop = true }
+                    },
+                    onNavigateToCategoryRevenue = {
+                        navController.navigate(Screen.CategoryRevenue.route) { launchSingleTop = true }
+                    },
                     onLockApp = {
                         lockAndResetApp()
                     }
@@ -352,6 +362,8 @@ fun KharismartNavGraph(
                     onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) { launchSingleTop = true } },
                     onNavigateToStaffManagement = { navController.navigate(Screen.StaffManagement.route) { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) { launchSingleTop = true } },
+                    onNavigateToRestockPlanner = { navController.navigate(Screen.RestockPlanner.route) { launchSingleTop = true } },
+                    onNavigateToCategoryRevenue = { navController.navigate(Screen.CategoryRevenue.route) { launchSingleTop = true } },
                     onLockApp = {
                         lockAndResetApp()
                     }
@@ -440,7 +452,8 @@ fun KharismartNavGraph(
                     onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
                     onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) { launchSingleTop = true } },
-                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
+                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
+                    onNavigateToRestockPlanner = { navController.navigate(Screen.RestockPlanner.route) { launchSingleTop = true } }
                 )
             }
         }
@@ -659,6 +672,59 @@ fun KharismartNavGraph(
                         lockAndResetApp()
                         lockViewModel.checkInitialStatus()
                     }
+                )
+            }
+        }
+
+        composable(Screen.RestockPlanner.route) {
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else if (user.role != Role.ADMIN) {
+                AccessDeniedScreen(
+                    featureTitle = "Rencana & Pengadaan Restok",
+                    onBack = { navController.popBackStack() },
+                    onGoToPos = { navigateToMainTab(Screen.Pos.route) }
+                )
+            } else {
+                val restockViewModel: RestockPlannerViewModel = viewModel {
+                    RestockPlannerViewModel(
+                        restockRepository = app.restockRepository,
+                        inventoryRepository = app.inventoryRepository
+                    )
+                }
+                RestockPlannerScreen(
+                    viewModel = restockViewModel,
+                    currentUser = user,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+        }
+
+        composable(Screen.CategoryRevenue.route) {
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else if (user.role != Role.ADMIN) {
+                AccessDeniedScreen(
+                    featureTitle = "Analisis Pendapatan Kategori",
+                    onBack = { navController.popBackStack() },
+                    onGoToPos = { navigateToMainTab(Screen.Pos.route) }
+                )
+            } else {
+                val categoryViewModel: CategoryRevenueViewModel = viewModel {
+                    CategoryRevenueViewModel(
+                        dashboardRepository = app.dashboardRepository
+                    )
+                }
+                CategoryRevenueScreen(
+                    viewModel = categoryViewModel,
+                    currentUser = user,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }

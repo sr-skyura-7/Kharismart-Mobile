@@ -164,7 +164,7 @@ fun SettingsScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.10.6"
+    val versionName = packageInfo?.versionName ?: "1.13.0"
     val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
         packageInfo?.longVersionCode ?: 20L
     } else {

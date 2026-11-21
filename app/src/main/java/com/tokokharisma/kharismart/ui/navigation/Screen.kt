@@ -19,4 +19,6 @@ sealed class Screen(val route: String) {
     object Settings : Screen("settings_screen")
     object StaffManagement : Screen("staff_management_screen")
     object StoreMenu : Screen("store_menu_screen")
+    object RestockPlanner : Screen("restock_planner_screen")
+    object CategoryRevenue : Screen("category_revenue_screen")
 }

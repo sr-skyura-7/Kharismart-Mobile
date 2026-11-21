@@ -22,9 +22,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.PlaylistAddCheck
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Card
@@ -93,6 +95,8 @@ fun StoreMenuScreen(
     onNavigateToDebtLedger: () -> Unit,
     onNavigateToStaffManagement: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToRestockPlanner: () -> Unit = {},
+    onNavigateToCategoryRevenue: () -> Unit = {},
     onLockApp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -107,7 +111,7 @@ fun StoreMenuScreen(
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.10.6"
+    val versionName = packageInfo?.versionName ?: "1.13.0"
     val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
         packageInfo?.longVersionCode ?: 20L
     } else {
@@ -331,6 +335,31 @@ fun StoreMenuScreen(
                             )
 
                             if (currentUser.role == Role.ADMIN) {
+                                HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), thickness = 0.8.dp)
+
+                                // Rencana & Pengadaan Restok
+                                val lowStockCount = overview?.lowStockCount ?: 0
+                                FullPageMenuItem(
+                                    icon = Icons.Default.PlaylistAddCheck,
+                                    title = "Rencana & Pengadaan Restok",
+                                    subtitle = if (lowStockCount > 0)
+                                        "$lowStockCount produk menipis butuh restok"
+                                    else
+                                        "Daftar belanja restok & analisis alokasi anggaran",
+                                    badgeText = if (lowStockCount > 0) "$lowStockCount Menipis" else null,
+                                    onClick = onNavigateToRestockPlanner
+                                )
+
+                                HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), thickness = 0.8.dp)
+
+                                // Analisis Pendapatan Kategori
+                                FullPageMenuItem(
+                                    icon = Icons.Default.Category,
+                                    title = "Analisis Pendapatan Kategori",
+                                    subtitle = "Laporan omzet, margin keuntungan & kontribusi kategori",
+                                    onClick = onNavigateToCategoryRevenue
+                                )
+
                                 HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), thickness = 0.8.dp)
 
                                 // Pengelolaan Staf & Kasir

@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlaylistAddCheck
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
@@ -124,6 +125,7 @@ fun InventoryScreen(
     onNavigateToPos: () -> Unit = {},
     onNavigateToDebtLedger: () -> Unit = {},
     onNavigateToHistory: () -> Unit = {},
+    onNavigateToRestockPlanner: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -206,6 +208,13 @@ fun InventoryScreen(
                     }
 
                     if (isAdmin) {
+                        IconButton(onClick = onNavigateToRestockPlanner) {
+                            Icon(
+                                imageVector = Icons.Default.PlaylistAddCheck,
+                                contentDescription = "Rencana Restok & Analisis Kategori",
+                                tint = OceanBluePrimary
+                            )
+                        }
                         IconButton(onClick = { viewModel.openCategoryDialog() }) {
                             Icon(
                                 imageVector = Icons.Default.Category,
@@ -350,6 +359,46 @@ fun InventoryScreen(
                         isSelected = isSelected,
                         onClick = { viewModel.selectCategory(category.categoryId) }
                     )
+                }
+            }
+
+            // Low Stock Restock Planner Banner
+            if (uiState.filterLowStockOnly && isAdmin) {
+                Surface(
+                    color = SkyBlueContainer,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .clickable(onClick = onNavigateToRestockPlanner)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.PlaylistAddCheck,
+                                contentDescription = null,
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Buka Rencana Restok & Analisis Anggaran",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = OceanBluePrimary
+                            )
+                        }
+                        Text(
+                            text = "Kelola ->",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OceanBluePrimary
+                        )
+                    }
                 }
             }
 

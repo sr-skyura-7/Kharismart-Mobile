@@ -14,6 +14,7 @@ data class DashboardOverview(
     val monthlyRevenueTarget: Long = 10_000_000L, // Target Omset Bulanan
     val targetProgressPercentage: Float = 0f,   // Persentase capaian target (0f .. 100f+)
     val topSellingProducts: List<TopSellingProduct> = emptyList(),
+    val topCategories: List<CategoryRevenueAnalytics> = emptyList(),
     val lowStockCount: Int = 0
 )
 

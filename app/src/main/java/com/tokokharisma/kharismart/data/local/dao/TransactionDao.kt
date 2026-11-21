@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.tokokharisma.kharismart.data.local.entity.CategoryRevenueEntity
 import com.tokokharisma.kharismart.data.local.entity.TopSellingProductEntity
 import com.tokokharisma.kharismart.data.local.entity.TransactionEntity
 import com.tokokharisma.kharismart.data.local.entity.TransactionItemEntity
@@ -83,4 +84,31 @@ interface TransactionDao {
         LIMIT :limit
     """)
     fun getTopSellingProducts(limit: Int = 5): Flow<List<TopSellingProductEntity>>
+
+    @Query("""
+        SELECT 
+            c.category_id AS categoryId,
+            c.name AS categoryName,
+            COALESCE(SUM(filtered_items.quantity), 0) AS totalQuantitySold,
+            COALESCE(SUM(filtered_items.subtotal), 0) AS totalRevenue,
+            COALESCE(SUM(filtered_items.gross_profit), 0) AS totalGrossProfit,
+            COUNT(DISTINCT filtered_items.transaction_id) AS transactionCount
+        FROM categories c
+        LEFT JOIN products p ON c.category_id = p.category_id
+        LEFT JOIN (
+            SELECT 
+                ti.product_id,
+                ti.transaction_id,
+                ti.quantity,
+                ti.subtotal,
+                (ti.subtotal - (ti.quantity * ti.cost_price)) AS gross_profit
+            FROM transaction_items ti
+            INNER JOIN transactions t ON ti.transaction_id = t.transaction_id
+            WHERE (:startDate IS NULL OR substr(t.date, 1, 10) >= substr(:startDate, 1, 10))
+              AND (:endDate IS NULL OR substr(t.date, 1, 10) <= substr(:endDate, 1, 10))
+        ) filtered_items ON p.product_id = filtered_items.product_id
+        GROUP BY c.category_id
+        ORDER BY totalRevenue DESC
+    """)
+    fun getCategoryRevenueReport(startDate: String?, endDate: String?): Flow<List<CategoryRevenueEntity>>
 }

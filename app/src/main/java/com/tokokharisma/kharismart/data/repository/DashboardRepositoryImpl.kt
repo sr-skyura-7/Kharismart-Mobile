@@ -6,6 +6,7 @@ import com.tokokharisma.kharismart.data.local.dao.FinanceDao
 import com.tokokharisma.kharismart.data.local.dao.ProductDao
 import com.tokokharisma.kharismart.data.local.dao.StockMovementDao
 import com.tokokharisma.kharismart.data.local.dao.TransactionDao
+import com.tokokharisma.kharismart.domain.model.CategoryRevenueAnalytics
 import com.tokokharisma.kharismart.domain.model.DashboardOverview
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.TopSellingProduct
@@ -148,5 +149,34 @@ class DashboardRepositoryImpl(
 
     override fun getMonthlyRevenueTarget(): Flow<Long> {
         return preferencesHelper.monthlyRevenueTarget
+    }
+
+    override fun getCategoryRevenueAnalytics(
+        startDate: String?,
+        endDate: String?
+    ): Flow<List<CategoryRevenueAnalytics>> {
+        return transactionDao.getCategoryRevenueReport(startDate, endDate).map { list ->
+            val totalStoreRevenue = list.sumOf { it.totalRevenue }
+            list.map { item ->
+                val contributionPct = if (totalStoreRevenue > 0) {
+                    (item.totalRevenue.toFloat() / totalStoreRevenue.toFloat()) * 100f
+                } else 0f
+
+                val marginPct = if (item.totalRevenue > 0) {
+                    (item.totalGrossProfit.toFloat() / item.totalRevenue.toFloat()) * 100f
+                } else 0f
+
+                CategoryRevenueAnalytics(
+                    categoryId = item.categoryId,
+                    categoryName = item.categoryName,
+                    totalQuantitySold = item.totalQuantitySold,
+                    totalRevenue = item.totalRevenue,
+                    totalGrossProfit = item.totalGrossProfit,
+                    transactionCount = item.transactionCount,
+                    revenueContributionPercentage = contributionPct,
+                    profitMarginPercentage = marginPct
+                )
+            }.sortedByDescending { it.totalRevenue }
+        }
     }
 }

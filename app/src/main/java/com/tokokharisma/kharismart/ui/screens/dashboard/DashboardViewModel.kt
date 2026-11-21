@@ -30,6 +30,13 @@ class DashboardViewModel(
                 _uiState.update { it.copy(lowStockProducts = list) }
             }
         }
+
+        // Observe top category revenue
+        viewModelScope.launch {
+            dashboardRepository.getCategoryRevenueAnalytics(null, null).collect { list ->
+                _uiState.update { it.copy(topCategories = list.take(3)) }
+            }
+        }
     }
 
     fun openEditTargetDialog() {

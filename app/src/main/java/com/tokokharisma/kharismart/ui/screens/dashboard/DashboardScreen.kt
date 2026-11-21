@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MonetizationOn
@@ -76,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.R
+import com.tokokharisma.kharismart.domain.model.CategoryRevenueAnalytics
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.TopSellingProduct
@@ -114,6 +116,8 @@ fun DashboardScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToStaffManagement: () -> Unit = {},
     onNavigateToStoreMenu: () -> Unit = {},
+    onNavigateToRestockPlanner: () -> Unit = {},
+    onNavigateToCategoryRevenue: () -> Unit = {},
     onLockApp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -372,11 +376,11 @@ fun DashboardScreen(
                         }
 
                         Text(
-                            text = "Kelola di Inventaris",
+                            text = "Rencana Restok ->",
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = OceanBluePrimary,
-                            modifier = Modifier.clickable(onClick = onNavigateToInventory)
+                            modifier = Modifier.clickable(onClick = onNavigateToRestockPlanner)
                         )
                     }
                 }
@@ -385,7 +389,7 @@ fun DashboardScreen(
                     uiState.lowStockProducts.take(3),
                     key = { _, prod -> "low_stock_${prod.productId}" }
                 ) { _, product ->
-                    LowStockProductRow(product = product, onRestock = onNavigateToInventory)
+                    LowStockProductRow(product = product, onRestock = onNavigateToRestockPlanner)
                 }
             }
 
@@ -412,6 +416,43 @@ fun DashboardScreen(
                     key = { index, item -> "top_selling_${item.productId}_$index" }
                 ) { index, item ->
                     TopSellingItemRow(rank = index + 1, item = item)
+                }
+            }
+
+            // 6. Category Revenue Contribution Section
+            if (uiState.topCategories.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(imageVector = Icons.Default.Category, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "KONTRIBUSI KATEGORI",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextSecondary
+                            )
+                        }
+
+                        Text(
+                            text = "Analisis Lengkap ->",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = OceanBluePrimary,
+                            modifier = Modifier.clickable(onClick = onNavigateToCategoryRevenue)
+                        )
+                    }
+                }
+
+                itemsIndexed(
+                    uiState.topCategories,
+                    key = { _, cat -> "dash_cat_${cat.categoryId}" }
+                ) { index, cat ->
+                    DashboardCategoryRow(rank = index + 1, item = cat, onClick = onNavigateToCategoryRevenue)
                 }
             }
 
@@ -875,6 +916,75 @@ private fun TopSellingItemRow(
                 fontWeight = FontWeight.Bold,
                 color = OceanBluePrimary
             )
+        }
+    }
+}
+
+@Composable
+private fun DashboardCategoryRow(
+    rank: Int,
+    item: CategoryRevenueAnalytics,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (rank == 1) Color(0xFFFFD700).copy(alpha = 0.2f) else SkyBlueContainer,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "$rank",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (rank == 1) Color(0xFF8A6500) else OceanBluePrimary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = item.categoryName,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "${item.totalQuantitySold} unit • Margin ${String.format("%.1f", item.profitMarginPercentage)}%",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                }
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = item.totalRevenue.toRupiah(),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp,
+                    color = OceanBluePrimary
+                )
+                Text(
+                    text = "${String.format("%.1f", item.revenueContributionPercentage)}% omzet",
+                    fontSize = 11.sp,
+                    color = TextSecondary
+                )
+            }
         }
     }
 }
