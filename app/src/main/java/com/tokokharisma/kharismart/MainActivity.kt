@@ -51,8 +51,8 @@ class MainActivity : ComponentActivity() {
 
             val currentDensity = LocalDensity.current
             val customDensity = Density(
-                density = currentDensity.density * appFontScaleMultiplier,
-                fontScale = currentDensity.fontScale
+                density = currentDensity.density,
+                fontScale = currentDensity.fontScale * appFontScaleMultiplier
             )
 
             CompositionLocalProvider(LocalDensity provides customDensity) {

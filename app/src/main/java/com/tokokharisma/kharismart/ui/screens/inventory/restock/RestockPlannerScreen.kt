@@ -93,6 +93,8 @@ import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
+import com.tokokharisma.kharismart.ui.components.KharismartSnackbarHost
+import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import com.tokokharisma.kharismart.utils.ext.toRupiah
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,6 +109,7 @@ fun RestockPlannerScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Daftar Belanja, 1: Analisis Kategori
     var showMenuDropdown by remember { mutableStateOf(false) }
+    var showConfirmClearDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
@@ -130,7 +133,7 @@ fun RestockPlannerScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = BackgroundOffWhite,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { KharismartSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -211,7 +214,7 @@ fun RestockPlannerScreen(
                                 },
                                 onClick = {
                                     showMenuDropdown = false
-                                    viewModel.clearAllItems()
+                                    showConfirmClearDialog = true
                                 }
                             )
                         }
@@ -420,35 +423,158 @@ fun RestockPlannerScreen(
         )
     }
 
+    // Dialog Konfirmasi Kosongkan Daftar Belanja (Titik 3) dengan Efek Suara Hapus
+    if (showConfirmClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showConfirmClearDialog = false },
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(StatusDanger.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteSweep,
+                        contentDescription = null,
+                        tint = StatusDanger,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            },
+            title = {
+                Text(
+                    text = "Kosongkan Rencana Belanja?",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Apakah Anda yakin ingin menghapus semua barang (${plan?.itemCount ?: 0} produk, ${plan?.totalQuantity ?: 0} unit) dari draf belanja saat ini?",
+                        fontSize = 13.5.sp,
+                        color = TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                    Surface(
+                        color = StatusDanger.copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Tindakan ini akan mengosongkan seluruh daftar dan tidak dapat dibatalkan.",
+                            fontSize = 11.5.sp,
+                            color = StatusDanger,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        // Mainkan efek suara notifikasi hapus khas POS
+                        SoundEffectHelper.playCartRemove()
+                        viewModel.clearAllItems()
+                        showConfirmClearDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Ya, Kosongkan", fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showConfirmClearDialog = false },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Batal", color = TextSecondary)
+                }
+            },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = BackgroundWhite
+        )
+    }
+
     if (uiState.showConfirmCompleteDialog) {
         AlertDialog(
             onDismissRequest = { viewModel.closeConfirmCompleteDialog() },
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(OceanBluePrimary.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            },
             title = {
                 Text(
                     text = "Konfirmasi Penyelesaian Restok",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = TextPrimary
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        color = BackgroundOffWhite,
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, BorderStroke),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Ringkasan Pembelian:",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextSecondary
+                            )
+                            Text(
+                                text = "• Total Ragam: ${plan?.itemCount ?: 0} produk",
+                                fontSize = 13.sp,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "• Total Kuantitas: ${plan?.totalQuantity ?: 0} unit",
+                                fontSize = 13.sp,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "• Total Nilai Belanja: ${totalCost.toRupiah()}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = OceanBluePrimary
+                            )
+                        }
+                    }
                     Text(
-                        text = "Anda akan menyelesaikan restok untuk:",
-                        fontSize = 13.5.sp,
-                        color = TextSecondary
-                    )
-                    Text(
-                        text = "• Total Produk: ${plan?.itemCount ?: 0} macam (${plan?.totalQuantity ?: 0} unit)\n• Total Nilai Belanja: ${totalCost.toRupiah()}",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Semua stok produk akan bertambah secara otomatis dan pengeluaran restok akan tercatat ke kartu stok toko.",
-                        fontSize = 12.5.sp,
-                        color = TextSecondary
+                        text = "Semua stok produk akan otomatis ditambahkan ke inventori dan dicatat pada mutasi restok toko.",
+                        fontSize = 12.sp,
+                        color = TextSecondary,
+                        lineHeight = 16.sp
                     )
                 }
             },
@@ -458,14 +584,19 @@ fun RestockPlannerScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Ya, Selesaikan & Tambah Stok")
+                    Text("Ya, Selesaikan & Tambah Stok", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.closeConfirmCompleteDialog() }) {
-                    Text("Batal")
+                OutlinedButton(
+                    onClick = { viewModel.closeConfirmCompleteDialog() },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Batal", color = TextSecondary)
                 }
-            }
+            },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = BackgroundWhite
         )
     }
 }
@@ -554,32 +685,48 @@ private fun RestockSummaryHeader(
                 }
             }
 
-            // Low Stock Informational Banner
+            // Low Stock Informational Banner (Informatif & Berkarakter)
             if (lowStockCount > 0) {
                 Surface(
-                    color = SkyBlueContainer,
-                    shape = RoundedCornerShape(10.dp),
+                    color = SkyBlueContainer.copy(alpha = 0.7f),
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.25f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = OceanBluePrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Ada $lowStockCount produk berstatus stok menipis",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextPrimary
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(OceanBluePrimary.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Peringatan Stok Menipis",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = OceanBluePrimary
+                            )
+                            Text(
+                                text = "Ada $lowStockCount produk di bawah batas aman yang perlu diprioritaskan.",
+                                fontSize = 11.5.sp,
+                                color = TextPrimary
+                            )
+                        }
                     }
                 }
             }

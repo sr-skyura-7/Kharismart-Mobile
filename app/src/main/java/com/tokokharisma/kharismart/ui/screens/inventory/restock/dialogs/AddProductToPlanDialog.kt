@@ -65,10 +65,12 @@ import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
+import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import com.tokokharisma.kharismart.utils.ext.toRupiah
+import androidx.compose.ui.text.input.ImeAction
 
 data class LastAddedProductFeedback(
     val productName: String,
@@ -204,7 +206,7 @@ fun AddProductToPlanDialog(
                     }
                 }
 
-                // Dynamic Notification Banner (Kasus 1: Notifikasi Informatif tentang barang yang baru ditambahkan)
+                // Dynamic Notification Banner (Notifikasi Informatif & Menarik)
                 AnimatedVisibility(
                     visible = lastFeedback != null,
                     enter = fadeIn() + expandVertically(),
@@ -212,9 +214,11 @@ fun AddProductToPlanDialog(
                 ) {
                     lastFeedback?.let { fb ->
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = SkyBlueContainer,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.4f)),
+                            shape = RoundedCornerShape(14.dp),
+                            color = BackgroundWhite,
+                            shadowElevation = 5.dp,
+                            tonalElevation = 3.dp,
+                            border = androidx.compose.foundation.BorderStroke(1.2.dp, StatusSafe.copy(alpha = 0.35f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 8.dp)
@@ -222,37 +226,55 @@ fun AddProductToPlanDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(28.dp)
+                                        .size(34.dp)
                                         .clip(CircleShape)
-                                        .background(OceanBluePrimary),
+                                        .background(StatusSafe.copy(alpha = 0.14f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
+                                        tint = StatusSafe,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = fb.productName,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Surface(
+                                            color = StatusSafe.copy(alpha = 0.12f),
+                                            shape = RoundedCornerShape(6.dp)
+                                        ) {
+                                            Text(
+                                                text = "+${fb.addedQty} Unit",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = StatusSafe,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = fb.productName,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = OceanBluePrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "Ditambahkan +${fb.addedQty} unit • Total di rencana: ${fb.totalQtyInPlan} unit",
-                                        fontSize = 11.sp,
-                                        color = TextPrimary,
+                                        text = "Berhasil masuk draf restok • Total akumulasi: ${fb.totalQtyInPlan} unit",
+                                        fontSize = 11.5.sp,
+                                        color = TextSecondary,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }
@@ -340,88 +362,49 @@ private fun CandidateProductCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Quantity Control Row with Direct Number Input (Kasus 5) & Add Button
+            // Input Nominal/Jumlah Unit (Tanpa tombol +/-) & Tombol Tambah ke Rencana
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Stepper + Direct Editable Numeric Input
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White)
-                        .padding(horizontal = 2.dp, vertical = 2.dp)
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .clickable {
-                                val current = qtyInputText.toIntOrNull() ?: 1
-                                if (current > 1) {
-                                    SoundEffectHelper.playQuantityDecrease()
-                                    qtyInputText = (current - 1).toString()
-                                }
-                            },
-                        color = BackgroundOffWhite
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Remove,
-                                contentDescription = "Kurang",
-                                tint = TextPrimary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = qtyInputText,
-                        onValueChange = { newVal: String ->
-                            val digitsOnly = newVal.filter { it.isDigit() }
-                            qtyInputText = if (digitsOnly.length <= 4) digitsOnly else digitsOnly.take(4)
-                        },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(
-                            textAlign = TextAlign.Center,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = TextPrimary
-                        ),
-                        modifier = Modifier
-                            .width(54.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = OceanBluePrimary,
-                            unfocusedBorderColor = Color.Transparent,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White
+                // Kolom Input Nominal Bersih & Selaras dengan Tema Aplikasi
+                OutlinedTextField(
+                    value = qtyInputText,
+                    onValueChange = { newVal: String ->
+                        val digitsOnly = newVal.filter { it.isDigit() }
+                        qtyInputText = if (digitsOnly.length <= 4) digitsOnly else digitsOnly.take(4)
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    ),
+                    singleLine = true,
+                    suffix = {
+                        Text(
+                            text = "Unit",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = OceanBluePrimary
                         )
+                    },
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        textAlign = TextAlign.Start,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = TextPrimary
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.width(115.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = OceanBluePrimary,
+                        unfocusedBorderColor = BorderStroke,
+                        focusedContainerColor = BackgroundWhite,
+                        unfocusedContainerColor = BackgroundWhite,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
                     )
-
-                    Surface(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .clickable {
-                                val current = qtyInputText.toIntOrNull() ?: 0
-                                SoundEffectHelper.playBeep()
-                                qtyInputText = (current + 1).toString()
-                            },
-                        color = OceanBluePrimary.copy(alpha = 0.15f)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Tambah",
-                                tint = OceanBluePrimary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
+                )
 
                 // Add to plan button
                 Button(
@@ -432,8 +415,8 @@ private fun CandidateProductCard(
                     },
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.height(34.dp)
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -441,10 +424,10 @@ private fun CandidateProductCard(
                         modifier = Modifier.size(16.dp),
                         tint = Color.White
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Tambah",
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )

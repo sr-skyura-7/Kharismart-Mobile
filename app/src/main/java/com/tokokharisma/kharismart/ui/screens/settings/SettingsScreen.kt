@@ -76,7 +76,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SnackbarHost
+import com.tokokharisma.kharismart.ui.components.KharismartSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -252,7 +252,7 @@ fun SettingsScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite)
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { KharismartSnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -364,10 +364,10 @@ fun SettingsScreen(
             }
 
             // ---------------------------------------------------------
-            // 2. PENGATURAN SKALA GUI (SISTEM TAMPILAN & HURUF) - SLIDER
+            // 2. PENGATURAN UKURAN HURUF (GUI FONT SCALE) - SLIDER
             // ---------------------------------------------------------
             item {
-                SectionTitle(title = "SKALA TAMPILAN SISTEM (GUI SCALE)", icon = Icons.Default.FormatSize)
+                SectionTitle(title = "UKURAN HURUF APLIKASI (GUI FONT)", icon = Icons.Default.FormatSize)
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -377,7 +377,7 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Geser slider untuk menyesuaikan ukuran seluruh antarmuka aplikasi (kartu, tombol, teks, dan ikon) secara proporsional dan serasi.",
+                            text = "Geser slider untuk menyesuaikan ukuran teks agar nyaman dibaca oleh semua usia tanpa merusak tata letak aplikasi.",
                             fontSize = 12.sp,
                             color = TextSecondary,
                             lineHeight = 17.sp
@@ -401,7 +401,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Skala GUI",
+                                text = "Skala Huruf",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -499,8 +499,8 @@ fun SettingsScreen(
                         val effectiveUiScale = if (uiState.fontScale > 0f) uiState.fontScale else 1.0f
                         val livePreviewDensity = remember(currentDensity, sliderPosition, effectiveUiScale) {
                             Density(
-                                density = (currentDensity.density / effectiveUiScale) * sliderPosition,
-                                fontScale = currentDensity.fontScale
+                                density = currentDensity.density,
+                                fontScale = (currentDensity.fontScale / effectiveUiScale) * sliderPosition
                             )
                         }
 
