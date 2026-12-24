@@ -1,37 +1,43 @@
 package com.tokokharisma.kharismart.ui.navigation
 
 import android.app.Activity
+import android.os.SystemClock
 import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import androidx.activity.compose.BackHandler
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlin.math.abs
+import kotlinx.coroutines.delay
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -53,6 +59,8 @@ import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.AccessDeniedScreen
 import com.tokokharisma.kharismart.ui.components.BottomBarContentHeight
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
+import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
+import com.tokokharisma.kharismart.ui.components.LocalBottomBarVisibility
 import com.tokokharisma.kharismart.ui.screens.analytics.CategoryRevenueScreen
 import com.tokokharisma.kharismart.ui.screens.analytics.CategoryRevenueViewModel
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardScreen
@@ -147,17 +155,38 @@ fun KharismartNavGraph(
     }
 
     var isBottomBarScrolledVisible by rememberSaveable { mutableStateOf(true) }
+    var lastScrollEventTimeMs by remember { mutableLongStateOf(0L) }
+    val bottomBarIdleShowDelayMs = 400L
+
+    LaunchedEffect(isBottomBarScrolledVisible) {
+        if (!isBottomBarScrolledVisible) {
+            while (true) {
+                val elapsed = SystemClock.elapsedRealtime() - lastScrollEventTimeMs
+                val remaining = bottomBarIdleShowDelayMs - elapsed
+                if (remaining <= 0L) {
+                    isBottomBarScrolledVisible = true
+                    break
+                }
+                delay(remaining)
+            }
+        }
+    }
 
     val bottomBarNestedScrollConnection = remember {
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                // dy < -8f means user is scrolling down -> collapse / hide bottom bar to enlarge viewport
-                // dy > 8f means user is scrolling up -> slide bottom bar back into view
-                val dy = available.y
-                if (dy < -8f && isBottomBarScrolledVisible) {
-                    isBottomBarScrolledVisible = false
-                } else if (dy > 8f && !isBottomBarScrolledVisible) {
-                    isBottomBarScrolledVisible = true
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val dy = consumed.y
+                val dx = consumed.x
+                val threshold = if (isBottomBarScrolledVisible) 8f else 2f
+                if (abs(dy) > threshold && abs(dy) > abs(dx)) {
+                    lastScrollEventTimeMs = SystemClock.elapsedRealtime()
+                    if (isBottomBarScrolledVisible) {
+                        isBottomBarScrolledVisible = false
+                    }
                 }
                 return Offset.Zero
             }
@@ -179,51 +208,34 @@ fun KharismartNavGraph(
     }
     val posUiState by posViewModel.uiState.collectAsState()
 
-    Scaffold(
+    val navBarInsetBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomBarBaseHeight = BottomBarContentHeight + navBarInsetBottom
+    val activeBottomBarBaseHeight = if (isBottomBarRoute) bottomBarBaseHeight else 0.dp
+
+    val bottomBarProgress = animateFloatAsState(
+        targetValue = if (showBottomBar) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "bottomBarProgress"
+    )
+    val bottomBarVisibilityProvider = remember(bottomBarProgress) { { bottomBarProgress.value } }
+
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(bottomBarNestedScrollConnection),
-        bottomBar = {
-            AnimatedVisibility(
-                visible = showBottomBar,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(durationMillis = 200)),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = tween(durationMillis = 220, easing = FastOutLinearInEasing)
-                ) + fadeOut(animationSpec = tween(durationMillis = 180))
-            ) {
-                KharismartBottomBar(
-                    currentRoute = currentRoute ?: Screen.Dashboard.route,
-                    onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
-                    onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
-                    onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
-                    onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
-                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
-                    cartBadgeCount = posUiState.totalItemsCount,
-                    userRole = currentUser?.role ?: Role.ADMIN,
-                    onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) }
-                )
-            }
-        }
-    ) { innerPadding ->
-        val navBarInsetBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val bottomBarBaseHeight = BottomBarContentHeight + navBarInsetBottom
-
-        val bottomBarPadding by animateDpAsState(
-            targetValue = if (showBottomBar) bottomBarBaseHeight else 0.dp,
-            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-            label = "bottomBarPaddingAnim"
-        )
-
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Splash.route,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = bottomBarPadding),
+            .clipToBounds()
+            .nestedScroll(bottomBarNestedScrollConnection)
+    ) {
+        CompositionLocalProvider(
+            LocalBottomBarBaseHeight provides activeBottomBarBaseHeight,
+            LocalBottomBarVisibility provides bottomBarVisibilityProvider
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = Screen.Splash.route,
+                modifier = Modifier.fillMaxSize(),
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { (it * 0.08f).toInt() },
@@ -759,6 +771,28 @@ fun KharismartNavGraph(
                 )
             }
         }
+        }
+        }
+
+        if (isBottomBarRoute) {
+            KharismartBottomBar(
+                currentRoute = currentRoute ?: Screen.Dashboard.route,
+                onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
+                onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
+                onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
+                onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
+                cartBadgeCount = posUiState.totalItemsCount,
+                userRole = currentUser?.role ?: Role.ADMIN,
+                onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer {
+                        val p = bottomBarProgress.value
+                        translationY = (1f - p) * size.height
+                        alpha = (p * 2.5f).coerceIn(0f, 1f)
+                    }
+            )
+        }
     }
-}
 }

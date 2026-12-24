@@ -95,7 +95,9 @@ import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.CategoryPickerBottomSheet
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
+import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
+import com.tokokharisma.kharismart.ui.components.offsetAboveBottomBar
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.CategoryManageDialog
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.RestockDialog
@@ -244,7 +246,8 @@ fun InventoryScreen(
                     onClick = onNavigateToAddProduct,
                     containerColor = OceanBluePrimary,
                     contentColor = Color.White,
-                    shape = CircleShape
+                    shape = CircleShape,
+                    modifier = Modifier.offsetAboveBottomBar()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -430,7 +433,7 @@ fun InventoryScreen(
                                 )
                             }
                             item(span = { GridItemSpan(2) }) {
-                                Spacer(modifier = Modifier.height(80.dp)) // padding for FAB
+                                Spacer(modifier = Modifier.height(LocalBottomBarBaseHeight.current + 80.dp)) // padding for FAB + bottom bar
                             }
                         }
                     }
@@ -463,7 +466,7 @@ fun InventoryScreen(
                                 )
                             }
                             item {
-                                Spacer(modifier = Modifier.height(80.dp)) // padding for FAB
+                                Spacer(modifier = Modifier.height(LocalBottomBarBaseHeight.current + 80.dp)) // padding for FAB + bottom bar
                             }
                         }
                     }
@@ -501,6 +504,7 @@ fun InventoryScreen(
             categories = uiState.categories,
             onDismiss = { viewModel.closeCategoryDialog() },
             onAddCategory = { viewModel.addCategory(it) },
+            onUpdateCategory = { id, newName -> viewModel.updateCategory(id, newName) },
             onDeleteCategory = { viewModel.deleteCategory(it) },
             errorMessage = uiState.errorMessage
         )

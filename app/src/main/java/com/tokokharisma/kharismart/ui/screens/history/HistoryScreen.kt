@@ -71,6 +71,7 @@ import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.TransactionRecord
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
+import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.ReceiptDetailsDialog
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
@@ -261,7 +262,7 @@ fun HistoryScreen(
                             )
                         }
                         item(span = { GridItemSpan(2) }) {
-                            Spacer(modifier = Modifier.height(30.dp))
+                            Spacer(modifier = Modifier.height(LocalBottomBarBaseHeight.current + 30.dp))
                         }
                     }
                 } else {
@@ -290,7 +291,7 @@ fun HistoryScreen(
                             )
                         }
                         item {
-                            Spacer(modifier = Modifier.height(30.dp))
+                            Spacer(modifier = Modifier.height(LocalBottomBarBaseHeight.current + 30.dp))
                         }
                     }
                 }

@@ -218,6 +218,17 @@ class InventoryViewModel(
         }
     }
 
+    fun updateCategory(categoryId: Long, newName: String) {
+        viewModelScope.launch {
+            val result = inventoryRepository.updateCategory(categoryId, newName)
+            result.onSuccess {
+                _dialogState.update { it.copy(message = "Kategori berhasil diperbarui", errorMessage = null) }
+            }.onFailure { err ->
+                _dialogState.update { it.copy(errorMessage = err.message ?: "Gagal memperbarui kategori") }
+            }
+        }
+    }
+
     fun deleteCategory(categoryId: Long) {
         viewModelScope.launch {
             val result = inventoryRepository.deleteCategory(categoryId)

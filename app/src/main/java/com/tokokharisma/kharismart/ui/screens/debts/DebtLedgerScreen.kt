@@ -87,7 +87,9 @@ import com.tokokharisma.kharismart.domain.model.TransactionRecord
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.domain.repository.SaleRepository
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
+import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.ReceiptDetailsDialog
+import com.tokokharisma.kharismart.ui.components.offsetAboveBottomBar
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.debts.dialogs.AddManualDebtDialog
 import com.tokokharisma.kharismart.ui.screens.debts.dialogs.DebtDetailHistoryDialog
@@ -235,7 +237,8 @@ fun DebtLedgerScreen(
                     onClick = { viewModel.openAddManualDialog() },
                     containerColor = OceanBluePrimary,
                     contentColor = Color.White,
-                    shape = CircleShape
+                    shape = CircleShape,
+                    modifier = Modifier.offsetAboveBottomBar()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -330,7 +333,7 @@ fun DebtLedgerScreen(
                             )
                         }
                         item(span = { GridItemSpan(2) }) {
-                            Spacer(modifier = Modifier.height(80.dp))
+                            Spacer(modifier = Modifier.height(LocalBottomBarBaseHeight.current + 80.dp))
                         }
                     }
                 } else {
@@ -374,7 +377,7 @@ fun DebtLedgerScreen(
                             )
                         }
                         item {
-                            Spacer(modifier = Modifier.height(60.dp))
+                            Spacer(modifier = Modifier.height(LocalBottomBarBaseHeight.current + 60.dp))
                         }
                     }
                 }

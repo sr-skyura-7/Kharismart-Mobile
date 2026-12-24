@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.Category
@@ -52,10 +54,14 @@ fun CategoryManageDialog(
     categories: List<Category>,
     onDismiss: () -> Unit,
     onAddCategory: (name: String) -> Unit,
+    onUpdateCategory: (categoryId: Long, newName: String) -> Unit,
     onDeleteCategory: (categoryId: Long) -> Unit,
     errorMessage: String? = null
 ) {
     var newCategoryName by remember { mutableStateOf("") }
+    var categoryToEdit by remember { mutableStateOf<Category?>(null) }
+    var editCategoryName by remember { mutableStateOf("") }
+    var editErrorMessage by remember { mutableStateOf<String?>(null) }
     var categoryToDelete by remember { mutableStateOf<Category?>(null) }
 
     AlertDialog(
@@ -149,7 +155,7 @@ fun CategoryManageDialog(
                             .heightIn(max = 240.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(categories) { category ->
+                        items(categories, key = { it.categoryId }) { category ->
                             Surface(
                                 color = SurfaceVariant.copy(alpha = 0.5f),
                                 shape = RoundedCornerShape(10.dp),
@@ -166,18 +172,39 @@ fun CategoryManageDialog(
                                         text = category.name,
                                         fontSize = 14.sp,
                                         color = TextPrimary,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    IconButton(
-                                        onClick = { categoryToDelete = category },
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Delete,
-                                            contentDescription = "Hapus",
-                                            tint = StatusDanger,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = {
+                                                categoryToEdit = category
+                                                editCategoryName = category.name
+                                                editErrorMessage = null
+                                            },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Edit,
+                                                contentDescription = "Edit",
+                                                tint = OceanBluePrimary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        IconButton(
+                                            onClick = { categoryToDelete = category },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = "Hapus",
+                                                tint = StatusDanger,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -198,6 +225,103 @@ fun CategoryManageDialog(
             }
         }
     )
+
+    // Edit Category Dialog
+    categoryToEdit?.let { cat ->
+        AlertDialog(
+            onDismissRequest = {
+                categoryToEdit = null
+                editErrorMessage = null
+            },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null,
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Edit Kategori",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = editCategoryName,
+                        onValueChange = {
+                            editCategoryName = it
+                            editErrorMessage = null
+                        },
+                        label = { Text("Nama Kategori") },
+                        singleLine = true,
+                        isError = editErrorMessage != null,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = OceanBluePrimary,
+                            unfocusedBorderColor = BorderStroke
+                        )
+                    )
+                    if (editErrorMessage != null) {
+                        Text(
+                            text = editErrorMessage!!,
+                            color = StatusDanger,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val cleanName = editCategoryName.trim()
+                        when {
+                            cleanName.isBlank() -> {
+                                editErrorMessage = "Nama kategori tidak boleh kosong"
+                            }
+                            categories.any {
+                                it.categoryId != cat.categoryId &&
+                                    it.name.equals(cleanName, ignoreCase = true)
+                            } -> {
+                                editErrorMessage = "Kategori '$cleanName' sudah digunakan"
+                            }
+                            cleanName == cat.name -> {
+                                categoryToEdit = null
+                                editErrorMessage = null
+                            }
+                            else -> {
+                                onUpdateCategory(cat.categoryId, cleanName)
+                                categoryToEdit = null
+                                editErrorMessage = null
+                            }
+                        }
+                    },
+                    enabled = editCategoryName.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OceanBluePrimary,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Simpan", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        categoryToEdit = null
+                        editErrorMessage = null
+                    }
+                ) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
 
     // Delete Confirmation Dialog
     categoryToDelete?.let { cat ->

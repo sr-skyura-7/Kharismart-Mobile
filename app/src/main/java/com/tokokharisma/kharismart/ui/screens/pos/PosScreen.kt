@@ -109,7 +109,9 @@ import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.CategoryPickerBottomSheet
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
+import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
+import com.tokokharisma.kharismart.ui.components.offsetAboveBottomBar
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CameraScannerDialog
 import com.tokokharisma.kharismart.ui.screens.pos.dialogs.CheckoutDialog
@@ -319,6 +321,7 @@ fun PosScreen(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
+                                .offsetAboveBottomBar()
                                 .padding(16.dp)
                         ) {
                             Surface(
@@ -588,7 +591,7 @@ private fun CatalogSection(
                     columns = GridCells.Adaptive(minSize = 150.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp),
+                    contentPadding = PaddingValues(bottom = LocalBottomBarBaseHeight.current + 80.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -613,7 +616,7 @@ private fun CatalogSection(
             } else {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp),
+                    contentPadding = PaddingValues(bottom = LocalBottomBarBaseHeight.current + 80.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     item {

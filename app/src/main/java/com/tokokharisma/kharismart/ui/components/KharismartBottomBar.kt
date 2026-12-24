@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +42,7 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -57,8 +59,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
@@ -75,6 +79,33 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
  * Used for aligning screen content directly to the top boundary line (garis batas).
  */
 val BottomBarContentHeight = 68.dp
+
+/**
+ * Current base height of the persistent bottom navigation bar (0.dp on non-tab routes).
+ * Use inside scrollable list bottom padding/spacers so content clears the bottom bar at rest.
+ */
+val LocalBottomBarBaseHeight = compositionLocalOf { 0.dp }
+
+/**
+ * Lambda returning the bottom bar visibility progress (0f = hidden, 1f = visible).
+ * Read only inside layout/placement (`offset { }`) or draw (`graphicsLayer { }`) phases
+ * to avoid recomposing screens on every animation frame.
+ */
+val LocalBottomBarVisibility = compositionLocalOf<() -> Float> { { 0f } }
+
+/**
+ * Smoothly shifts floating controls (FABs, cart bars) upward above the bottom bar
+ * in the placement phase only (zero recomposition, zero re-measure of sibling lists).
+ */
+@Composable
+fun Modifier.offsetAboveBottomBar(): Modifier {
+    val baseHeight = LocalBottomBarBaseHeight.current
+    val visibility = LocalBottomBarVisibility.current
+    val baseHeightPx = with(LocalDensity.current) { baseHeight.toPx() }
+    return this.offset {
+        IntOffset(0, -(baseHeightPx * visibility()).roundToInt())
+    }
+}
 
 /**
  * Persistent Bottom Navigation Bar for Kharismart POS.

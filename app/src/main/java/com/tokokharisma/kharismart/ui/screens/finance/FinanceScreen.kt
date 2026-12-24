@@ -68,6 +68,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.FinanceRecord
+import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
+import com.tokokharisma.kharismart.ui.components.offsetAboveBottomBar
 import com.tokokharisma.kharismart.ui.screens.finance.dialogs.AddFinanceDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -200,7 +202,8 @@ fun FinanceScreen(
                 onClick = { viewModel.openAddDialog() },
                 containerColor = OceanBluePrimary,
                 contentColor = Color.White,
-                shape = CircleShape
+                shape = CircleShape,
+                modifier = Modifier.offsetAboveBottomBar()
             ) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = "Catat Kas", tint = Color.White, modifier = Modifier.size(26.dp))
             }
@@ -277,7 +280,7 @@ fun FinanceScreen(
                             )
                         }
                         item(span = { GridItemSpan(2) }) {
-                            Spacer(modifier = Modifier.height(80.dp))
+                            Spacer(modifier = Modifier.height(LocalBottomBarBaseHeight.current + 80.dp))
                         }
                     }
                 } else {
@@ -304,7 +307,7 @@ fun FinanceScreen(
                             )
                         }
                         item {
-                            Spacer(modifier = Modifier.height(80.dp))
+                            Spacer(modifier = Modifier.height(LocalBottomBarBaseHeight.current + 80.dp))
                         }
                     }
                 }
