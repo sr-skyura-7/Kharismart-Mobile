@@ -10,12 +10,33 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        val semverRegex = Regex("^v(\\d+)\\.(\\d+)\\.(\\d+)$")
+        val derivedFromTag: Pair<String, Int>? = runCatching {
+            providers.exec {
+                workingDir = rootProject.projectDir
+                commandLine("git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*")
+                isIgnoreExitValue = true
+            }.standardOutput.asText.map { it.trim() }.orNull
+        }.getOrNull()?.let { tag ->
+            semverRegex.matchEntire(tag)?.let { match ->
+                val major = match.groupValues[1].toIntOrNull()
+                val minor = match.groupValues[2].toIntOrNull()
+                val patch = match.groupValues[3].toIntOrNull()
+                if (major != null && minor != null && patch != null && minor < 100 && patch < 100) {
+                    val code = major * 10000 + minor * 100 + patch
+                    if (code in 1..2100000000) "${major}.${minor}.${patch}" to code else null
+                } else null
+            }
+        }
+
         val releaseVersionName = (project.findProperty("releaseVersionName") as? String)
             ?.takeIf { it.isNotBlank() }
+            ?: derivedFromTag?.first
             ?: "1.13.0"
         val releaseVersionCode = (project.findProperty("releaseVersionCode") as? String)
             ?.toIntOrNull()
-            ?: 25
+            ?: derivedFromTag?.second
+            ?: 11300
 
         applicationId = "com.tokokharisma.kharismart"
         minSdk = 26
