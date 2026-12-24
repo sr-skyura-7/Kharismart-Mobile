@@ -588,7 +588,8 @@ private fun TargetProgressHeroCard(
                     )
                     Text(
                         text = "capaian",
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
                         color = TextSecondary
                     )
                 }

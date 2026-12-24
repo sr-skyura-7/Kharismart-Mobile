@@ -112,9 +112,10 @@ class StaffViewModel(
                 photo = photo
             )
             result.onSuccess {
-                _successMessage.value = "Staf '${it.name}' (${it.role.uppercase()}) berhasil ditambahkan"
                 _showAddStaffDialog.value = false
+                _successMessage.value = "Staf '${it.name}' (${it.role.uppercase()}) berhasil ditambahkan"
             }.onFailure { e ->
+                _showAddStaffDialog.value = false
                 _errorMessage.value = e.message ?: "Gagal menambahkan staf"
             }
         }
@@ -130,9 +131,10 @@ class StaffViewModel(
                 photo = photo
             )
             result.onSuccess {
-                _successMessage.value = "Data staf '${it.name}' berhasil diperbarui"
                 _staffToEdit.value = null
+                _successMessage.value = "Data staf '${it.name}' berhasil diperbarui"
             }.onFailure { e ->
+                _staffToEdit.value = null
                 _errorMessage.value = e.message ?: "Gagal memperbarui data staf"
             }
         }
@@ -142,9 +144,10 @@ class StaffViewModel(
         viewModelScope.launch {
             val result = userRepository.updatePin(userId, newPin)
             result.onSuccess {
-                _successMessage.value = "PIN staf berhasil diubah"
                 _staffForPinReset.value = null
+                _successMessage.value = "PIN staf berhasil diubah"
             }.onFailure { e ->
+                _staffForPinReset.value = null
                 _errorMessage.value = e.message ?: "Gagal memperbarui PIN"
             }
         }
@@ -154,9 +157,10 @@ class StaffViewModel(
         viewModelScope.launch {
             val result = userRepository.deactivateUser(userId)
             result.onSuccess {
-                _successMessage.value = "Akun staf berhasil dinonaktifkan"
                 _staffToDeactivate.value = null
+                _successMessage.value = "Akun staf berhasil dinonaktifkan"
             }.onFailure { e ->
+                _staffToDeactivate.value = null
                 _errorMessage.value = e.message ?: "Gagal menonaktifkan akun"
             }
         }

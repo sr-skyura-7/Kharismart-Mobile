@@ -4,7 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import com.tokokharisma.kharismart.domain.model.AnalyticsPeriod
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.KharismartSnackbarHost
 import com.tokokharisma.kharismart.ui.screens.analytics.components.CategoryRevenueItem
 import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
@@ -112,7 +113,7 @@ fun CategoryRevenueScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = BackgroundOffWhite,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { KharismartSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -295,7 +296,8 @@ fun CategoryRevenueScreen(
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             val clip = ClipData.newPlainText("Laporan Pendapatan Kategori", uiState.exportShareText)
                             clipboard.setPrimaryClip(clip)
-                            Toast.makeText(context, "Laporan disalin ke clipboard!", Toast.LENGTH_SHORT).show()
+                            viewModel.closeExportDialog()
+                            KharismartNotificationManager.showSuccess("Laporan disalin ke clipboard!")
                         },
                         shape = RoundedCornerShape(10.dp)
                     ) {

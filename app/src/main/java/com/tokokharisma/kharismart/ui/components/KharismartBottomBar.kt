@@ -272,9 +272,9 @@ private fun ConcaveBottomBarBackground(
     val rPx = with(density) { cradleRadius.toPx() }
     val spreadPx = with(density) { shoulderSpread.toPx() }
     val cyPx = with(density) { cradleCenterY.toPx() }
-    val borderWidthPx = with(density) { 1.dp.toPx() }
-    val shadowStroke1Px = with(density) { 6.dp.toPx() }
-    val shadowStroke2Px = with(density) { 3.dp.toPx() }
+    val borderWidthPx = with(density) { (if (isDarkTheme) 0.75.dp else 0.5.dp).toPx() }
+    val shadowStroke1Px = with(density) { (if (isDarkTheme) 6.dp else 2.dp).toPx() }
+    val shadowStroke2Px = with(density) { (if (isDarkTheme) 3.dp else 1.dp).toPx() }
 
     Canvas(modifier = modifier) {
         val w = size.width
@@ -342,19 +342,22 @@ private fun ConcaveBottomBarBackground(
             close()
         }
 
-        // Ambient top shadow along the curved boundary
-        val shadowAlpha1 = if (isDarkTheme) 0.18f else 0.04f
-        val shadowAlpha2 = if (isDarkTheme) 0.28f else 0.07f
-        drawPath(
-            path = topPath,
-            color = Color.Black.copy(alpha = shadowAlpha1),
-            style = Stroke(width = shadowStroke1Px, cap = StrokeCap.Butt)
-        )
-        drawPath(
-            path = topPath,
-            color = Color.Black.copy(alpha = shadowAlpha2),
-            style = Stroke(width = shadowStroke2Px, cap = StrokeCap.Butt)
-        )
+        // In dark theme, draw subtle ambient top shadow for depth.
+        // In light theme, skip drawing black shadow stroke along the topPath to prevent dark bleeding and thick border appearance.
+        if (isDarkTheme) {
+            val shadowAlpha1 = 0.18f
+            val shadowAlpha2 = 0.28f
+            drawPath(
+                path = topPath,
+                color = Color.Black.copy(alpha = shadowAlpha1),
+                style = Stroke(width = shadowStroke1Px, cap = StrokeCap.Butt)
+            )
+            drawPath(
+                path = topPath,
+                color = Color.Black.copy(alpha = shadowAlpha2),
+                style = Stroke(width = shadowStroke2Px, cap = StrokeCap.Butt)
+            )
+        }
 
         // Draw solid background surface
         drawPath(
@@ -365,7 +368,7 @@ private fun ConcaveBottomBarBackground(
         // Draw top hairline border stroke
         drawPath(
             path = topPath,
-            color = borderColor,
+            color = if (isDarkTheme) borderColor else borderColor.copy(alpha = 0.35f),
             style = Stroke(width = borderWidthPx, cap = StrokeCap.Butt)
         )
     }

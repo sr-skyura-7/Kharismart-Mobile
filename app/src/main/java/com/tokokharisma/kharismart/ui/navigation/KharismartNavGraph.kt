@@ -1,7 +1,7 @@
 package com.tokokharisma.kharismart.ui.navigation
 
 import android.app.Activity
-import android.widget.Toast
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import androidx.activity.compose.BackHandler
 
 import androidx.compose.animation.AnimatedVisibility
@@ -28,8 +28,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -140,7 +145,31 @@ fun KharismartNavGraph(
             Screen.History.route
         )
     }
-    val showBottomBar = !isFastMenuMode && currentRoute in bottomBarRoutes && currentUser != null && currentUser?.userId != -1L
+
+    var isBottomBarScrolledVisible by rememberSaveable { mutableStateOf(true) }
+
+    val bottomBarNestedScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                // dy < -8f means user is scrolling down -> collapse / hide bottom bar to enlarge viewport
+                // dy > 8f means user is scrolling up -> slide bottom bar back into view
+                val dy = available.y
+                if (dy < -8f && isBottomBarScrolledVisible) {
+                    isBottomBarScrolledVisible = false
+                } else if (dy > 8f && !isBottomBarScrolledVisible) {
+                    isBottomBarScrolledVisible = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    LaunchedEffect(currentRoute) {
+        isBottomBarScrolledVisible = true
+    }
+
+    val isBottomBarRoute = !isFastMenuMode && currentRoute in bottomBarRoutes && currentUser != null && currentUser?.userId != -1L
+    val showBottomBar = isBottomBarRoute && isBottomBarScrolledVisible
 
     val posViewModel: PosViewModel = viewModel {
         PosViewModel(
@@ -151,7 +180,9 @@ fun KharismartNavGraph(
     val posUiState by posViewModel.uiState.collectAsState()
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(bottomBarNestedScrollConnection),
         bottomBar = {
             AnimatedVisibility(
                 visible = showBottomBar,
@@ -281,7 +312,7 @@ fun KharismartNavGraph(
                         activity?.finish()
                     } else {
                         lastBackPressTime = currentTime
-                        Toast.makeText(context, "Tekan sekali lagi untuk keluar", Toast.LENGTH_SHORT).show()
+                        KharismartNotificationManager.showInfo("Tekan sekali lagi untuk keluar")
                     }
                 }
 

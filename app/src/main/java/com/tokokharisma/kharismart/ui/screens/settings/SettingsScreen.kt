@@ -1,7 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.settings
 
 import android.net.Uri
-import android.widget.Toast
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -198,9 +198,9 @@ fun SettingsScreen(
             uiState.backupFileReady?.let { file ->
                 val result = BackupRestoreManager.writeBackupToUri(context, file, targetUri)
                 if (result.isSuccess) {
-                    Toast.makeText(context, "File backup berhasil disimpan ke perangkat!", Toast.LENGTH_LONG).show()
+                    KharismartNotificationManager.showSuccess("File backup berhasil disimpan ke perangkat!")
                 } else {
-                    Toast.makeText(context, "Gagal menyimpan file: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                    KharismartNotificationManager.showError("Gagal menyimpan file: ${result.exceptionOrNull()?.message}")
                 }
             }
         }
