@@ -2,6 +2,8 @@ package com.tokokharisma.kharismart.ui.screens.history
 
 import androidx.activity.compose.BackHandler
 import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,12 +31,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,6 +91,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusSafeText
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.StatusWarningText
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.SurfaceWhite
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.export.CsvExporter
@@ -112,12 +117,9 @@ fun HistoryScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val prefs = remember { StorePreferencesHelper(context) }
-    val savedLayoutMode by prefs.historyLayoutMode.collectAsState(initial = "CARD")
-    var isCardView by rememberSaveable { mutableStateOf(true) }
-
-    LaunchedEffect(savedLayoutMode) {
-        isCardView = savedLayoutMode != "LIST"
-    }
+    val savedLayoutMode by prefs.historyLayoutMode.collectAsState(initial = null)
+    var localLayoutMode by rememberSaveable { mutableStateOf<String?>(null) }
+    val isCardView = (localLayoutMode ?: savedLayoutMode) != "LIST"
 
     BackHandler(enabled = true) {
         onNavigateBack()
@@ -160,10 +162,10 @@ fun HistoryScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            val targetCard = !isCardView
-                            isCardView = targetCard
+                            val targetMode = if (isCardView) "LIST" else "CARD"
+                            localLayoutMode = targetMode
                             coroutineScope.launch {
-                                prefs.setHistoryLayoutMode(if (targetCard) "CARD" else "LIST")
+                                prefs.setHistoryLayoutMode(targetMode)
                             }
                         }
                     ) {
@@ -201,12 +203,28 @@ fun HistoryScreen(
                 .padding(horizontal = 16.dp)
         ) {
             // 3. Transaction List with Dynamic Scrollable Summary & Filters
-            if (uiState.transactions.isEmpty()) {
+            val isInitialLoading = uiState.isLoading || savedLayoutMode == null
+            Crossfade(
+                targetState = isInitialLoading,
+                animationSpec = tween(durationMillis = 140),
+                label = "history_content_crossfade",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) { loading ->
+            when {
+                loading -> {
+                    Spacer(modifier = Modifier.fillMaxSize())
+                }
+                uiState.transactions.isEmpty() -> {
+                Column(modifier = Modifier.fillMaxSize()) {
                 HistoryControlsHeader(
                     searchQuery = uiState.searchQuery,
                     onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
                     selectedPeriod = uiState.selectedPeriod,
                     onPeriodChange = { viewModel.onPeriodChange(it) },
+                    selectedFilter = uiState.selectedFilter,
+                    onFilterChange = { viewModel.onFilterChange(it) },
                     isAdmin = currentUser.role == Role.ADMIN
                 )
                 HistorySummaryHeaderCard(uiState)
@@ -233,15 +251,15 @@ fun HistoryScreen(
                         )
                     }
                 }
-            } else {
+                }
+                }
+                else -> {
                 if (isCardView) {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                        modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item(span = { GridItemSpan(2) }) {
                             HistoryControlsHeader(
@@ -249,6 +267,8 @@ fun HistoryScreen(
                                 onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
                                 selectedPeriod = uiState.selectedPeriod,
                                 onPeriodChange = { viewModel.onPeriodChange(it) },
+                                selectedFilter = uiState.selectedFilter,
+                                onFilterChange = { viewModel.onFilterChange(it) },
                                 isAdmin = currentUser.role == Role.ADMIN
                             )
                         }
@@ -267,10 +287,8 @@ fun HistoryScreen(
                     }
                 } else {
                     LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         item {
                             HistoryControlsHeader(
@@ -278,6 +296,8 @@ fun HistoryScreen(
                                 onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
                                 selectedPeriod = uiState.selectedPeriod,
                                 onPeriodChange = { viewModel.onPeriodChange(it) },
+                                selectedFilter = uiState.selectedFilter,
+                                onFilterChange = { viewModel.onFilterChange(it) },
                                 isAdmin = currentUser.role == Role.ADMIN
                             )
                         }
@@ -295,16 +315,48 @@ fun HistoryScreen(
                         }
                     }
                 }
+                }
+            }
             }
         }
     }
 
-    // Receipt Dialog with "SALINAN STRUK / REPRINT" per PRD 3.6
+    // Receipt Dialog with "SALINAN STRUK / REPRINT", Retur, & Void actions
     uiState.selectedTransaction?.let { tx ->
+        val canVoid = currentUser.role == Role.ADMIN && tx.status == "completed"
+        val canReturn = !tx.isVoided && tx.status != "returned" && tx.method.lowercase() != "prive"
         ReceiptDetailsDialog(
             transaction = tx,
+            canVoid = canVoid,
+            canReturn = canReturn,
+            returns = uiState.selectedTransactionReturns,
+            onVoidClick = { viewModel.openVoidDialog() },
+            onReturnClick = { viewModel.openReturnDialog() },
             onDismiss = { viewModel.clearSelectedTransaction() }
         )
+
+        if (uiState.showVoidDialog) {
+            VoidTransactionDialog(
+                transaction = tx,
+                isProcessing = uiState.isProcessingAction,
+                onDismiss = { viewModel.dismissVoidDialog() },
+                onConfirm = { reason, refundDebtCash ->
+                    viewModel.confirmVoidTransaction(reason, refundDebtCash)
+                }
+            )
+        }
+
+        if (uiState.showReturnDialog) {
+            ReturnTransactionDialog(
+                transaction = tx,
+                returnedQuantities = uiState.returnedQuantities,
+                isProcessing = uiState.isProcessingAction,
+                onDismiss = { viewModel.dismissReturnDialog() },
+                onConfirm = { items, refundMethod, reason, notes ->
+                    viewModel.confirmReturnItems(items, refundMethod, reason, notes)
+                }
+            )
+        }
     }
 }
 
@@ -314,8 +366,13 @@ private fun HistoryControlsHeader(
     onSearchQueryChange: (String) -> Unit,
     selectedPeriod: HistoryPeriod,
     onPeriodChange: (HistoryPeriod) -> Unit,
+    selectedFilter: HistoryFilter,
+    onFilterChange: (HistoryFilter) -> Unit,
     isAdmin: Boolean
 ) {
+    var showFilterMenu by remember { mutableStateOf(false) }
+    val hasActiveFilter = selectedFilter != HistoryFilter.ALL
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Spacer(modifier = Modifier.height(6.dp))
 
@@ -343,29 +400,35 @@ private fun HistoryControlsHeader(
             )
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // 2. Period Filter Chips (Admin only per PRD 3.6)
+        // 2. Full-Width Segmented Period Control (Admin only per PRD 3.6)
         if (isAdmin) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(SurfaceVariant)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                HistoryPeriod.values().forEach { period ->
+                HistoryPeriod.entries.forEach { period ->
                     val isSelected = selectedPeriod == period
-                    Surface(
-                        onClick = { onPeriodChange(period) },
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isSelected) OceanBluePrimary else SurfaceVariant,
-                        contentColor = if (isSelected) Color.White else TextPrimary,
-                        border = BorderStroke(1.dp, if (isSelected) OceanBluePrimary else BorderStroke)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (isSelected) OceanBluePrimary else Color.Transparent)
+                            .clickable { onPeriodChange(period) }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = period.label,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) Color.White else TextPrimary,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                            color = if (isSelected) Color.White else TextSecondary,
+                            maxLines = 1
                         )
                     }
                 }
@@ -380,15 +443,110 @@ private fun HistoryControlsHeader(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = com.tokokharisma.kharismart.ui.theme.OceanBlueDark, modifier = Modifier.size(16.dp))
+                Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = OceanBlueDark, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Akun Kasir hanya dapat melihat riwayat struk penjualan hari ini.",
                     fontSize = 11.sp,
-                    color = com.tokokharisma.kharismart.ui.theme.OceanBlueDark,
+                    color = OceanBlueDark,
                     fontWeight = FontWeight.Medium
                 )
             }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 3. Status & Payment Method Filter Trigger (matching Category Picker card style)
+        val visual = historyFilterVisual(selectedFilter)
+        Surface(
+            onClick = { showFilterMenu = true },
+            shape = RoundedCornerShape(12.dp),
+            color = if (hasActiveFilter) visual.container else SurfaceVariant.copy(alpha = 0.5f),
+            border = BorderStroke(1.dp, if (hasActiveFilter) visual.accent else BorderStroke),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f, fill = false)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(if (hasActiveFilter) visual.accent else SkyBlueContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = visual.icon,
+                            contentDescription = null,
+                            tint = if (hasActiveFilter) Color.White else OceanBluePrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = if (hasActiveFilter) selectedFilter.label else "Semua Status & Metode",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (hasActiveFilter) visual.text else TextPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = if (hasActiveFilter) visual.subtitle else "Tunai, QRIS, Debit, Kredit, Retur, Void",
+                            fontSize = 10.5.sp,
+                            color = TextSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (hasActiveFilter) visual.accent.copy(alpha = 0.15f) else SkyBlueContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        if (hasActiveFilter) visual.accent.copy(alpha = 0.35f) else OceanBluePrimary.copy(alpha = 0.3f)
+                    ),
+                    modifier = Modifier.padding(start = 6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "Pilih",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (hasActiveFilter) visual.text else OceanBluePrimary
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Pilih filter",
+                            tint = if (hasActiveFilter) visual.text else OceanBluePrimary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showFilterMenu) {
+            HistoryFilterBottomSheet(
+                selectedFilter = selectedFilter,
+                onFilterSelected = onFilterChange,
+                onDismiss = { showFilterMenu = false }
+            )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -447,12 +605,14 @@ private fun TransactionCardItem(
                 }
 
                 // Payment Method Badge
-                val (methodBg, methodColor, methodText) = when (transaction.method.lowercase()) {
-                    "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafeText, "TUNAI")
-                    "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
-                    "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
-                    "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarningText, "KREDIT")
-                    "prive" -> Triple(PriveCapsuleBg, PriveCapsuleText, "PRIVE")
+                val (methodBg, methodColor, methodText) = when {
+                    transaction.isVoided -> Triple(StatusDanger.copy(alpha = 0.14f), StatusDanger, "VOID")
+                    transaction.hasReturn -> Triple(StatusWarning.copy(alpha = 0.18f), StatusWarningText, "RETUR")
+                    transaction.method.lowercase() == "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafeText, "TUNAI")
+                    transaction.method.lowercase() == "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
+                    transaction.method.lowercase() == "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
+                    transaction.method.lowercase() == "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarningText, "KREDIT")
+                    transaction.method.lowercase() == "prive" -> Triple(PriveCapsuleBg, PriveCapsuleText, "PRIVE")
                     else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
                 }
                 Surface(
@@ -542,12 +702,14 @@ private fun TransactionGridCardItem(
     transaction: TransactionRecord,
     onClick: () -> Unit
 ) {
-    val (methodBg, methodColor, methodText) = when (transaction.method.lowercase()) {
-        "cash" -> Triple(StatusSafe.copy(alpha = 0.14f), StatusSafeText, "TUNAI")
-        "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
-        "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
-        "credit" -> Triple(StatusWarning.copy(alpha = 0.16f), StatusWarningText, "KREDIT")
-        "prive" -> Triple(PriveCapsuleBg, PriveCapsuleText, "PRIVE")
+    val (methodBg, methodColor, methodText) = when {
+        transaction.isVoided -> Triple(StatusDanger.copy(alpha = 0.14f), StatusDanger, "VOID")
+        transaction.hasReturn -> Triple(StatusWarning.copy(alpha = 0.18f), StatusWarningText, "RETUR")
+        transaction.method.lowercase() == "cash" -> Triple(StatusSafe.copy(alpha = 0.14f), StatusSafeText, "TUNAI")
+        transaction.method.lowercase() == "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
+        transaction.method.lowercase() == "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
+        transaction.method.lowercase() == "credit" -> Triple(StatusWarning.copy(alpha = 0.16f), StatusWarningText, "KREDIT")
+        transaction.method.lowercase() == "prive" -> Triple(PriveCapsuleBg, PriveCapsuleText, "PRIVE")
         else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
     }
 
@@ -659,12 +821,14 @@ private fun TransactionListItem(
     transaction: TransactionRecord,
     onClick: () -> Unit
 ) {
-    val (methodBg, methodColor, methodText) = when (transaction.method.lowercase()) {
-        "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafe, "TUNAI")
-        "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
-        "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
-        "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarningText, "KREDIT")
-        "prive" -> Triple(PriveCapsuleBg, PriveCapsuleText, "PRIVE")
+    val (methodBg, methodColor, methodText) = when {
+        transaction.isVoided -> Triple(StatusDanger.copy(alpha = 0.14f), StatusDanger, "VOID")
+        transaction.hasReturn -> Triple(StatusWarning.copy(alpha = 0.18f), StatusWarningText, "RETUR")
+        transaction.method.lowercase() == "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafe, "TUNAI")
+        transaction.method.lowercase() == "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
+        transaction.method.lowercase() == "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
+        transaction.method.lowercase() == "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarningText, "KREDIT")
+        transaction.method.lowercase() == "prive" -> Triple(PriveCapsuleBg, PriveCapsuleText, "PRIVE")
         else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
     }
 
@@ -757,7 +921,7 @@ private fun HistorySummaryHeaderCard(uiState: HistoryUiState) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(top = 4.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Card(
