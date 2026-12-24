@@ -77,11 +77,12 @@ fun CategoryPickerBottomSheet(
     var searchQuery by remember { mutableStateOf("") }
 
     val filteredCategories = remember(searchQuery, categories) {
-        if (searchQuery.isBlank()) {
+        val base = if (searchQuery.isBlank()) {
             categories
         } else {
             categories.filter { it.name.contains(searchQuery.trim(), ignoreCase = true) }
         }
+        base.sortedByGroup()
     }
 
     ModalBottomSheet(
@@ -206,11 +207,14 @@ fun CategoryPickerBottomSheet(
                 items(filteredCategories, key = { it.categoryId }) { cat ->
                     val isSelected = selectedCategoryId == cat.categoryId
                     val count = productCounts[cat.categoryId]
+                    val visual = rememberCategoryVisual(cat.name)
                     CategorySelectionCard(
                         title = cat.name,
                         countText = if (count != null) "$count produk" else null,
                         isSelected = isSelected,
-                        icon = Icons.Default.Category,
+                        icon = visual.icon,
+                        unselectedIconContainer = visual.container,
+                        unselectedIconTint = visual.accent,
                         onClick = {
                             onCategorySelected(cat.categoryId)
                             onDismiss()
@@ -228,6 +232,8 @@ private fun CategorySelectionCard(
     countText: String?,
     isSelected: Boolean,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    unselectedIconContainer: Color = SkyBlueContainer,
+    unselectedIconTint: Color = OceanBluePrimary,
     onClick: () -> Unit
 ) {
     Card(
@@ -257,13 +263,13 @@ private fun CategorySelectionCard(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(if (isSelected) OceanBluePrimary else Color.White),
+                        .background(if (isSelected) OceanBluePrimary else unselectedIconContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (isSelected) Color.White else OceanBluePrimary,
+                        tint = if (isSelected) Color.White else unselectedIconTint,
                         modifier = Modifier.size(16.dp)
                     )
                 }

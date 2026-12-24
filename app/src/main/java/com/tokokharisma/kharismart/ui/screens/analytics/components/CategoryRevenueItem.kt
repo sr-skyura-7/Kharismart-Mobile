@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.CategoryRevenueAnalytics
+import com.tokokharisma.kharismart.ui.components.rememberCategoryVisual
 import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -71,7 +72,23 @@ fun CategoryRevenueItem(
                     modifier = Modifier.weight(1f)
                 ) {
                     RankBadge(rank = rank)
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val revCatVisual = rememberCategoryVisual(item.categoryName)
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(revCatVisual.container),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = revCatVisual.icon,
+                            contentDescription = null,
+                            tint = revCatVisual.accent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
                             text = item.categoryName,
