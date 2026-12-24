@@ -8,7 +8,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import com.tokokharisma.kharismart.domain.model.TransactionRecord
 import com.tokokharisma.kharismart.utils.ext.toFormattedDate
 import com.tokokharisma.kharismart.utils.ext.toRupiah
@@ -30,7 +30,7 @@ object ReceiptPrinter {
     ) {
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
         if (printManager == null) {
-            Toast.makeText(context, "Layanan cetak tidak didukung di perangkat ini", Toast.LENGTH_SHORT).show()
+            KharismartNotificationManager.showError("Layanan cetak tidak didukung di perangkat ini")
             return
         }
 
@@ -62,7 +62,7 @@ object ReceiptPrinter {
 
                 webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
             } catch (e: Exception) {
-                Toast.makeText(context, "Gagal memulai pencetakan: ${e.message}", Toast.LENGTH_SHORT).show()
+                KharismartNotificationManager.showError("Gagal memulai pencetakan: ${e.message}")
             }
         }
     }

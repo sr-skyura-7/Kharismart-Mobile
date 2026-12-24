@@ -2,7 +2,7 @@ package com.tokokharisma.kharismart.utils.export
 
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import com.tokokharisma.kharismart.domain.model.Debt
 import com.tokokharisma.kharismart.domain.model.DebtPayment
 import com.tokokharisma.kharismart.utils.ext.toFormattedDate
@@ -58,7 +58,7 @@ Terima kasih atas kerjasamanya! 🙏
                 )
                 context.startActivity(chooserIntent)
             } catch (e: Exception) {
-                Toast.makeText(context, "Tidak dapat membuka aplikasi pesan: ${e.message}", Toast.LENGTH_SHORT).show()
+                KharismartNotificationManager.showError("Tidak dapat membuka aplikasi pesan: ${e.message}")
             }
         }
     }

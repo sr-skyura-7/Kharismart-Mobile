@@ -4,7 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,7 +60,10 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalDensity provides customDensity) {
                 KharismartTheme(darkTheme = isDarkTheme) {
-                    KharismartNavGraph(lockViewModel = lockViewModel)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        KharismartNavGraph(lockViewModel = lockViewModel)
+                        com.tokokharisma.kharismart.ui.components.KharismartGlobalNotificationHost()
+                    }
                 }
             }
         }

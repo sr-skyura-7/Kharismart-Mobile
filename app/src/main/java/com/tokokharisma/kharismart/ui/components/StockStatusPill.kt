@@ -20,10 +20,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusDangerContainer
+import com.tokokharisma.kharismart.ui.theme.StatusDangerText
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.StatusSafeContainer
+import com.tokokharisma.kharismart.ui.theme.StatusSafeText
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.StatusWarningContainer
+import com.tokokharisma.kharismart.ui.theme.StatusWarningText
 
 enum class StockStatus {
     SAFE,
@@ -48,10 +51,10 @@ fun StockStatusPill(
     modifier: Modifier = Modifier
 ) {
     val status = StockStatus.fromStock(stock, minStock)
-    val (label, bgColor, dotColor) = when (status) {
-        StockStatus.SAFE -> Triple("Aman", StatusSafeContainer, StatusSafe)
-        StockStatus.RUNNING_LOW -> Triple("Menipis", StatusWarningContainer, StatusWarning)
-        StockStatus.OUT_OF_STOCK -> Triple("Habis", StatusDangerContainer, StatusDanger)
+    val (label, bgColor, textColor, dotColor) = when (status) {
+        StockStatus.SAFE -> Quadruple("Aman", StatusSafeContainer, StatusSafeText, StatusSafe)
+        StockStatus.RUNNING_LOW -> Quadruple("Menipis", StatusWarningContainer, StatusWarningText, StatusWarning)
+        StockStatus.OUT_OF_STOCK -> Quadruple("Habis", StatusDangerContainer, StatusDangerText, StatusDanger)
     }
 
     Box(
@@ -74,9 +77,16 @@ fun StockStatusPill(
             Text(
                 text = "$label ($stock)",
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = dotColor
+                fontWeight = FontWeight.SemiBold,
+                color = textColor
             )
         }
     }
 }
+
+private data class Quadruple<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D
+)
