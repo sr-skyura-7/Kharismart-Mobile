@@ -5,7 +5,10 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.tokokharisma.kharismart.data.local.entity.CashierPerformanceEntity
 import com.tokokharisma.kharismart.data.local.entity.CategoryRevenueEntity
+import com.tokokharisma.kharismart.data.local.entity.DailyRevenueEntity
+import com.tokokharisma.kharismart.data.local.entity.PaymentMethodSummaryEntity
 import com.tokokharisma.kharismart.data.local.entity.TopSellingProductEntity
 import com.tokokharisma.kharismart.data.local.entity.TransactionEntity
 import com.tokokharisma.kharismart.data.local.entity.TransactionItemEntity
@@ -155,4 +158,41 @@ interface TransactionDao {
         ORDER BY totalRevenue DESC
     """)
     fun getCategoryRevenueReport(startDate: String?, endDate: String?): Flow<List<CategoryRevenueEntity>>
+
+    @Query("""
+        SELECT
+            substr(date, 1, 10) AS day,
+            COALESCE(SUM(total), 0) AS totalRevenue,
+            COALESCE(SUM(gross_profit), 0) AS totalGrossProfit,
+            COUNT(*) AS transactionCount
+        FROM transactions
+        WHERE substr(date, 1, 10) >= :startDate AND substr(date, 1, 10) <= :endDate
+        GROUP BY substr(date, 1, 10)
+        ORDER BY day ASC
+    """)
+    fun getDailyRevenueReport(startDate: String, endDate: String): Flow<List<DailyRevenueEntity>>
+
+    @Query("""
+        SELECT
+            method,
+            COUNT(*) AS transactionCount,
+            COALESCE(SUM(total), 0) AS totalRevenue
+        FROM transactions
+        GROUP BY method
+        ORDER BY totalRevenue DESC
+    """)
+    fun getPaymentMethodSummary(): Flow<List<PaymentMethodSummaryEntity>>
+
+    @Query("""
+        SELECT
+            u.user_id AS userId,
+            u.name AS userName,
+            COUNT(t.transaction_id) AS transactionCount,
+            COALESCE(SUM(t.total), 0) AS totalRevenue
+        FROM users u
+        LEFT JOIN transactions t ON u.user_id = t.user_id
+        GROUP BY u.user_id
+        ORDER BY totalRevenue DESC, transactionCount DESC
+    """)
+    fun getCashierPerformanceSummary(): Flow<List<CashierPerformanceEntity>>
 }

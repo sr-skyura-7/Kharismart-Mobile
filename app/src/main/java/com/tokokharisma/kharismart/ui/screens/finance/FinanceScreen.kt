@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.FinanceRecord
 import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.offsetAboveBottomBar
+import com.tokokharisma.kharismart.ui.screens.finance.components.FinanceChartCard
 import com.tokokharisma.kharismart.ui.screens.finance.dialogs.AddFinanceDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -282,6 +283,16 @@ fun FinanceScreen(
                                 allTimeNetBalance = uiState.allTimeNetBalance
                             )
                         }
+                        if (uiState.totalIncome > 0L || uiState.totalExpense > 0L) {
+                            item(span = { GridItemSpan(2) }) {
+                                FinanceChartCard(
+                                    monthLabel = uiState.monthDisplayLabel,
+                                    totalIncome = uiState.totalIncome,
+                                    totalExpense = uiState.totalExpense,
+                                    categorySummaries = uiState.categorySummaries
+                                )
+                            }
+                        }
                         items(uiState.records, key = { it.financeId }) { record ->
                             FinanceRecordCardItem(
                                 record = record,
@@ -308,6 +319,16 @@ fun FinanceScreen(
                                 netBalance = uiState.netBalance,
                                 allTimeNetBalance = uiState.allTimeNetBalance
                             )
+                        }
+                        if (uiState.totalIncome > 0L || uiState.totalExpense > 0L) {
+                            item {
+                                FinanceChartCard(
+                                    monthLabel = uiState.monthDisplayLabel,
+                                    totalIncome = uiState.totalIncome,
+                                    totalExpense = uiState.totalExpense,
+                                    categorySummaries = uiState.categorySummaries
+                                )
+                            }
                         }
                         items(uiState.records, key = { it.financeId }) { record ->
                             FinanceRecordListItem(

@@ -88,6 +88,15 @@ class FinanceViewModel(
                 _uiState.update { it.copy(allTimeExpense = expense) }
             }
         }
+
+        // Observe category breakdown for charts (follows selected month/all-time)
+        viewModelScope.launch {
+            _selectedMonthPrefix.flatMapLatest { month ->
+                financeRepository.getFinanceCategorySummary(month)
+            }.collect { summaries ->
+                _uiState.update { it.copy(categorySummaries = summaries) }
+            }
+        }
     }
 
     fun setFilter(filter: String) {

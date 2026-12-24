@@ -6,8 +6,11 @@ import com.tokokharisma.kharismart.data.local.dao.FinanceDao
 import com.tokokharisma.kharismart.data.local.dao.ProductDao
 import com.tokokharisma.kharismart.data.local.dao.StockMovementDao
 import com.tokokharisma.kharismart.data.local.dao.TransactionDao
+import com.tokokharisma.kharismart.domain.model.CashierPerformanceSummary
 import com.tokokharisma.kharismart.domain.model.CategoryRevenueAnalytics
+import com.tokokharisma.kharismart.domain.model.DailyRevenuePoint
 import com.tokokharisma.kharismart.domain.model.DashboardOverview
+import com.tokokharisma.kharismart.domain.model.PaymentMethodSummary
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.TopSellingProduct
 import com.tokokharisma.kharismart.domain.repository.DashboardRepository
@@ -15,6 +18,9 @@ import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class DashboardRepositoryImpl(
     private val transactionDao: TransactionDao,
@@ -178,5 +184,81 @@ class DashboardRepositoryImpl(
                 )
             }.sortedByDescending { it.totalRevenue }
         }
+    }
+
+    override fun getLast7DaysRevenue(): Flow<List<DailyRevenuePoint>> {
+        val localeId = Locale("id", "ID")
+        val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val shortFormat = SimpleDateFormat("EEE", localeId)
+        val fullFormat = SimpleDateFormat("EEEE, dd MMM", localeId)
+
+        val days = buildList {
+            val cal = Calendar.getInstance()
+            cal.add(Calendar.DAY_OF_YEAR, -6)
+            repeat(7) {
+                val date = cal.time
+                add(
+                    Triple(
+                        isoFormat.format(date),
+                        shortFormat.format(date).replaceFirstChar { it.uppercase(localeId) },
+                        fullFormat.format(date).replaceFirstChar { it.uppercase(localeId) }
+                    )
+                )
+                cal.add(Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+
+        val startDate = days.first().first
+        val endDate = days.last().first
+
+        return transactionDao.getDailyRevenueReport(startDate, endDate).map { rows ->
+            val rowByDay = rows.associateBy { it.day }
+            days.map { (iso, shortLabel, fullLabel) ->
+                val match = rowByDay[iso]
+                DailyRevenuePoint(
+                    isoDate = iso,
+                    shortLabel = shortLabel,
+                    fullLabel = fullLabel,
+                    totalRevenue = match?.totalRevenue ?: 0L,
+                    totalGrossProfit = match?.totalGrossProfit ?: 0L,
+                    transactionCount = match?.transactionCount ?: 0
+                )
+            }
+        }
+    }
+
+    override fun getPaymentMethodSummary(): Flow<List<PaymentMethodSummary>> {
+        return transactionDao.getPaymentMethodSummary().map { rows ->
+            rows.map { row ->
+                PaymentMethodSummary(
+                    method = row.method,
+                    label = formatPaymentMethodLabel(row.method),
+                    transactionCount = row.transactionCount,
+                    totalRevenue = row.totalRevenue
+                )
+            }
+        }
+    }
+
+    override fun getCashierPerformanceSummary(): Flow<List<CashierPerformanceSummary>> {
+        return transactionDao.getCashierPerformanceSummary().map { rows ->
+            rows.map { row ->
+                CashierPerformanceSummary(
+                    userId = row.userId,
+                    userName = row.userName,
+                    transactionCount = row.transactionCount,
+                    totalRevenue = row.totalRevenue
+                )
+            }
+        }
+    }
+
+    private fun formatPaymentMethodLabel(method: String): String = when (method.lowercase(Locale.US)) {
+        "cash" -> "Tunai"
+        "qris" -> "QRIS"
+        "debit" -> "Debit"
+        "credit" -> "Kasbon"
+        "prive" -> "Prive"
+        else -> method.replaceFirstChar { it.uppercase(Locale("id", "ID")) }
     }
 }

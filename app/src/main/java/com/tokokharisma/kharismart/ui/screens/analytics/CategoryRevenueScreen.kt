@@ -80,6 +80,7 @@ import java.util.Locale
 import com.tokokharisma.kharismart.domain.model.AnalyticsPeriod
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.KharismartSnackbarHost
+import com.tokokharisma.kharismart.ui.screens.analytics.components.CategoryRevenueChartCard
 import com.tokokharisma.kharismart.ui.screens.analytics.components.CategoryRevenueItem
 import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
@@ -211,6 +212,17 @@ fun CategoryRevenueScreen(
                             averageMargin = uiState.averageMarginPercentage,
                             topCategory = uiState.topCategory
                         )
+                    }
+
+                    // Interactive Donut / Bar Chart
+                    val activeCategories = uiState.categoryList.filter { it.totalRevenue > 0 }
+                    if (activeCategories.isNotEmpty() && uiState.totalRevenue > 0L) {
+                        item {
+                            CategoryRevenueChartCard(
+                                categories = activeCategories,
+                                totalRevenue = uiState.totalRevenue
+                            )
+                        }
                     }
 
                     // Section Title

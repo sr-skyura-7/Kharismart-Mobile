@@ -2,17 +2,21 @@ package com.tokokharisma.kharismart.ui.screens.staff
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tokokharisma.kharismart.domain.model.CashierPerformanceSummary
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.domain.repository.DashboardRepository
 import com.tokokharisma.kharismart.domain.repository.UserRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class StaffUiState(
     val staffList: List<User> = emptyList(),
+    val cashierPerformances: List<CashierPerformanceSummary> = emptyList(),
     val showAddStaffDialog: Boolean = false,
     val staffToEdit: User? = null,
     val staffForPinReset: User? = null,
@@ -25,7 +29,8 @@ data class StaffUiState(
 
 class StaffViewModel(
     private val userRepository: UserRepository,
-    val currentUser: User
+    val currentUser: User,
+    private val dashboardRepository: DashboardRepository? = null
 ) : ViewModel() {
 
     private val _showAddStaffDialog = MutableStateFlow(false)
@@ -56,6 +61,8 @@ class StaffViewModel(
         state.copy(successMessage = success)
     }.combine(_errorMessage) { state, error ->
         state.copy(errorMessage = error)
+    }.combine(dashboardRepository?.getCashierPerformanceSummary() ?: flowOf(emptyList())) { state, perf ->
+        state.copy(cashierPerformances = perf)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),

@@ -4,9 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +19,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.tokokharisma.kharismart.ui.navigation.KharismartNavGraph
 import com.tokokharisma.kharismart.ui.screens.lock.LockViewModel
+import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.KharismartTheme
 import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 
@@ -38,8 +40,9 @@ class MainActivity : ComponentActivity() {
         val app = application as KharismartApp
 
         setContent {
-            val darkModeOption by app.preferencesHelper.darkModeOption.collectAsState(initial = "SYSTEM")
-            val isDarkTheme = when (darkModeOption) {
+            val darkModeOption by app.preferencesHelper.darkModeOption.collectAsState(initial = null)
+            val resolvedDarkModeOption = darkModeOption ?: return@setContent
+            val isDarkTheme = when (resolvedDarkModeOption) {
                 "DARK" -> true
                 "LIGHT" -> false
                 else -> isSystemInDarkTheme()
@@ -60,7 +63,11 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalDensity provides customDensity) {
                 KharismartTheme(darkTheme = isDarkTheme) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(BackgroundWhite)
+                    ) {
                         KharismartNavGraph(lockViewModel = lockViewModel)
                         com.tokokharisma.kharismart.ui.components.KharismartGlobalNotificationHost()
                     }

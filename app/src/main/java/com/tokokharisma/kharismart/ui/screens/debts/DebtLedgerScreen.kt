@@ -91,6 +91,7 @@ import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.ReceiptDetailsDialog
 import com.tokokharisma.kharismart.ui.components.offsetAboveBottomBar
 import com.tokokharisma.kharismart.ui.navigation.Screen
+import com.tokokharisma.kharismart.ui.screens.debts.components.DebtStatusChartCard
 import com.tokokharisma.kharismart.ui.screens.debts.dialogs.AddManualDebtDialog
 import com.tokokharisma.kharismart.ui.screens.debts.dialogs.DebtDetailHistoryDialog
 import com.tokokharisma.kharismart.ui.screens.debts.dialogs.EditManualDebtDialog
@@ -310,6 +311,14 @@ fun DebtLedgerScreen(
                         item(span = { GridItemSpan(2) }) {
                             DebtSummaryCards(uiState)
                         }
+                        if (uiState.totalCollected > 0L || uiState.totalRemainingReceivables > 0L) {
+                            item(span = { GridItemSpan(2) }) {
+                                DebtStatusChartCard(
+                                    totalCollected = uiState.totalCollected,
+                                    totalRemaining = uiState.totalRemainingReceivables
+                                )
+                            }
+                        }
                         items(uiState.debts, key = { it.debtId }) { debt ->
                             DebtGridCardItem(
                                 debt = debt,
@@ -353,6 +362,14 @@ fun DebtLedgerScreen(
                         }
                         item {
                             DebtSummaryCards(uiState)
+                        }
+                        if (uiState.totalCollected > 0L || uiState.totalRemainingReceivables > 0L) {
+                            item {
+                                DebtStatusChartCard(
+                                    totalCollected = uiState.totalCollected,
+                                    totalRemaining = uiState.totalRemainingReceivables
+                                )
+                            }
                         }
                         items(uiState.debts, key = { it.debtId }) { debt ->
                             DebtListItem(

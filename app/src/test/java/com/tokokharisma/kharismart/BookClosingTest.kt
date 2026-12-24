@@ -301,6 +301,7 @@ class BookClosingTest {
             override fun getTotalExpense(): Flow<Long?> = flowOf(0L)
             override fun getTotalIncomeByDatePrefix(datePrefix: String): Flow<Long?> = flowOf(0L)
             override fun getTotalExpenseByDatePrefix(datePrefix: String): Flow<Long?> = flowOf(0L)
+            override fun getFinanceSummaryByCategory(datePrefix: String?): Flow<List<com.tokokharisma.kharismart.data.local.entity.FinanceCategorySummaryEntity>> = flowOf(emptyList())
         }
         val financeRepo = FinanceRepositoryImpl(financeDao, dao)
         assertTrue(financeRepo.addFinance("expense", "ATK", 10_000L, "2026-11-20T09:00:00+07:00", null).isFailure)
@@ -420,6 +421,9 @@ class BookClosingTest {
             override fun getTransactionCountByDatePrefix(datePrefix: String): Flow<Int> = flowOf(8)
             override fun getTopSellingProducts(limit: Int): Flow<List<TopSellingProductEntity>> = flowOf(emptyList())
             override fun getCategoryRevenueReport(startDate: String?, endDate: String?): Flow<List<CategoryRevenueEntity>> = flowOf(emptyList())
+            override fun getDailyRevenueReport(startDate: String, endDate: String): Flow<List<com.tokokharisma.kharismart.data.local.entity.DailyRevenueEntity>> = flowOf(emptyList())
+            override fun getPaymentMethodSummary(): Flow<List<com.tokokharisma.kharismart.data.local.entity.PaymentMethodSummaryEntity>> = flowOf(emptyList())
+            override fun getCashierPerformanceSummary(): Flow<List<com.tokokharisma.kharismart.data.local.entity.CashierPerformanceEntity>> = flowOf(emptyList())
         }
 
         val fakeDebtPaymentDao = object : DebtPaymentDao {
@@ -443,6 +447,7 @@ class BookClosingTest {
             override fun getTotalExpense(): Flow<Long?> = flowOf(0L)
             override fun getTotalIncomeByDatePrefix(datePrefix: String): Flow<Long?> = flowOf(20_000L)
             override fun getTotalExpenseByDatePrefix(datePrefix: String): Flow<Long?> = flowOf(70_000L)
+            override fun getFinanceSummaryByCategory(datePrefix: String?): Flow<List<com.tokokharisma.kharismart.data.local.entity.FinanceCategorySummaryEntity>> = flowOf(emptyList())
         }
 
         val fakeStockMovementDao = object : StockMovementDao {

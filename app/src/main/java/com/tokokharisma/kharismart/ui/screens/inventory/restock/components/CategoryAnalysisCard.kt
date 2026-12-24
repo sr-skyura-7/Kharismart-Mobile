@@ -1,7 +1,11 @@
 package com.tokokharisma.kharismart.ui.screens.inventory.restock.components
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.DonutLarge
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Warning
@@ -27,6 +32,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +45,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.CategoryRestockAnalysis
+import com.tokokharisma.kharismart.ui.components.charts.BarEntry
+import com.tokokharisma.kharismart.ui.components.charts.BarGroup
+import com.tokokharisma.kharismart.ui.components.charts.BarSeriesLegend
+import com.tokokharisma.kharismart.ui.components.charts.ChartPalette
+import com.tokokharisma.kharismart.ui.components.charts.DonutChart
+import com.tokokharisma.kharismart.ui.components.charts.DonutSlice
+import com.tokokharisma.kharismart.ui.components.charts.GroupedBarChart
+import com.tokokharisma.kharismart.ui.components.charts.toCompactPercent
+import com.tokokharisma.kharismart.ui.components.charts.toCompactRupiah
 import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -198,6 +217,13 @@ fun CategoryAnalysisCard(
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
             } else {
+                RestockCategoryChartSection(
+                    categoryAnalysis = categoryAnalysis,
+                    totalPlanCost = totalPlanCost
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     categoryAnalysis.forEach { item ->
                         CategoryBreakdownItem(item = item)
@@ -371,4 +397,183 @@ private fun CategoryBreakdownItem(item: CategoryRestockAnalysis) {
             }
         }
     }
+}
+
+private enum class RestockChartMode(val label: String) {
+    DONUT("Alokasi"),
+    COMPARE("Banding")
+}
+
+@Composable
+private fun RestockCategoryChartSection(
+    categoryAnalysis: List<CategoryRestockAnalysis>,
+    totalPlanCost: Long
+) {
+    var mode by rememberSaveable { mutableStateOf(RestockChartMode.DONUT) }
+    val palette = ChartPalette.colors()
+    val allocColor = OceanBluePrimary
+    val salesColor = StatusSafe
+
+    val donutSlices = remember(categoryAnalysis, palette) {
+        buildRestockDonutSlices(categoryAnalysis, palette)
+    }
+
+    val compareGroups = remember(categoryAnalysis, allocColor, salesColor) {
+        categoryAnalysis.sortedByDescending { it.costSharePercentage }.map { cat ->
+            BarGroup(
+                id = "restock_${cat.categoryName}",
+                label = cat.categoryName,
+                detailBadge = if (cat.isOverbudgetRisk) "Alokasi Tinggi" else if (cat.isFastMoving) "Cepat" else "",
+                entries = listOf(
+                    BarEntry(
+                        value = cat.costSharePercentage.coerceAtLeast(0f),
+                        color = allocColor,
+                        seriesLabel = "Alokasi",
+                        formattedValue = cat.costSharePercentage.toCompactPercent()
+                    ),
+                    BarEntry(
+                        value = cat.salesSharePercentage.coerceAtLeast(0f),
+                        color = salesColor,
+                        seriesLabel = "Omzet 30hr",
+                        formattedValue = cat.salesSharePercentage.toCompactPercent()
+                    )
+                )
+            )
+        }
+    }
+
+    val compareLegend = remember(allocColor, salesColor) {
+        listOf(
+            BarSeriesLegend(label = "% Alokasi Belanja", color = allocColor),
+            BarSeriesLegend(label = "% Omzet 30 Hari", color = salesColor)
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(BackgroundOffWhite)
+            .padding(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (mode == RestockChartMode.DONUT) "Proporsi Modal Restok" else "Alokasi vs Omzet (%)",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(BackgroundWhite)
+                    .padding(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                RestockChartMode.entries.forEach { tab ->
+                    val isSelected = mode == tab
+                    val icon = if (tab == RestockChartMode.DONUT) Icons.Default.DonutLarge else Icons.Default.BarChart
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isSelected) OceanBluePrimary else Color.Transparent)
+                            .clickable { mode = tab }
+                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = tab.label,
+                            tint = if (isSelected) Color.White else TextSecondary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = tab.label,
+                            fontSize = 10.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) Color.White else TextSecondary
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        AnimatedContent(
+            targetState = mode,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "restock_chart_mode"
+        ) { activeMode ->
+            when (activeMode) {
+                RestockChartMode.DONUT -> {
+                    DonutChart(
+                        slices = donutSlices,
+                        centerTitle = "Total Belanja",
+                        centerValue = totalPlanCost.toCompactRupiah(includePrefix = true),
+                        chartSize = 156.dp,
+                        strokeWidth = 22.dp
+                    )
+                }
+                RestockChartMode.COMPARE -> {
+                    GroupedBarChart(
+                        groups = compareGroups,
+                        legend = compareLegend,
+                        chartHeight = 148.dp,
+                        yAxisFormatter = { "$it%" }
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal fun buildRestockDonutSlices(
+    categories: List<CategoryRestockAnalysis>,
+    palette: List<Color>,
+    maxSlices: Int = 5
+): List<DonutSlice> {
+    val active = categories.filter { it.totalCost > 0L }.sortedByDescending { it.totalCost }
+    if (active.isEmpty()) return emptyList()
+
+    val top = active.take(maxSlices)
+    val others = active.drop(maxSlices)
+    val result = mutableListOf<DonutSlice>()
+
+    top.forEachIndexed { index, cat ->
+        val color = palette[index % (palette.size - 1).coerceAtLeast(1)]
+        result.add(
+            DonutSlice(
+                id = "restock_${cat.categoryName}",
+                label = cat.categoryName,
+                value = cat.totalCost.toFloat(),
+                color = color,
+                formattedValue = cat.totalCost.toRupiah(),
+                subtitle = "${cat.totalQuantity} unit • ${cat.itemCount} macam"
+            )
+        )
+    }
+
+    if (others.isNotEmpty()) {
+        val otherCost = others.sumOf { it.totalCost }
+        val otherQty = others.sumOf { it.totalQuantity }
+        result.add(
+            DonutSlice(
+                id = "restock_others",
+                label = "Lainnya (${others.size} kategori)",
+                value = otherCost.toFloat(),
+                color = palette.last(),
+                formattedValue = otherCost.toRupiah(),
+                subtitle = "$otherQty unit"
+            )
+        )
+    }
+
+    return result
 }

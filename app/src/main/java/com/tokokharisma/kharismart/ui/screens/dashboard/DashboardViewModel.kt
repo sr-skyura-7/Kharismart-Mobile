@@ -38,6 +38,20 @@ class DashboardViewModel(
                 _uiState.update { it.copy(topCategories = activeCategories.take(3)) }
             }
         }
+
+        // Observe last 7 days revenue & gross profit trend
+        viewModelScope.launch {
+            dashboardRepository.getLast7DaysRevenue().collect { points ->
+                _uiState.update { it.copy(last7DaysRevenue = points) }
+            }
+        }
+
+        // Observe payment method breakdown
+        viewModelScope.launch {
+            dashboardRepository.getPaymentMethodSummary().collect { methods ->
+                _uiState.update { it.copy(paymentMethods = methods) }
+            }
+        }
     }
 
     fun openEditTargetDialog() {

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.tokokharisma.kharismart.data.local.entity.FinanceCategorySummaryEntity
 import com.tokokharisma.kharismart.data.local.entity.FinanceEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -42,4 +43,17 @@ interface FinanceDao {
 
     @Query("SELECT SUM(amount) FROM finance WHERE type = 'expense' AND date LIKE :datePrefix || '%'")
     fun getTotalExpenseByDatePrefix(datePrefix: String): Flow<Long?>
+
+    @Query("""
+        SELECT
+            category,
+            type,
+            COALESCE(SUM(amount), 0) AS totalAmount,
+            COUNT(*) AS recordCount
+        FROM finance
+        WHERE (:datePrefix IS NULL OR date LIKE :datePrefix || '%')
+        GROUP BY category, type
+        ORDER BY totalAmount DESC
+    """)
+    fun getFinanceSummaryByCategory(datePrefix: String?): Flow<List<FinanceCategorySummaryEntity>>
 }

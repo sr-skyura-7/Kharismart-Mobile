@@ -86,6 +86,8 @@ import com.tokokharisma.kharismart.ui.components.KharismartBrandText
 import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
 import com.tokokharisma.kharismart.ui.navigation.Screen
+import com.tokokharisma.kharismart.ui.screens.dashboard.components.DashboardAnalyticsChartCard
+import com.tokokharisma.kharismart.ui.screens.dashboard.components.TopSellingChartCard
 import com.tokokharisma.kharismart.ui.screens.dashboard.dialogs.EditTargetDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -394,7 +396,38 @@ fun DashboardScreen(
                 }
             }
 
-            // 5. Best-Selling Products Section
+            // 4. Interactive Analytics Panel (Admin Only — placed below urgent stock alerts)
+            if (currentUser.role == Role.ADMIN) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "ANALISIS PERFORMA TOKO",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextSecondary
+                        )
+                        Text(
+                            text = "Laporan Lengkap ->",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = OceanBluePrimary,
+                            modifier = Modifier.clickable(onClick = onNavigateToCategoryRevenue)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    DashboardAnalyticsChartCard(
+                        overview = overview,
+                        last7Days = uiState.last7DaysRevenue,
+                        paymentMethods = uiState.paymentMethods
+                    )
+                }
+            }
+
+            // 5. Best-Selling Products Section (Horizontal Bar Chart)
             if (overview.topSellingProducts.isNotEmpty()) {
                 item {
                     Row(
@@ -404,19 +437,14 @@ fun DashboardScreen(
                         Icon(imageVector = Icons.Default.Star, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "PRODUK TERLARIS (TOP SELLING)",
+                            text = "PRODUK TERLARIS (TOP ${overview.topSellingProducts.size})",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextSecondary
                         )
                     }
-                }
-
-                itemsIndexed(
-                    overview.topSellingProducts,
-                    key = { index, item -> "top_selling_${item.productId}_$index" }
-                ) { index, item ->
-                    TopSellingItemRow(rank = index + 1, item = item)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TopSellingChartCard(products = overview.topSellingProducts)
                 }
             }
 

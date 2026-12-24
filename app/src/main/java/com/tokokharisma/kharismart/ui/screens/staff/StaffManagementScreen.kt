@@ -65,6 +65,7 @@ import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.UserAvatarView
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AddStaffDialog
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.ResetStaffPinDialog
+import com.tokokharisma.kharismart.ui.screens.staff.components.StaffPerformanceChartCard
 import com.tokokharisma.kharismart.ui.screens.staff.dialogs.EditStaffDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
@@ -209,6 +210,12 @@ fun StaffManagementScreen(
                             )
                         }
                     }
+                }
+            }
+
+            if (uiState.cashierPerformances.any { it.transactionCount > 0 || it.totalRevenue > 0L }) {
+                item {
+                    StaffPerformanceChartCard(performances = uiState.cashierPerformances)
                 }
             }
 

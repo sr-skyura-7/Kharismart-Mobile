@@ -99,6 +99,7 @@ import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
 import com.tokokharisma.kharismart.ui.components.offsetAboveBottomBar
 import com.tokokharisma.kharismart.ui.navigation.Screen
+import com.tokokharisma.kharismart.ui.screens.inventory.components.InventoryAnalyticsChartCard
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.CategoryManageDialog
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.RestockDialog
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.StockOpnameDialog
@@ -419,6 +420,14 @@ fun InventoryScreen(
                                     onNavigateToRestockPlanner = onNavigateToRestockPlanner
                                 )
                             }
+                            if (uiState.products.isNotEmpty()) {
+                                item(span = { GridItemSpan(2) }) {
+                                    InventoryAnalyticsChartCard(
+                                        products = uiState.products,
+                                        isAdmin = isAdmin
+                                    )
+                                }
+                            }
                             items(
                                 items = uiState.products,
                                 key = { it.productId }
@@ -451,6 +460,14 @@ fun InventoryScreen(
                                     onToggleLowStock = { viewModel.toggleLowStockFilter() },
                                     onNavigateToRestockPlanner = onNavigateToRestockPlanner
                                 )
+                            }
+                            if (uiState.products.isNotEmpty()) {
+                                item {
+                                    InventoryAnalyticsChartCard(
+                                        products = uiState.products,
+                                        isAdmin = isAdmin
+                                    )
+                                }
                             }
                             items(
                                 items = uiState.products,

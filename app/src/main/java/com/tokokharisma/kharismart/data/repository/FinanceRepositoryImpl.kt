@@ -4,6 +4,7 @@ import com.tokokharisma.kharismart.data.local.PeriodLockGuard
 import com.tokokharisma.kharismart.data.local.dao.BookClosingDao
 import com.tokokharisma.kharismart.data.local.dao.FinanceDao
 import com.tokokharisma.kharismart.data.local.entity.FinanceEntity
+import com.tokokharisma.kharismart.domain.model.FinanceCategorySummary
 import com.tokokharisma.kharismart.domain.model.FinanceRecord
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
 import kotlinx.coroutines.flow.Flow
@@ -121,6 +122,19 @@ class FinanceRepositoryImpl(
 
     override fun getTotalExpenseByDatePrefix(datePrefix: String): Flow<Long> {
         return financeDao.getTotalExpenseByDatePrefix(datePrefix).map { it ?: 0L }
+    }
+
+    override fun getFinanceCategorySummary(datePrefix: String?): Flow<List<FinanceCategorySummary>> {
+        return financeDao.getFinanceSummaryByCategory(datePrefix).map { list ->
+            list.map { item ->
+                FinanceCategorySummary(
+                    category = item.category,
+                    type = item.type,
+                    totalAmount = item.totalAmount,
+                    recordCount = item.recordCount
+                )
+            }
+        }
     }
 
     private fun FinanceEntity.toDomain() = FinanceRecord(

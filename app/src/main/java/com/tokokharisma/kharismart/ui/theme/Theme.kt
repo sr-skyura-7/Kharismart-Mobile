@@ -1,6 +1,7 @@
 package com.tokokharisma.kharismart.ui.theme
 
 import android.app.Activity
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -91,6 +92,7 @@ fun KharismartTheme(
             if (window != null) {
                 val statusBarColor = if (darkTheme) DarkBackgroundWhite.toArgb() else LightBackgroundWhite.toArgb()
                 val navBarColor = if (darkTheme) DarkBackgroundWhite.toArgb() else LightBackgroundWhite.toArgb()
+                window.setBackgroundDrawable(ColorDrawable(statusBarColor))
                 window.statusBarColor = statusBarColor
                 window.navigationBarColor = navBarColor
                 WindowCompat.getInsetsController(window, view).apply {

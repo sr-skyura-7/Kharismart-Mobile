@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -227,6 +228,7 @@ fun KharismartNavGraph(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(com.tokokharisma.kharismart.ui.theme.BackgroundWhite)
             .clipToBounds()
             .nestedScroll(bottomBarNestedScrollConnection)
     ) {
@@ -237,30 +239,32 @@ fun KharismartNavGraph(
             NavHost(
                 navController = navController,
                 startDestination = Screen.Splash.route,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(com.tokokharisma.kharismart.ui.theme.BackgroundWhite),
             enterTransition = {
                 slideInHorizontally(
-                    initialOffsetX = { (it * 0.08f).toInt() },
+                    initialOffsetX = { (it * 0.06f).toInt() },
                     animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(durationMillis = 150))
+                ) + fadeIn(animationSpec = tween(durationMillis = 160))
             },
             exitTransition = {
                 slideOutHorizontally(
-                    targetOffsetX = { (-it * 0.06f).toInt() },
-                    animationSpec = tween(durationMillis = 160, easing = FastOutLinearInEasing)
-                ) + fadeOut(animationSpec = tween(durationMillis = 140))
+                    targetOffsetX = { (-it * 0.04f).toInt() },
+                    animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing)
+                ) + fadeOut(animationSpec = tween(durationMillis = 180), targetAlpha = 0.92f)
             },
             popEnterTransition = {
                 slideInHorizontally(
-                    initialOffsetX = { (-it * 0.06f).toInt() },
+                    initialOffsetX = { (-it * 0.04f).toInt() },
                     animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(durationMillis = 150))
+                ) + fadeIn(animationSpec = tween(durationMillis = 160))
             },
             popExitTransition = {
                 slideOutHorizontally(
-                    targetOffsetX = { (it * 0.08f).toInt() },
-                    animationSpec = tween(durationMillis = 160, easing = FastOutLinearInEasing)
-                ) + fadeOut(animationSpec = tween(durationMillis = 140))
+                    targetOffsetX = { (it * 0.06f).toInt() },
+                    animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing)
+                ) + fadeOut(animationSpec = tween(durationMillis = 180), targetAlpha = 0.92f)
             }
         ) {
         composable(Screen.Splash.route) {
@@ -678,7 +682,8 @@ fun KharismartNavGraph(
                 val staffViewModel: StaffViewModel = viewModel {
                     StaffViewModel(
                         userRepository = app.userRepository,
-                        currentUser = user
+                        currentUser = user,
+                        dashboardRepository = app.dashboardRepository
                     )
                 }
                 StaffManagementScreen(

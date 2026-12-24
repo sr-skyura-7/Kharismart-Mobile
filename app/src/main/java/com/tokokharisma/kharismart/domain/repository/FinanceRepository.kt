@@ -1,5 +1,6 @@
 package com.tokokharisma.kharismart.domain.repository
 
+import com.tokokharisma.kharismart.domain.model.FinanceCategorySummary
 import com.tokokharisma.kharismart.domain.model.FinanceRecord
 import kotlinx.coroutines.flow.Flow
 
@@ -20,4 +21,5 @@ interface FinanceRepository {
     fun getTotalExpense(): Flow<Long>
     fun getTotalIncomeByDatePrefix(datePrefix: String): Flow<Long>
     fun getTotalExpenseByDatePrefix(datePrefix: String): Flow<Long>
+    fun getFinanceCategorySummary(datePrefix: String?): Flow<List<FinanceCategorySummary>>
 }
