@@ -25,6 +25,7 @@ class StorePreferencesHelper(private val context: Context) {
     private val financeLayoutModeKey = stringPreferencesKey("finance_layout_mode")
     private val historyLayoutModeKey = stringPreferencesKey("history_layout_mode")
     private val debtLayoutModeKey = stringPreferencesKey("debt_layout_mode")
+    private val posLayoutModeKey = stringPreferencesKey("pos_layout_mode")
 
     val darkModeOption: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[darkModeKey] ?: "SYSTEM"
@@ -44,6 +45,10 @@ class StorePreferencesHelper(private val context: Context) {
 
     val debtLayoutMode: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[debtLayoutModeKey] ?: "CARD"
+    }
+
+    val posLayoutMode: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[posLayoutModeKey] ?: "GRID"
     }
 
     val soundEffectsEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -133,6 +138,12 @@ class StorePreferencesHelper(private val context: Context) {
     suspend fun setDebtLayoutMode(mode: String) {
         context.dataStore.edit { preferences ->
             preferences[debtLayoutModeKey] = mode.uppercase().trim()
+        }
+    }
+
+    suspend fun setPosLayoutMode(mode: String) {
+        context.dataStore.edit { preferences ->
+            preferences[posLayoutModeKey] = mode.uppercase().trim()
         }
     }
 

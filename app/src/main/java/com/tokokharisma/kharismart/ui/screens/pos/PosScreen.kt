@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -34,6 +35,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Payments
@@ -83,14 +86,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -147,6 +153,14 @@ fun PosScreen(
     val scope = rememberCoroutineScope()
     var isPhoneCartSheetOpen by remember { mutableStateOf(false) }
 
+    val prefs = remember { StorePreferencesHelper(context) }
+    val savedPosLayoutMode by prefs.posLayoutMode.collectAsState(initial = "GRID")
+    var isGridView by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(savedPosLayoutMode) {
+        isGridView = savedPosLayoutMode != "LIST"
+    }
+
     // VFX: Bouncy scale animation for cart when item is scanned or added
     val cartBadgeScale = remember { Animatable(1f) }
     LaunchedEffect(uiState.totalItemsCount) {
@@ -176,11 +190,15 @@ fun PosScreen(
             viewModel.onBarcodeScanned(barcode)
         }
     ) {
+        val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
         Scaffold(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
             containerColor = BackgroundWhite,
             topBar = {
                 TopAppBar(
+                    scrollBehavior = scrollBehavior,
                     title = {
                         Column {
                             Text(
@@ -202,6 +220,23 @@ fun PosScreen(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Kembali",
                                 tint = TextPrimary
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                val targetGrid = !isGridView
+                                isGridView = targetGrid
+                                scope.launch {
+                                    prefs.setPosLayoutMode(if (targetGrid) "GRID" else "LIST")
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                                contentDescription = if (isGridView) "Beralih ke Tampilan List" else "Beralih ke Tampilan Grid",
+                                tint = OceanBluePrimary
                             )
                         }
                     },
@@ -228,6 +263,7 @@ fun PosScreen(
                         ) {
                             CatalogSection(
                                 uiState = uiState,
+                                isGridView = isGridView,
                                 onSearchQueryChanged = { viewModel.onSearchQueryChanged(it) },
                                 onCategorySelected = { viewModel.onCategorySelected(it) },
                                 onToggleNoBarcodeFilter = { viewModel.toggleNoBarcodeFilter() },
@@ -267,6 +303,7 @@ fun PosScreen(
                     Box(modifier = Modifier.fillMaxSize()) {
                         CatalogSection(
                             uiState = uiState,
+                            isGridView = isGridView,
                             onSearchQueryChanged = { viewModel.onSearchQueryChanged(it) },
                             onCategorySelected = { viewModel.onCategorySelected(it) },
                             onToggleNoBarcodeFilter = { viewModel.toggleNoBarcodeFilter() },
@@ -436,7 +473,6 @@ fun PosScreen(
         )
     }
 
-    val prefs = remember { StorePreferencesHelper(context) }
     val storeName by prefs.storeName.collectAsState(initial = "TOKO KHARISMA")
     val storeAddress by prefs.storeAddress.collectAsState(initial = "Jl. Raya Kharisma • POS Kharismart")
     val receiptFooter by prefs.receiptFooter.collectAsState(initial = "Terima kasih atas kunjungan Anda")
@@ -476,6 +512,7 @@ fun PosScreen(
 @Composable
 private fun CatalogSection(
     uiState: PosUiState,
+    isGridView: Boolean = true,
     onSearchQueryChanged: (String) -> Unit,
     onCategorySelected: (Long?) -> Unit,
     onToggleNoBarcodeFilter: () -> Unit,
@@ -483,25 +520,154 @@ private fun CatalogSection(
     onOpenScanner: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showCategoryBottomSheet by remember { mutableStateOf(false) }
+
+    if (showCategoryBottomSheet) {
+        val counts = remember(uiState.products) {
+            uiState.products.groupBy { it.categoryId }.mapValues { it.value.size }
+        }
+        CategoryPickerBottomSheet(
+            title = "Pilih Kategori Produk",
+            categories = uiState.categories,
+            selectedCategoryId = uiState.selectedCategoryId,
+            productCounts = counts,
+            totalProductCount = uiState.products.size,
+            onCategorySelected = onCategorySelected,
+            onDismiss = { showCategoryBottomSheet = false }
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
+        // Products Catalog with Dynamic Scrollable Header Controls
+        if (uiState.products.isEmpty()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                PosCatalogControlsHeader(
+                    searchQuery = uiState.searchQuery,
+                    onSearchQueryChanged = onSearchQueryChanged,
+                    onOpenScanner = onOpenScanner,
+                    categories = uiState.categories,
+                    selectedCategoryId = uiState.selectedCategoryId,
+                    filterNoBarcodeOnly = uiState.filterNoBarcodeOnly,
+                    onCategoryClick = { showCategoryBottomSheet = true },
+                    onToggleNoBarcodeFilter = onToggleNoBarcodeFilter
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Default.Inventory,
+                            contentDescription = null,
+                            tint = TextSecondary,
+                            modifier = Modifier.size(52.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Tidak ada produk",
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Cari kata kunci lain atau pilih kategori lain",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+        } else {
+            if (isGridView) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 150.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        PosCatalogControlsHeader(
+                            searchQuery = uiState.searchQuery,
+                            onSearchQueryChanged = onSearchQueryChanged,
+                            onOpenScanner = onOpenScanner,
+                            categories = uiState.categories,
+                            selectedCategoryId = uiState.selectedCategoryId,
+                            filterNoBarcodeOnly = uiState.filterNoBarcodeOnly,
+                            onCategoryClick = { showCategoryBottomSheet = true },
+                            onToggleNoBarcodeFilter = onToggleNoBarcodeFilter
+                        )
+                    }
+                    items(uiState.products, key = { it.productId }) { product ->
+                        ProductPosCard(
+                            product = product,
+                            onAddToCart = { onAddToCart(product) }
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    item {
+                        PosCatalogControlsHeader(
+                            searchQuery = uiState.searchQuery,
+                            onSearchQueryChanged = onSearchQueryChanged,
+                            onOpenScanner = onOpenScanner,
+                            categories = uiState.categories,
+                            selectedCategoryId = uiState.selectedCategoryId,
+                            filterNoBarcodeOnly = uiState.filterNoBarcodeOnly,
+                            onCategoryClick = { showCategoryBottomSheet = true },
+                            onToggleNoBarcodeFilter = onToggleNoBarcodeFilter
+                        )
+                    }
+                    items(uiState.products, key = { it.productId }) { product ->
+                        ProductPosListItem(
+                            product = product,
+                            onAddToCart = { onAddToCart(product) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PosCatalogControlsHeader(
+    searchQuery: String,
+    onSearchQueryChanged: (String) -> Unit,
+    onOpenScanner: () -> Unit,
+    categories: List<com.tokokharisma.kharismart.domain.model.Category>,
+    selectedCategoryId: Long?,
+    filterNoBarcodeOnly: Boolean,
+    onCategoryClick: () -> Unit,
+    onToggleNoBarcodeFilter: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Spacer(modifier = Modifier.height(4.dp))
+
         // Search & Scanner Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
-                value = uiState.searchQuery,
+                value = searchQuery,
                 onValueChange = onSearchQueryChanged,
                 placeholder = { Text("Cari barang atau scan barcode...") },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = TextSecondary)
                 },
                 trailingIcon = {
-                    if (uiState.searchQuery.isNotEmpty()) {
+                    if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { onSearchQueryChanged("") }) {
                             Icon(imageVector = Icons.Default.Clear, contentDescription = "Hapus", tint = TextSecondary)
                         }
@@ -534,11 +700,10 @@ private fun CatalogSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         // Category Pop-up & Quick Eceran / Non-Barcode Row
-        var showCategoryBottomSheet by remember { mutableStateOf(false) }
-        val selectedCategoryName = uiState.categories.find { it.categoryId == uiState.selectedCategoryId }?.name ?: "Semua Kategori"
+        val selectedCategoryName = categories.find { it.categoryId == selectedCategoryId }?.name ?: "Semua Kategori"
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -547,16 +712,16 @@ private fun CatalogSection(
         ) {
             // Category Pop-up Picker Trigger Card
             Surface(
-                onClick = { showCategoryBottomSheet = true },
+                onClick = onCategoryClick,
                 shape = RoundedCornerShape(12.dp),
-                color = if (uiState.selectedCategoryId != null) SkyBlueContainer else SurfaceVariant,
+                color = if (selectedCategoryId != null) SkyBlueContainer else SurfaceVariant,
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
-                    if (uiState.selectedCategoryId != null) OceanBluePrimary else BorderStroke
+                    if (selectedCategoryId != null) OceanBluePrimary else BorderStroke
                 ),
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp)
+                    .height(48.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -573,13 +738,13 @@ private fun CatalogSection(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(if (uiState.selectedCategoryId != null) OceanBluePrimary else Color.White),
+                                .background(if (selectedCategoryId != null) OceanBluePrimary else Color.White),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Category,
                                 contentDescription = null,
-                                tint = if (uiState.selectedCategoryId != null) Color.White else OceanBluePrimary,
+                                tint = if (selectedCategoryId != null) Color.White else OceanBluePrimary,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -589,7 +754,7 @@ private fun CatalogSection(
                                 text = selectedCategoryName,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (uiState.selectedCategoryId != null) OceanBluePrimary else TextPrimary,
+                                color = if (selectedCategoryId != null) OceanBluePrimary else TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -604,7 +769,7 @@ private fun CatalogSection(
 
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (uiState.selectedCategoryId != null) OceanBluePrimary.copy(alpha = 0.15f) else Color.White,
+                        color = if (selectedCategoryId != null) OceanBluePrimary.copy(alpha = 0.15f) else Color.White,
                         modifier = Modifier.padding(start = 4.dp)
                     ) {
                         Row(
@@ -615,13 +780,13 @@ private fun CatalogSection(
                                 text = "Pilih",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (uiState.selectedCategoryId != null) OceanBluePrimary else TextSecondary
+                                color = if (selectedCategoryId != null) OceanBluePrimary else Color(0xFF0F172A)
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Icon(
                                 imageVector = Icons.Default.Tune,
                                 contentDescription = "Pilih",
-                                tint = if (uiState.selectedCategoryId != null) OceanBluePrimary else TextSecondary,
+                                tint = if (selectedCategoryId != null) OceanBluePrimary else Color(0xFF0F172A),
                                 modifier = Modifier.size(12.dp)
                             )
                         }
@@ -629,16 +794,16 @@ private fun CatalogSection(
                 }
             }
 
-            // Quick Eceran / Non-Barcode Filter Chip (Addresses Kasus 1)
+            // Quick Eceran / Non-Barcode Filter Chip
             Surface(
                 onClick = onToggleNoBarcodeFilter,
                 shape = RoundedCornerShape(12.dp),
-                color = if (uiState.filterNoBarcodeOnly) SkyBlueContainer else SurfaceVariant,
+                color = if (filterNoBarcodeOnly) SkyBlueContainer else SurfaceVariant,
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
-                    if (uiState.filterNoBarcodeOnly) OceanBluePrimary else BorderStroke
+                    if (filterNoBarcodeOnly) OceanBluePrimary else BorderStroke
                 ),
-                modifier = Modifier.height(52.dp)
+                modifier = Modifier.height(48.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -650,13 +815,13 @@ private fun CatalogSection(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(if (uiState.filterNoBarcodeOnly) OceanBluePrimary else Color.White),
+                            .background(if (filterNoBarcodeOnly) OceanBluePrimary else Color.White),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Widgets,
                             contentDescription = null,
-                            tint = if (uiState.filterNoBarcodeOnly) Color.White else OceanBluePrimary,
+                            tint = if (filterNoBarcodeOnly) Color.White else OceanBluePrimary,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -666,13 +831,13 @@ private fun CatalogSection(
                             text = "Eceran",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (uiState.filterNoBarcodeOnly) OceanBluePrimary else TextPrimary,
+                            color = if (filterNoBarcodeOnly) OceanBluePrimary else TextPrimary,
                             maxLines = 1
                         )
                         Text(
                             text = "No Barcode",
                             fontSize = 10.sp,
-                            color = if (uiState.filterNoBarcodeOnly) OceanBluePrimary.copy(alpha = 0.8f) else TextSecondary,
+                            color = if (filterNoBarcodeOnly) OceanBluePrimary.copy(alpha = 0.8f) else TextSecondary,
                             maxLines = 1
                         )
                     }
@@ -680,67 +845,7 @@ private fun CatalogSection(
             }
         }
 
-        if (showCategoryBottomSheet) {
-            val counts = remember(uiState.products) {
-                uiState.products.groupBy { it.categoryId }.mapValues { it.value.size }
-            }
-            CategoryPickerBottomSheet(
-                title = "Pilih Kategori Produk",
-                categories = uiState.categories,
-                selectedCategoryId = uiState.selectedCategoryId,
-                productCounts = counts,
-                totalProductCount = uiState.products.size,
-                onCategorySelected = onCategorySelected,
-                onDismiss = { showCategoryBottomSheet = false }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Products Grid
-        if (uiState.products.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Default.Inventory,
-                        contentDescription = null,
-                        tint = TextSecondary,
-                        modifier = Modifier.size(52.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Tidak ada produk",
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "Cari kata kunci lain atau pilih kategori lain",
-                        fontSize = 12.sp,
-                        color = TextSecondary
-                    )
-                }
-            }
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 150.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 80.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(uiState.products, key = { it.productId }) { product ->
-                    ProductPosCard(
-                        product = product,
-                        onAddToCart = { onAddToCart(product) }
-                    )
-                }
-            }
-        }
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
@@ -882,6 +987,134 @@ private fun ProductPosCard(
                         modifier = Modifier.size(13.dp)
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductPosListItem(
+    product: Product,
+    onAddToCart: () -> Unit
+) {
+    val context = LocalContext.current
+    val photoFile = remember(product.photo) {
+        ImageStorageHelper.getPhotoFile(context, product.photo)
+    }
+    val isOutOfStock = product.stock <= 0
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = !isOutOfStock, onClick = onAddToCart),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isOutOfStock) SurfaceVariant.copy(alpha = 0.5f) else BackgroundWhite
+        ),
+        border = CardDefaults.outlinedCardBorder().copy(
+            brush = androidx.compose.ui.graphics.SolidColor(BorderStroke)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Product Image Thumbnail
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(SurfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photoFile != null && photoFile.exists()) {
+                    AsyncImage(
+                        model = photoFile,
+                        contentDescription = product.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Image,
+                        contentDescription = null,
+                        tint = TextSecondary.copy(alpha = 0.4f),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                if (isOutOfStock) {
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.65f),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "HABIS",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Details
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = product.name,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (isOutOfStock) TextSecondary else TextPrimary
+                )
+                val barcodeText = product.barcode
+                if (!barcodeText.isNullOrBlank()) {
+                    Text(
+                        text = barcodeText,
+                        fontSize = 11.sp,
+                        color = TextSecondary,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Spacer(modifier = Modifier.height(3.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = product.price.toRupiah(),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        color = if (isOutOfStock) TextSecondary else OceanBluePrimary
+                    )
+                    StockStatusPill(stock = product.stock, minStock = product.minStock)
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Quick Add Button
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(if (isOutOfStock) SurfaceVariant else SkyBlueContainer)
+                    .clickable(enabled = !isOutOfStock, onClick = onAddToCart),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Tambah",
+                    tint = if (isOutOfStock) TextSecondary else OceanBluePrimary,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }

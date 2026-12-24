@@ -3,6 +3,7 @@ package com.tokokharisma.kharismart.ui.screens.pos.dialogs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -117,6 +120,14 @@ fun CheckoutDialog(
     var priveTakerName by remember { mutableStateOf("Anak Admin") }
     var priveNotes by remember { mutableStateOf("") }
 
+    val isDarkTheme = isSystemInDarkTheme()
+    val priveBannerBg = if (isDarkTheme) Color(0xFF241432) else Color(0xFFF5F3FF)
+    val priveBannerBorder = if (isDarkTheme) Color(0xFF6B21A8).copy(alpha = 0.45f) else Color(0xFFDDD6FE)
+    val priveTitleColor = if (isDarkTheme) Color(0xFFDDD6FE) else Color(0xFF6D28D9)
+    val priveSubtitleColor = if (isDarkTheme) Color(0xFFC4B5FD) else Color(0xFF5B21B6)
+    val priveAccentColor = if (isDarkTheme) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+    val priveButtonBg = if (isDarkTheme) Color(0xFF6D28D9) else Color(0xFF7C3AED).copy(alpha = 0.92f)
+
     // Common notes
     var generalNotes by remember { mutableStateOf("") }
 
@@ -129,16 +140,17 @@ fun CheckoutDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
+                .fillMaxHeight(0.90f)
                 .clip(RoundedCornerShape(24.dp)),
             color = BackgroundWhite,
             tonalElevation = 8.dp
         ) {
             Column(
                 modifier = Modifier
-                    .padding(20.dp)
-                    .verticalScroll(rememberScrollState())
+                    .fillMaxSize()
+                    .padding(18.dp)
             ) {
-                // Top Header
+                // Top Header (Fixed)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -162,16 +174,28 @@ fun CheckoutDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                // Grand Total Banner
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (selectedTab == 4) Color(0xFFF3E8FF) else SkyBlueContainer
-                    )
+                // Scrollable Content Body
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
                 ) {
+                    // Grand Total Banner
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                1.dp,
+                                if (selectedTab == 4) priveBannerBorder else BorderStroke,
+                                RoundedCornerShape(16.dp)
+                            ),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (selectedTab == 4) priveBannerBg else SkyBlueContainer
+                        )
+                    ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -182,14 +206,14 @@ fun CheckoutDialog(
                             text = if (selectedTab == 4) "TOTAL NILAI BARANG (HARGA TOKO)" else "TOTAL TAGIHAN",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (selectedTab == 4) Color(0xFF7C3AED) else OceanBluePrimary
+                            color = if (selectedTab == 4) priveTitleColor else OceanBluePrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = totalAmount.toRupiah(),
                             fontSize = 28.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = if (selectedTab == 4) Color(0xFF7C3AED) else OceanBluePrimary
+                            color = if (selectedTab == 4) priveTitleColor else OceanBluePrimary
                         )
                         if (selectedTab == 4) {
                             Spacer(modifier = Modifier.height(2.dp))
@@ -197,7 +221,7 @@ fun CheckoutDialog(
                                 text = "Tagihan Kasir: Rp 0 (Prive Non-Kas)",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF5B21B6)
+                                color = priveSubtitleColor
                             )
                         }
                     }
@@ -213,7 +237,7 @@ fun CheckoutDialog(
                     indicator = { tabPositions ->
                         TabRowDefaults.SecondaryIndicator(
                             modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = if (selectedTab == 4) Color(0xFF7C3AED) else OceanBluePrimary,
+                            color = if (selectedTab == 4) priveAccentColor else OceanBluePrimary,
                             height = 3.dp
                         )
                     },
@@ -238,7 +262,7 @@ fun CheckoutDialog(
                                     text = title,
                                     fontSize = 13.sp,
                                     fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selectedTab == index) (if (index == 4) Color(0xFF7C3AED) else OceanBluePrimary) else TextSecondary
+                                    color = if (selectedTab == index) (if (index == 4) priveAccentColor else OceanBluePrimary) else TextSecondary
                                 )
                             }
                         )
@@ -752,9 +776,9 @@ fun CheckoutDialog(
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .border(1.dp, Color(0xFFD8B4FE), RoundedCornerShape(16.dp)),
+                                    .border(1.dp, BorderStroke, RoundedCornerShape(16.dp)),
                                 shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFFAF5FF))
+                                colors = CardDefaults.cardColors(containerColor = SurfaceVariant.copy(alpha = 0.5f))
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -766,13 +790,13 @@ fun CheckoutDialog(
                                         modifier = Modifier
                                             .size(56.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFFF3E8FF)),
+                                            .background(priveAccentColor.copy(alpha = if (isDarkTheme) 0.22f else 0.12f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Person,
                                             contentDescription = null,
-                                            tint = Color(0xFF7C3AED),
+                                            tint = priveAccentColor,
                                             modifier = Modifier.size(32.dp)
                                         )
                                     }
@@ -781,20 +805,20 @@ fun CheckoutDialog(
                                         text = "Prive / Pengambilan Pribadi",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
-                                        color = Color(0xFF5B21B6)
+                                        color = TextPrimary
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "Barang diambil oleh anak atau keluarga admin atas izin. Stok toko terpotong otomatis, HPP dicatat, tanpa uang tunai di laci kasir.",
+                                        text = "Barang diambil oleh keluarga atau admin atas izin. Stok toko terpotong otomatis, HPP dicatat, tanpa uang tunai di laci kasir.",
                                         fontSize = 12.sp,
                                         color = TextSecondary,
                                         textAlign = TextAlign.Center
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Surface(
-                                        color = Color.White,
+                                        color = if (isDarkTheme) SurfaceVariant else BackgroundWhite,
                                         shape = RoundedCornerShape(8.dp),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE9D5FF))
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, if (isDarkTheme) priveBannerBorder else BorderStroke)
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -809,7 +833,7 @@ fun CheckoutDialog(
                                                 text = "Rp 0 (Non-Tunai)",
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF7C3AED)
+                                                color = priveAccentColor
                                             )
                                         }
                                     }
@@ -839,13 +863,15 @@ fun CheckoutDialog(
                                             priveTakerName = chip
                                         },
                                         shape = RoundedCornerShape(8.dp),
-                                        color = if (isSelected) Color(0xFF7C3AED) else Color(0xFFF3E8FF),
-                                        contentColor = if (isSelected) Color.White else Color(0xFF6B21A8)
+                                        color = if (isSelected) priveButtonBg else SurfaceVariant,
+                                        contentColor = if (isSelected) Color.White else TextPrimary,
+                                        border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, BorderStroke)
                                     ) {
                                         Text(
                                             text = chip,
                                             fontSize = 12.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) Color.White else TextPrimary,
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                         )
                                     }
@@ -863,8 +889,8 @@ fun CheckoutDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Color(0xFF7C3AED),
-                                    focusedLabelColor = Color(0xFF7C3AED)
+                                    focusedBorderColor = priveAccentColor,
+                                    focusedLabelColor = priveAccentColor
                                 )
                             )
 
@@ -878,8 +904,8 @@ fun CheckoutDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Color(0xFF7C3AED),
-                                    focusedLabelColor = Color(0xFF7C3AED)
+                                    focusedBorderColor = priveAccentColor,
+                                    focusedLabelColor = priveAccentColor
                                 )
                             )
                         }
@@ -902,13 +928,16 @@ fun CheckoutDialog(
                     )
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+            } // End of Scrollable Content Body
 
-                // Bottom Action Buttons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Bottom Action Buttons (Fixed at bottom)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                     OutlinedButton(
                         onClick = onDismiss,
                         enabled = !isLoading,
@@ -952,7 +981,7 @@ fun CheckoutDialog(
                             .height(50.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selectedTab == 4) Color(0xFF7C3AED) else OceanBluePrimary,
+                            containerColor = if (selectedTab == 4) priveButtonBg else OceanBluePrimary,
                             contentColor = Color.White,
                             disabledContainerColor = SurfaceVariant
                         )
