@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.ui.text.style.TextOverflow
 import com.tokokharisma.kharismart.ui.components.CategoryPickerBottomSheet
+import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.CategoryTemplateDialog
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -99,6 +100,7 @@ fun AddEditProductScreen(
     val context = LocalContext.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showCategoryPickerBottomSheet by remember { mutableStateOf(false) }
+    var showCategoryTemplateDialog by remember { mutableStateOf(false) }
     var showCameraScanner by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -264,7 +266,13 @@ fun AddEditProductScreen(
             val hasSelectedCategory = selectedCategory != null
 
             Surface(
-                onClick = { showCategoryPickerBottomSheet = true },
+                onClick = {
+                    if (uiState.categories.isEmpty()) {
+                        showCategoryTemplateDialog = true
+                    } else {
+                        showCategoryPickerBottomSheet = true
+                    }
+                },
                 shape = RoundedCornerShape(12.dp),
                 color = if (hasSelectedCategory) SkyBlueContainer else SurfaceVariant.copy(alpha = 0.5f),
                 border = androidx.compose.foundation.BorderStroke(
@@ -311,7 +319,11 @@ fun AddEditProductScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Kategori Produk",
+                                text = if (uiState.categories.isEmpty()) {
+                                    "Belum ada kategori — ketuk untuk template"
+                                } else {
+                                    "Kategori Produk"
+                                },
                                 fontSize = 10.5.sp,
                                 color = TextSecondary,
                                 maxLines = 1
@@ -330,7 +342,7 @@ fun AddEditProductScreen(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "Pilih",
+                                text = if (uiState.categories.isEmpty()) "Template" else "Pilih",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (hasSelectedCategory) OceanBluePrimary else TextPrimary
@@ -360,6 +372,16 @@ fun AddEditProductScreen(
                         }
                     },
                     onDismiss = { showCategoryPickerBottomSheet = false }
+                )
+            }
+
+            if (showCategoryTemplateDialog) {
+                CategoryTemplateDialog(
+                    existingCategories = uiState.categories,
+                    onDismiss = { showCategoryTemplateDialog = false },
+                    onApplyTemplate = { selectedNames ->
+                        viewModel.addCategoriesFromTemplate(selectedNames)
+                    }
                 )
             }
 

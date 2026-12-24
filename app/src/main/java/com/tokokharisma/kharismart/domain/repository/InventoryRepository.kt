@@ -10,6 +10,7 @@ interface InventoryRepository {
     fun getCategories(): Flow<List<Category>>
     suspend fun getCategoryById(categoryId: Long): Category?
     suspend fun addCategory(name: String): Result<Category>
+    suspend fun addCategories(names: List<String>): Result<Int>
     suspend fun updateCategory(categoryId: Long, newName: String): Result<Unit>
     suspend fun deleteCategory(categoryId: Long): Result<Unit>
 

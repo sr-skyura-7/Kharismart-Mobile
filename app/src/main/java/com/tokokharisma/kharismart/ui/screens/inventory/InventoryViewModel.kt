@@ -218,6 +218,22 @@ class InventoryViewModel(
         }
     }
 
+    fun addCategoriesFromTemplate(names: List<String>) {
+        viewModelScope.launch {
+            val result = inventoryRepository.addCategories(names)
+            result.onSuccess { count ->
+                val msg = if (count > 0) {
+                    "$count kategori dari template berhasil ditambahkan"
+                } else {
+                    "Semua kategori yang dipilih sudah ada"
+                }
+                _dialogState.update { it.copy(message = msg, errorMessage = null) }
+            }.onFailure { err ->
+                _dialogState.update { it.copy(errorMessage = err.message ?: "Gagal menambahkan template kategori") }
+            }
+        }
+    }
+
     fun updateCategory(categoryId: Long, newName: String) {
         viewModelScope.launch {
             val result = inventoryRepository.updateCategory(categoryId, newName)

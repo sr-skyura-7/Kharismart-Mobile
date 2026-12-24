@@ -504,6 +504,7 @@ fun InventoryScreen(
             categories = uiState.categories,
             onDismiss = { viewModel.closeCategoryDialog() },
             onAddCategory = { viewModel.addCategory(it) },
+            onAddCategories = { viewModel.addCategoriesFromTemplate(it) },
             onUpdateCategory = { id, newName -> viewModel.updateCategory(id, newName) },
             onDeleteCategory = { viewModel.deleteCategory(it) },
             errorMessage = uiState.errorMessage

@@ -92,6 +92,19 @@ class AddEditProductViewModel(
     fun onNameChanged(name: String) = _uiState.update { it.copy(name = name, errorMessage = null) }
     fun onBarcodeChanged(barcode: String) = _uiState.update { it.copy(barcode = barcode, errorMessage = null) }
     fun onCategorySelected(categoryId: Long) = _uiState.update { it.copy(categoryId = categoryId, errorMessage = null) }
+
+    fun addCategoriesFromTemplate(names: List<String>) {
+        viewModelScope.launch {
+            val result = inventoryRepository.addCategories(names)
+            result.onSuccess { count ->
+                if (count > 0) {
+                    KharismartNotificationManager.showSuccess("$count kategori dari template berhasil ditambahkan")
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorMessage = err.message ?: "Gagal menambahkan template kategori") }
+            }
+        }
+    }
     fun onPriceChanged(price: String) = _uiState.update { it.copy(price = price.filter { it.isDigit() }, errorMessage = null) }
     fun onCostPriceChanged(costPrice: String) = _uiState.update { it.copy(costPrice = costPrice.filter { it.isDigit() }, errorMessage = null) }
     fun onInitialStockChanged(stock: String) = _uiState.update { it.copy(initialStock = stock.filter { it.isDigit() }, errorMessage = null) }

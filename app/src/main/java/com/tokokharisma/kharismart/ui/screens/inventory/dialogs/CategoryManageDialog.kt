@@ -15,7 +15,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -44,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import com.tokokharisma.kharismart.domain.model.Category
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
+import com.tokokharisma.kharismart.ui.theme.SkyBlueText
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
@@ -54,11 +58,13 @@ fun CategoryManageDialog(
     categories: List<Category>,
     onDismiss: () -> Unit,
     onAddCategory: (name: String) -> Unit,
+    onAddCategories: (names: List<String>) -> Unit = { list -> list.forEach(onAddCategory) },
     onUpdateCategory: (categoryId: Long, newName: String) -> Unit,
     onDeleteCategory: (categoryId: Long) -> Unit,
     errorMessage: String? = null
 ) {
     var newCategoryName by remember { mutableStateOf("") }
+    var showTemplateDialog by remember { mutableStateOf(false) }
     var categoryToEdit by remember { mutableStateOf<Category?>(null) }
     var editCategoryName by remember { mutableStateOf("") }
     var editErrorMessage by remember { mutableStateOf<String?>(null) }
@@ -134,6 +140,57 @@ fun CategoryManageDialog(
 
                 HorizontalDivider(color = BorderStroke)
 
+                // Quick template trigger card
+                Surface(
+                    onClick = { showTemplateDialog = true },
+                    shape = RoundedCornerShape(10.dp),
+                    color = SkyBlueContainer.copy(alpha = if (categories.isEmpty()) 1f else 0.7f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.3f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = "Gunakan Template Toko",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = SkyBlueText
+                                )
+                                Text(
+                                    text = "Kelontong, ATK, Konter, Frozen Food",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = OceanBluePrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
                 Text(
                     text = "Daftar Kategori (${categories.size})",
                     fontSize = 14.sp,
@@ -144,7 +201,7 @@ fun CategoryManageDialog(
                 // List of existing categories
                 if (categories.isEmpty()) {
                     Text(
-                        text = "Belum ada kategori yang ditambahkan",
+                        text = "Belum ada kategori. Tambah manual di atas atau pilih dari template toko.",
                         fontSize = 13.sp,
                         color = TextSecondary
                     )
@@ -225,6 +282,17 @@ fun CategoryManageDialog(
             }
         }
     )
+
+    // Template Picker Dialog
+    if (showTemplateDialog) {
+        CategoryTemplateDialog(
+            existingCategories = categories,
+            onDismiss = { showTemplateDialog = false },
+            onApplyTemplate = { selectedNames ->
+                onAddCategories(selectedNames)
+            }
+        )
+    }
 
     // Edit Category Dialog
     categoryToEdit?.let { cat ->

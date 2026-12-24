@@ -10,6 +10,7 @@ import com.tokokharisma.kharismart.data.local.entity.ProductEntity
 import com.tokokharisma.kharismart.data.local.entity.ProductWithCategory
 import com.tokokharisma.kharismart.data.local.entity.StockMovementEntity
 import com.tokokharisma.kharismart.domain.model.Category
+import com.tokokharisma.kharismart.domain.model.CategoryTemplates
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.StockMovement
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
@@ -50,6 +51,26 @@ class InventoryRepositoryImpl(
             val entity = CategoryEntity(name = cleanName)
             val id = categoryDao.insertCategory(entity)
             Result.success(entity.copy(categoryId = id).toDomain())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun addCategories(names: List<String>): Result<Int> {
+        return try {
+            var insertedCount = 0
+            database.withTransaction {
+                val existingNames = categoryDao.getAllCategoriesDirect().map { it.name }
+                val newNames = CategoryTemplates.filterNewCategories(
+                    candidates = names,
+                    existingNames = existingNames
+                )
+                for (name in newNames) {
+                    categoryDao.insertCategory(CategoryEntity(name = name))
+                    insertedCount++
+                }
+            }
+            Result.success(insertedCount)
         } catch (e: Exception) {
             Result.failure(e)
         }
