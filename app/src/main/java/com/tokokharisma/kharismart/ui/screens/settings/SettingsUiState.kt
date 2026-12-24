@@ -1,6 +1,5 @@
 package com.tokokharisma.kharismart.ui.screens.settings
 
-import com.tokokharisma.kharismart.domain.model.User
 import java.io.File
 
 enum class ResetTarget(
@@ -60,12 +59,7 @@ data class SettingsUiState(
     val fontScale: Float = 1.0f,
     val soundEffectsEnabled: Boolean = true,
     val darkModeOption: String = "SYSTEM",
-    val staffList: List<User> = emptyList(),
     val isLoading: Boolean = false,
-    val showAddStaffDialog: Boolean = false,
-    val staffForPinReset: User? = null,
-    val staffToDeactivate: User? = null,
-    val staffToDelete: User? = null,
     val isBackingUp: Boolean = false,
     val isRestoring: Boolean = false,
     val backupFileReady: File? = null,

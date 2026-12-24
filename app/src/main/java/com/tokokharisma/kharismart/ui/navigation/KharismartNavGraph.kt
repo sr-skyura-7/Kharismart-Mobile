@@ -76,7 +76,6 @@ import com.tokokharisma.kharismart.ui.screens.finance.FinanceScreen
 import com.tokokharisma.kharismart.ui.screens.finance.FinanceViewModel
 import com.tokokharisma.kharismart.ui.screens.history.HistoryScreen
 import com.tokokharisma.kharismart.ui.screens.history.HistoryViewModel
-import com.tokokharisma.kharismart.ui.screens.home.MainPlaceholderScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductScreen
 import com.tokokharisma.kharismart.ui.screens.inventory.AddEditProductViewModel
 import com.tokokharisma.kharismart.ui.screens.inventory.InventoryScreen
@@ -755,7 +754,6 @@ fun KharismartNavGraph(
             } else {
                 val settingsViewModel: SettingsViewModel = viewModel {
                     SettingsViewModel(
-                        userRepository = app.userRepository,
                         preferencesHelper = app.preferencesHelper,
                         currentUser = user
                     )

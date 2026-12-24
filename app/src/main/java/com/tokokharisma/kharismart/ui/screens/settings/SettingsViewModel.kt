@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
-import com.tokokharisma.kharismart.domain.repository.UserRepository
 import com.tokokharisma.kharismart.utils.backup.BackupRestoreManager
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
 import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
@@ -22,15 +21,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 class SettingsViewModel(
-    private val userRepository: UserRepository,
     private val preferencesHelper: StorePreferencesHelper,
     val currentUser: User
 ) : ViewModel() {
 
-    private val _showAddStaffDialog = MutableStateFlow(false)
-    private val _staffForPinReset = MutableStateFlow<User?>(null)
-    private val _staffToDeactivate = MutableStateFlow<User?>(null)
-    private val _staffToDelete = MutableStateFlow<User?>(null)
     private val _isBackingUp = MutableStateFlow(false)
     private val _isRestoring = MutableStateFlow(false)
     private val _backupFileReady = MutableStateFlow<File?>(null)
@@ -45,15 +39,13 @@ class SettingsViewModel(
         preferencesHelper.storeName,
         preferencesHelper.storeAddress,
         preferencesHelper.receiptFooter,
-        preferencesHelper.monthlyRevenueTarget,
-        userRepository.getAllUsers()
-    ) { name, addr, footer, target, users ->
+        preferencesHelper.monthlyRevenueTarget
+    ) { name, addr, footer, target ->
         SettingsUiState(
             storeName = name,
             storeAddress = addr,
             receiptFooter = footer,
-            monthlyRevenueTarget = target,
-            staffList = users
+            monthlyRevenueTarget = target
         )
     }.combine(preferencesHelper.fontScale) { state, scale ->
         state.copy(fontScale = scale)
@@ -61,14 +53,6 @@ class SettingsViewModel(
         state.copy(soundEffectsEnabled = soundEnabled)
     }.combine(preferencesHelper.darkModeOption) { state, darkMode ->
         state.copy(darkModeOption = darkMode)
-    }.combine(_showAddStaffDialog) { state, showAdd ->
-        state.copy(showAddStaffDialog = showAdd)
-    }.combine(_staffForPinReset) { state, resetUser ->
-        state.copy(staffForPinReset = resetUser)
-    }.combine(_staffToDeactivate) { state, deactUser ->
-        state.copy(staffToDeactivate = deactUser)
-    }.combine(_staffToDelete) { state, deleteUser ->
-        state.copy(staffToDelete = deleteUser)
     }.combine(_isBackingUp) { state, backingUp ->
         state.copy(isBackingUp = backingUp)
     }.combine(_isRestoring) { state, restoring ->
@@ -114,103 +98,6 @@ class SettingsViewModel(
                 _successMessage.value = "Ukuran huruf aplikasi berhasil diubah"
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Gagal mengubah ukuran huruf"
-            }
-        }
-    }
-
-    fun openAddStaffDialog() {
-        _showAddStaffDialog.value = true
-    }
-
-    fun closeAddStaffDialog() {
-        _showAddStaffDialog.value = false
-    }
-
-    fun openResetPinDialog(user: User) {
-        _staffForPinReset.value = user
-    }
-
-    fun closeResetPinDialog() {
-        _staffForPinReset.value = null
-    }
-
-    fun openDeactivateDialog(user: User) {
-        _staffToDeactivate.value = user
-    }
-
-    fun closeDeactivateDialog() {
-        _staffToDeactivate.value = null
-    }
-
-    fun addStaff(name: String, username: String, pin: String, role: String, photo: String? = null) {
-        viewModelScope.launch {
-            val result = userRepository.createStaff(
-                name = name.trim(),
-                username = username.trim().lowercase(),
-                pin = pin.trim(),
-                role = role,
-                photo = photo
-            )
-            result.onSuccess {
-                _successMessage.value = "Staf '${it.name}' (${it.role.uppercase()}) berhasil ditambahkan"
-                _showAddStaffDialog.value = false
-            }.onFailure { e ->
-                _errorMessage.value = e.message ?: "Gagal menambahkan staf"
-            }
-        }
-    }
-
-    fun resetStaffPin(userId: Long, newPin: String) {
-        viewModelScope.launch {
-            val result = userRepository.updatePin(userId, newPin)
-            result.onSuccess {
-                _successMessage.value = "PIN staf berhasil diubah"
-                _staffForPinReset.value = null
-            }.onFailure { e ->
-                _errorMessage.value = e.message ?: "Gagal memperbarui PIN"
-            }
-        }
-    }
-
-    fun deactivateStaff(userId: Long) {
-        viewModelScope.launch {
-            val result = userRepository.deactivateUser(userId)
-            result.onSuccess {
-                _successMessage.value = "Akun staf berhasil dinonaktifkan"
-                _staffToDeactivate.value = null
-            }.onFailure { e ->
-                _errorMessage.value = e.message ?: "Gagal menonaktifkan akun"
-            }
-        }
-    }
-
-    fun activateStaff(userId: Long) {
-        viewModelScope.launch {
-            val result = userRepository.activateUser(userId)
-            result.onSuccess {
-                _successMessage.value = "Akun staf berhasil diaktifkan kembali"
-            }.onFailure { e ->
-                _errorMessage.value = e.message ?: "Gagal mengaktifkan akun"
-            }
-        }
-    }
-
-    fun confirmDeleteStaff(user: User) {
-        _staffToDelete.value = user
-    }
-
-    fun dismissDeleteStaffDialog() {
-        _staffToDelete.value = null
-    }
-
-    fun deleteStaff(userId: Long) {
-        viewModelScope.launch {
-            val result = userRepository.deleteStaff(userId)
-            _staffToDelete.value = null
-            result.onSuccess {
-                _successMessage.value = "Data staf berhasil dihapus dari sistem"
-            }.onFailure { e ->
-                _errorMessage.value = e.message ?: "Gagal menghapus staf"
             }
         }
     }
