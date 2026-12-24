@@ -26,10 +26,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.ui.text.style.TextOverflow
+import com.tokokharisma.kharismart.ui.components.CategoryPickerBottomSheet
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -94,7 +98,7 @@ fun AddEditProductScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    var categoryDropdownExpanded by remember { mutableStateOf(false) }
+    var showCategoryPickerBottomSheet by remember { mutableStateOf(false) }
     var showCameraScanner by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -255,43 +259,108 @@ fun AddEditProductScreen(
                 )
             )
 
-            // Category Dropdown
-            ExposedDropdownMenuBox(
-                expanded = categoryDropdownExpanded,
-                onExpandedChange = { categoryDropdownExpanded = !categoryDropdownExpanded }
+            // Category Picker Trigger Card (Consistently matching Inventory & POS styling)
+            val selectedCategory = uiState.categories.find { it.categoryId == uiState.categoryId }
+            val hasSelectedCategory = selectedCategory != null
+
+            Surface(
+                onClick = { showCategoryPickerBottomSheet = true },
+                shape = RoundedCornerShape(12.dp),
+                color = if (hasSelectedCategory) SkyBlueContainer else SurfaceVariant.copy(alpha = 0.5f),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (hasSelectedCategory) OceanBluePrimary else BorderStroke
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
             ) {
-                val selectedCatName = uiState.categories
-                    .find { it.categoryId == uiState.categoryId }?.name ?: "Pilih Kategori"
-
-                OutlinedTextField(
-                    value = selectedCatName,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Kategori Produk *") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryDropdownExpanded) },
+                Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OceanBluePrimary,
-                        unfocusedBorderColor = BorderStroke
-                    )
-                )
-
-                ExposedDropdownMenu(
-                    expanded = categoryDropdownExpanded,
-                    onDismissRequest = { categoryDropdownExpanded = false }
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    uiState.categories.forEach { category ->
-                        DropdownMenuItem(
-                            text = { Text(category.name) },
-                            onClick = {
-                                viewModel.onCategorySelected(category.categoryId)
-                                categoryDropdownExpanded = false
-                            }
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(if (hasSelectedCategory) OceanBluePrimary else BackgroundWhite),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Category,
+                                contentDescription = null,
+                                tint = if (hasSelectedCategory) Color.White else OceanBluePrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = selectedCategory?.name ?: "Pilih Kategori Produk *",
+                                fontSize = 13.5.sp,
+                                fontWeight = if (hasSelectedCategory) FontWeight.Bold else FontWeight.Medium,
+                                color = if (hasSelectedCategory) OceanBluePrimary else TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Kategori Produk",
+                                fontSize = 10.5.sp,
+                                color = TextSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (hasSelectedCategory) OceanBluePrimary.copy(alpha = 0.15f) else BackgroundWhite,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (hasSelectedCategory) OceanBluePrimary.copy(alpha = 0.3f) else BorderStroke),
+                        modifier = Modifier.padding(start = 6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Pilih",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (hasSelectedCategory) OceanBluePrimary else TextPrimary
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = "Pilih",
+                                tint = if (hasSelectedCategory) OceanBluePrimary else TextPrimary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
                     }
                 }
+            }
+
+            if (showCategoryPickerBottomSheet) {
+                CategoryPickerBottomSheet(
+                    title = "Pilih Kategori Produk",
+                    subtitle = "Tentukan kategori untuk produk ini",
+                    categories = uiState.categories,
+                    selectedCategoryId = uiState.categoryId,
+                    allowAllCategories = false,
+                    onCategorySelected = { catId ->
+                        if (catId != null) {
+                            viewModel.onCategorySelected(catId)
+                        }
+                    },
+                    onDismiss = { showCategoryPickerBottomSheet = false }
+                )
             }
 
             // Barcode Field with In-Form Scanner and Random Generator button

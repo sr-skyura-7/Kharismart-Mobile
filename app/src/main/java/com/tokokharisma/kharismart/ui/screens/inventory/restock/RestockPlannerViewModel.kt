@@ -116,7 +116,8 @@ class RestockPlannerViewModel(
         viewModelScope.launch {
             restockRepository.addProductToPlan(planId, productId, qty)
                 .onSuccess {
-                    _uiState.update { it.copy(message = "Produk berhasil ditambahkan ke rencana restok") }
+                    // Notifikasi penambahan ditangani secara dinamis dan elegan oleh banner di dalam AddProductToPlanDialog,
+                    // mencegah duplikasi popup mengambang di background screen yang tertutup oleh dialog.
                 }
                 .onFailure { err ->
                     _uiState.update { it.copy(errorMessage = "Gagal menambah produk: ${err.message}") }

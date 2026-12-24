@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
 import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -126,12 +127,14 @@ class ProductDetailViewModel(
             _uiState.update { it.copy(isDeleting = true) }
             val result = inventoryRepository.deleteOrDeactivateProduct(productId)
             result.onSuccess { isSoftDeleted ->
+                val deleteMsg = if (isSoftDeleted) "Produk dinonaktifkan karena memiliki riwayat transaksi" else "Produk berhasil dihapus"
+                KharismartNotificationManager.showSuccess(deleteMsg)
                 _uiState.update {
                     it.copy(
                         isDeleting = false,
                         showDeleteConfirm = false,
                         isDeleted = true,
-                        successMessage = if (isSoftDeleted) "Produk dinonaktifkan karena memiliki riwayat transaksi" else "Produk berhasil dihapus"
+                        successMessage = deleteMsg
                     )
                 }
                 onSuccess()

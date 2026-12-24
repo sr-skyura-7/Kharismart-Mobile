@@ -80,6 +80,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -171,12 +172,16 @@ fun InventoryScreen(
             viewModel.onSearchQueryChanged(barcode)
         }
     ) {
+        val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
         Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = BackgroundWhite,
         snackbarHost = { KharismartSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = {
                     Text(
                         text = if (isAdmin) "Manajemen Inventaris" else "Katalog & Stok Produk",
@@ -217,7 +222,8 @@ fun InventoryScreen(
                             Icon(
                                 imageVector = Icons.Default.PlaylistAddCheck,
                                 contentDescription = "Rencana Restok & Analisis Kategori",
-                                tint = OceanBluePrimary
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                         IconButton(onClick = { viewModel.openCategoryDialog() }) {
@@ -327,151 +333,7 @@ fun InventoryScreen(
                 }
             }
 
-            // Category Pop-up & Low Stock Filter Row
             var showCategoryBottomSheet by remember { mutableStateOf(false) }
-            val selectedCategoryName = uiState.categories.find { it.categoryId == uiState.selectedCategoryId }?.name ?: "Semua Kategori"
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Category Pop-up Picker Trigger Card
-                Surface(
-                    onClick = { showCategoryBottomSheet = true },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) SkyBlueContainer else SurfaceVariant,
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else BorderStroke
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f, fill = false)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else Color.White),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Category,
-                                    contentDescription = null,
-                                    tint = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) Color.White else OceanBluePrimary,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = selectedCategoryName,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else TextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "Kategori Produk",
-                                    fontSize = 10.sp,
-                                    color = TextSecondary,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary.copy(alpha = 0.15f) else Color.White,
-                            modifier = Modifier.padding(start = 4.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                            ) {
-                                Text(
-                                    text = "Pilih",
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else TextSecondary
-                                )
-                                Spacer(modifier = Modifier.width(2.dp))
-                                Icon(
-                                    imageVector = Icons.Default.Tune,
-                                    contentDescription = "Pilih",
-                                    tint = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else TextSecondary,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // "Stok Menipis" Warning Filter Card (Matching exact height, shape, and internal alignment)
-                Surface(
-                    onClick = { viewModel.toggleLowStockFilter() },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (uiState.filterLowStockOnly) StatusWarning.copy(alpha = 0.15f) else SurfaceVariant,
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (uiState.filterLowStockOnly) StatusWarning else BorderStroke
-                    ),
-                    modifier = Modifier.height(52.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(if (uiState.filterLowStockOnly) StatusWarning else Color.White),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = if (uiState.filterLowStockOnly) Color.White else StatusWarning,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = "Menipis",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (uiState.filterLowStockOnly) StatusWarning else TextPrimary,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = "Stok Habis",
-                                fontSize = 10.sp,
-                                color = if (uiState.filterLowStockOnly) StatusWarning.copy(alpha = 0.85f) else TextSecondary,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
 
             if (showCategoryBottomSheet) {
                 val counts = remember(uiState.products) {
@@ -488,62 +350,11 @@ fun InventoryScreen(
                 )
             }
 
-            // Low Stock Restock Planner Banner
-            if (uiState.filterLowStockOnly && isAdmin) {
-                Surface(
-                    color = SkyBlueContainer,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .clickable(onClick = onNavigateToRestockPlanner)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.PlaylistAddCheck,
-                                contentDescription = null,
-                                tint = OceanBluePrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Buka Rencana Restok & Analisis Anggaran",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = OceanBluePrimary
-                            )
-                        }
-                        Text(
-                            text = "Kelola ->",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = OceanBluePrimary
-                        )
-                    }
-                }
-            }
-
-            // Product Count Header
-            Text(
-                text = if (uiState.products.isEmpty()) "0 Produk" else "${uiState.products.size} Produk",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextSecondary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-
-            // Product List / Grid
+            // Product List / Grid with Dynamic Scrollable Header Controls
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
                 when {
                     uiState.isLoading -> {
@@ -557,12 +368,17 @@ fun InventoryScreen(
 
                     uiState.products.isEmpty() -> {
                         Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .align(Alignment.Center),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            InventoryFilterHeaderSection(
+                                uiState = uiState,
+                                isAdmin = isAdmin,
+                                onCategoryClick = { showCategoryBottomSheet = true },
+                                onToggleLowStock = { viewModel.toggleLowStockFilter() },
+                                onNavigateToRestockPlanner = onNavigateToRestockPlanner
+                            )
+                            Spacer(modifier = Modifier.height(32.dp))
                             Icon(
                                 imageVector = Icons.Default.Inventory,
                                 contentDescription = null,
@@ -591,6 +407,15 @@ fun InventoryScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            item(span = { GridItemSpan(2) }) {
+                                InventoryFilterHeaderSection(
+                                    uiState = uiState,
+                                    isAdmin = isAdmin,
+                                    onCategoryClick = { showCategoryBottomSheet = true },
+                                    onToggleLowStock = { viewModel.toggleLowStockFilter() },
+                                    onNavigateToRestockPlanner = onNavigateToRestockPlanner
+                                )
+                            }
                             items(
                                 items = uiState.products,
                                 key = { it.productId }
@@ -615,6 +440,15 @@ fun InventoryScreen(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            item {
+                                InventoryFilterHeaderSection(
+                                    uiState = uiState,
+                                    isAdmin = isAdmin,
+                                    onCategoryClick = { showCategoryBottomSheet = true },
+                                    onToggleLowStock = { viewModel.toggleLowStockFilter() },
+                                    onNavigateToRestockPlanner = onNavigateToRestockPlanner
+                                )
+                            }
                             items(
                                 items = uiState.products,
                                 key = { it.productId }
@@ -680,6 +514,212 @@ fun InventoryScreen(
                 viewModel.onSearchQueryChanged(barcode)
                 showCameraScanner = false
             }
+        )
+    }
+}
+
+@Composable
+private fun InventoryFilterHeaderSection(
+    uiState: InventoryUiState,
+    isAdmin: Boolean,
+    onCategoryClick: () -> Unit,
+    onToggleLowStock: () -> Unit,
+    onNavigateToRestockPlanner: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        val selectedCategoryName = uiState.categories.find { it.categoryId == uiState.selectedCategoryId }?.name ?: "Semua Kategori"
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Category Pop-up Picker Trigger Card
+            Surface(
+                onClick = onCategoryClick,
+                shape = RoundedCornerShape(12.dp),
+                color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) SkyBlueContainer else SurfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else BorderStroke
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else Color.White),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Category,
+                                contentDescription = null,
+                                tint = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) Color.White else OceanBluePrimary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = selectedCategoryName,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Kategori Produk",
+                                fontSize = 10.sp,
+                                color = TextSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary.copy(alpha = 0.15f) else Color.White,
+                        modifier = Modifier.padding(start = 4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = "Pilih",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else Color(0xFF0F172A)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = "Pilih",
+                                tint = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else Color(0xFF0F172A),
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // "Stok Menipis" Warning Filter Card
+            Surface(
+                onClick = onToggleLowStock,
+                shape = RoundedCornerShape(12.dp),
+                color = if (uiState.filterLowStockOnly) StatusWarning.copy(alpha = 0.15f) else SurfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (uiState.filterLowStockOnly) StatusWarning else BorderStroke
+                ),
+                modifier = Modifier.height(48.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(if (uiState.filterLowStockOnly) StatusWarning else Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = if (uiState.filterLowStockOnly) Color.White else StatusWarning,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "Menipis",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (uiState.filterLowStockOnly) StatusWarning else TextPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "Stok Habis",
+                            fontSize = 10.sp,
+                            color = if (uiState.filterLowStockOnly) StatusWarning.copy(alpha = 0.85f) else TextSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        // Low Stock Restock Planner Banner
+        if (uiState.filterLowStockOnly && isAdmin) {
+            Surface(
+                color = SkyBlueContainer,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .clickable(onClick = onNavigateToRestockPlanner)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.PlaylistAddCheck,
+                            contentDescription = null,
+                            tint = OceanBluePrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Buka Rencana Restok & Analisis Anggaran",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = OceanBluePrimary
+                        )
+                    }
+                    Text(
+                        text = "Kelola ->",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = OceanBluePrimary
+                    )
+                }
+            }
+        }
+
+        // Product Count Header
+        Text(
+            text = if (uiState.products.isEmpty()) "0 Produk" else "${uiState.products.size} Produk",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = TextSecondary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
         )
     }
 }

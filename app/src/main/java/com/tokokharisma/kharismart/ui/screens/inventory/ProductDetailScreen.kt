@@ -1,7 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.inventory
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -424,7 +424,7 @@ fun ProductDetailScreen(
                                 IconButton(
                                     onClick = {
                                         clipboardManager.setText(AnnotatedString(product.barcode))
-                                        Toast.makeText(context, "Barcode disalin ke clipboard", Toast.LENGTH_SHORT).show()
+                                        KharismartNotificationManager.showSuccess("Barcode disalin ke clipboard")
                                     }
                                 ) {
                                     Icon(

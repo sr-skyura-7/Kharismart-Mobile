@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -69,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -130,12 +133,17 @@ fun RestockPlannerScreen(
     val budgetLimit = plan?.budgetLimit
     val availableCash = uiState.availableCash
 
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = BackgroundOffWhite,
         snackbarHost = { KharismartSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = {
                     Column {
                         Text(
@@ -295,15 +303,6 @@ fun RestockPlannerScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                // Cash & Budget Overview Cards
-                RestockSummaryHeader(
-                    totalCost = totalCost,
-                    budgetLimit = budgetLimit,
-                    availableCash = availableCash,
-                    lowStockCount = uiState.lowStockCount,
-                    onEditBudget = { viewModel.openBudgetDialog() }
-                )
-
                 // Tabs: Daftar Belanja vs Analisis Kategori
                 TabRow(
                     selectedTabIndex = selectedTab,
@@ -360,6 +359,15 @@ fun RestockPlannerScreen(
                     // Daftar Belanja Items
                     RestockItemsTab(
                         plan = plan,
+                        summaryHeader = {
+                            RestockSummaryHeader(
+                                totalCost = totalCost,
+                                budgetLimit = budgetLimit,
+                                availableCash = availableCash,
+                                lowStockCount = uiState.lowStockCount,
+                                onEditBudget = { viewModel.openBudgetDialog() }
+                            )
+                        },
                         onAddProduct = { viewModel.openAddProductDialog() },
                         onAutoPopulate = { viewModel.autoPopulateLowStock() },
                         onUpdateQuantity = { item, qty ->
@@ -377,9 +385,19 @@ fun RestockPlannerScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(16.dp),
+                            .padding(horizontal = 16.dp),
+                        contentPadding = PaddingValues(top = 10.dp, bottom = 80.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        item {
+                            RestockSummaryHeader(
+                                totalCost = totalCost,
+                                budgetLimit = budgetLimit,
+                                availableCash = availableCash,
+                                lowStockCount = uiState.lowStockCount,
+                                onEditBudget = { viewModel.openBudgetDialog() }
+                            )
+                        }
                         item {
                             CategoryAnalysisCard(
                                 categoryAnalysis = uiState.categoryAnalysis,
@@ -737,6 +755,7 @@ private fun RestockSummaryHeader(
 @Composable
 private fun RestockItemsTab(
     plan: com.tokokharisma.kharismart.domain.model.RestockPlan?,
+    summaryHeader: @Composable () -> Unit = {},
     onAddProduct: () -> Unit,
     onAutoPopulate: () -> Unit,
     onUpdateQuantity: (com.tokokharisma.kharismart.domain.model.RestockPlanItem, Int) -> Unit,
@@ -747,10 +766,16 @@ private fun RestockItemsTab(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .verticalScroll(rememberScrollState())
         ) {
+            summaryHeader()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
             Box(
                 modifier = Modifier
                     .size(72.dp)
@@ -809,14 +834,18 @@ private fun RestockItemsTab(
                 }
             }
         }
-    } else {
+    }
+} else {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 80.dp),
+            contentPadding = PaddingValues(top = 10.dp, bottom = 80.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item {
+                summaryHeader()
+            }
             // Action Buttons Bar
             item {
                 Row(

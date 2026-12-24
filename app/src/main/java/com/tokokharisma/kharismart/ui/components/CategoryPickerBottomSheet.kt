@@ -64,10 +64,12 @@ import com.tokokharisma.kharismart.ui.theme.TextSecondary
 @Composable
 fun CategoryPickerBottomSheet(
     title: String = "Pilih Kategori",
+    subtitle: String = "Pilih kategori untuk memfilter katalog",
     categories: List<Category>,
     selectedCategoryId: Long?,
     productCounts: Map<Long, Int> = emptyMap(),
     totalProductCount: Int = 0,
+    allowAllCategories: Boolean = true,
     onCategorySelected: (Long?) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -133,7 +135,7 @@ fun CategoryPickerBottomSheet(
                             color = TextPrimary
                         )
                         Text(
-                            text = "Pilih kategori untuk memfilter katalog",
+                            text = subtitle,
                             fontSize = 11.5.sp,
                             color = TextSecondary
                         )
@@ -184,8 +186,8 @@ fun CategoryPickerBottomSheet(
                     .heightIn(max = 380.dp),
                 contentPadding = PaddingValues(bottom = 8.dp)
             ) {
-                // "Semua Kategori" Card (always shown when no search or matches "Semua")
-                if (searchQuery.isBlank() || "semua kategori".contains(searchQuery.trim().lowercase())) {
+                // "Semua Kategori" Card (always shown when allowed and no search or matches "Semua")
+                if (allowAllCategories && (searchQuery.isBlank() || "semua kategori".contains(searchQuery.trim().lowercase()))) {
                     val isAllSelected = selectedCategoryId == null
                     item {
                         CategorySelectionCard(

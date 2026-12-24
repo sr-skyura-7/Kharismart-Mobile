@@ -8,6 +8,7 @@ import com.tokokharisma.kharismart.domain.model.Category
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.repository.InventoryRepository
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -155,6 +156,7 @@ class AddEditProductViewModel(
                     photo = state.photoFileName
                 )
                 result.onSuccess {
+                    KharismartNotificationManager.showSuccess("Produk '${state.name}' berhasil diperbarui")
                     _uiState.update { it.copy(isLoading = false, isSaved = true) }
                 }.onFailure { err ->
                     _uiState.update { it.copy(isLoading = false, errorMessage = err.message ?: "Gagal memperbarui produk") }
@@ -172,6 +174,7 @@ class AddEditProductViewModel(
                     photo = state.photoFileName
                 )
                 result.onSuccess {
+                    KharismartNotificationManager.showSuccess("Produk '${state.name}' berhasil ditambahkan")
                     _uiState.update { it.copy(isLoading = false, isSaved = true) }
                 }.onFailure { err ->
                     _uiState.update { it.copy(isLoading = false, errorMessage = err.message ?: "Gagal menambah produk") }

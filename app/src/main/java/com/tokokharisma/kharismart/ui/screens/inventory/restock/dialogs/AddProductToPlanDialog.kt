@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,6 +24,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -41,6 +45,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.RestockPlanItem
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
@@ -88,6 +96,13 @@ fun AddProductToPlanDialog(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var lastFeedback by remember { mutableStateOf<LastAddedProductFeedback?>(null) }
+
+    LaunchedEffect(lastFeedback) {
+        if (lastFeedback != null) {
+            delay(3500L)
+            lastFeedback = null
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -278,6 +293,17 @@ fun AddProductToPlanDialog(
                                         fontWeight = FontWeight.Medium
                                     )
                                 }
+                                IconButton(
+                                    onClick = { lastFeedback = null },
+                                    modifier = Modifier.size(26.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Tutup",
+                                        tint = TextSecondary,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -294,7 +320,8 @@ private fun CandidateProductCard(
     onAdd: (qty: Int) -> Unit
 ) {
     val defaultRecommendedQty = maxOf(1, (product.minStock * 2) - product.stock)
-    var qtyInputText by remember(product.productId) { mutableStateOf(defaultRecommendedQty.toString()) }
+    var qtyInputText by remember(product.productId) { mutableStateOf("") }
+    var isQtyFocused by remember { mutableStateOf(false) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -351,7 +378,7 @@ private fun CandidateProductCard(
                     ) {
                         Text(
                             text = "Di rencana: $inPlanQty",
-                            fontSize = 10.5.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = OceanBluePrimary,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -362,51 +389,79 @@ private fun CandidateProductCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Input Nominal/Jumlah Unit (Tanpa tombol +/-) & Tombol Tambah ke Rencana
+            // Input Nominal/Jumlah Unit & Tombol Tambah ke Rencana (Tinggi Selaras 44.dp)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Kolom Input Nominal Bersih & Selaras dengan Tema Aplikasi
-                OutlinedTextField(
-                    value = qtyInputText,
-                    onValueChange = { newVal: String ->
-                        val digitsOnly = newVal.filter { it.isDigit() }
-                        qtyInputText = if (digitsOnly.length <= 4) digitsOnly else digitsOnly.take(4)
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done
-                    ),
-                    singleLine = true,
-                    suffix = {
+                // Kolom Input Nominal Bersih, Terbaca Jelas & Selaras 44.dp
+                Surface(
+                    modifier = Modifier
+                        .width(120.dp)
+                        .height(44.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = BackgroundWhite,
+                    border = BorderStroke(
+                        1.2.dp,
+                        if (isQtyFocused) OceanBluePrimary else BorderStroke
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicTextField(
+                            value = qtyInputText,
+                            onValueChange = { newVal: String ->
+                                val digitsOnly = newVal.filter { it.isDigit() }
+                                qtyInputText = if (digitsOnly.length <= 4) digitsOnly else digitsOnly.take(4)
+                            },
+                            singleLine = true,
+                            cursorBrush = SolidColor(OceanBluePrimary),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Done
+                            ),
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                textAlign = TextAlign.Start,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = TextPrimary
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { isQtyFocused = it.isFocused },
+                            decorationBox = { innerTextField ->
+                                Box(
+                                    modifier = Modifier.fillMaxHeight(),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    if (qtyInputText.isEmpty()) {
+                                        Text(
+                                            text = "1",
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 14.sp,
+                                            color = TextSecondary.copy(alpha = 0.5f)
+                                        )
+                                    }
+                                    innerTextField()
+                                }
+                            }
+                        )
+
                         Text(
                             text = "Unit",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OceanBluePrimary
                         )
-                    },
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        textAlign = TextAlign.Start,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = TextPrimary
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.width(115.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OceanBluePrimary,
-                        unfocusedBorderColor = BorderStroke,
-                        focusedContainerColor = BackgroundWhite,
-                        unfocusedContainerColor = BackgroundWhite,
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary
-                    )
-                )
+                    }
+                }
 
-                // Add to plan button
+                // Tombol Tambah ke Rencana (Tinggi Selaras 44.dp)
                 Button(
                     onClick = {
                         val parsed = qtyInputText.toIntOrNull() ?: 1
@@ -415,8 +470,8 @@ private fun CandidateProductCard(
                     },
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = OceanBluePrimary),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    modifier = Modifier.height(48.dp)
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 0.dp),
+                    modifier = Modifier.height(44.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,

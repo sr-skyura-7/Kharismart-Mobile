@@ -166,7 +166,11 @@ class InventoryViewModel(
             }.onFailure { err ->
                 SoundEffectHelper.playErrorAlert()
                 _dialogState.update {
-                    it.copy(errorMessage = err.message ?: "Restock gagal")
+                    it.copy(
+                        showRestock = false,
+                        selectedProduct = null,
+                        errorMessage = err.message ?: "Restock gagal"
+                    )
                 }
             }
         }
@@ -193,7 +197,11 @@ class InventoryViewModel(
             }.onFailure { err ->
                 SoundEffectHelper.playErrorAlert()
                 _dialogState.update {
-                    it.copy(errorMessage = err.message ?: "Stok opname gagal")
+                    it.copy(
+                        showOpname = false,
+                        selectedProduct = null,
+                        errorMessage = err.message ?: "Stok opname gagal"
+                    )
                 }
             }
         }

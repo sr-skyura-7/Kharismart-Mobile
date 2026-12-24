@@ -4,7 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -96,7 +96,8 @@ fun RestockExportDialog(
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         val clip = ClipData.newPlainText("Restock Order", exportText)
                         clipboard.setPrimaryClip(clip)
-                        Toast.makeText(context, "Daftar belanja disalin ke clipboard!", Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                        KharismartNotificationManager.showSuccess("Daftar belanja disalin ke clipboard!")
                     },
                     shape = RoundedCornerShape(10.dp)
                 ) {
