@@ -274,6 +274,8 @@ class SettingsViewModel(
                         withContext(Dispatchers.IO) {
                             database.runInTransaction {
                                 val db = database.openHelper.writableDatabase
+                                // Putuskan relasi FK agar catatan piutang pelanggan tetap aman tanpa error RESTRICT
+                                db.execSQL("UPDATE debts SET transaction_id = NULL WHERE transaction_id IS NOT NULL")
                                 db.execSQL("DELETE FROM transaction_items")
                                 db.execSQL("DELETE FROM transactions")
                                 try {
@@ -291,11 +293,13 @@ class SettingsViewModel(
                             database.runInTransaction {
                                 val db = database.openHelper.writableDatabase
                                 db.execSQL("DELETE FROM transaction_items")
+                                db.execSQL("DELETE FROM restock_plan_items")
+                                db.execSQL("DELETE FROM restock_plans")
                                 db.execSQL("DELETE FROM stock_movements")
                                 db.execSQL("DELETE FROM products")
                                 db.execSQL("DELETE FROM categories")
                                 try {
-                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'stock_movements', 'products', 'categories')")
+                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'restock_plan_items', 'restock_plans', 'stock_movements', 'products', 'categories')")
                                 } catch (_: Exception) {}
                             }
                             val photosDir = ImageStorageHelper.getPhotosDirectory(context)
@@ -306,7 +310,7 @@ class SettingsViewModel(
                                 database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
                             } catch (_: Exception) {}
                         }
-                        _successMessage.value = "Seluruh data master produk, kategori, dan stok berhasil direset bersih"
+                        _successMessage.value = "Seluruh data master produk, kategori, stok, dan rencana restock berhasil direset bersih"
                     }
                     ResetTarget.FINANCES -> {
                         withContext(Dispatchers.IO) {
@@ -343,7 +347,18 @@ class SettingsViewModel(
                         withContext(Dispatchers.IO) {
                             database.runInTransaction {
                                 val db = database.openHelper.writableDatabase
-                                db.execSQL("DELETE FROM users WHERE role != '${Role.ADMIN}'")
+                                val adminId = db.query(
+                                    "SELECT user_id FROM users WHERE role = ? ORDER BY user_id ASC LIMIT 1",
+                                    arrayOf(Role.ADMIN)
+                                ).use { cursor ->
+                                    if (cursor.moveToFirst()) cursor.getLong(0) else null
+                                } ?: throw IllegalStateException("Akun Admin tidak ditemukan")
+                                // Alihkan riwayat transaksi kasir ke Admin agar hapus akun staf tidak melanggar FK RESTRICT
+                                db.execSQL(
+                                    "UPDATE transactions SET user_id = ? WHERE user_id IN (SELECT user_id FROM users WHERE role != ?)",
+                                    arrayOf<Any>(adminId, Role.ADMIN)
+                                )
+                                db.execSQL("DELETE FROM users WHERE role != ?", arrayOf(Role.ADMIN))
                             }
                             try {
                                 database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
@@ -363,17 +378,19 @@ class SettingsViewModel(
                             database.runInTransaction {
                                 val db = database.openHelper.writableDatabase
                                 db.execSQL("DELETE FROM transaction_items")
-                                db.execSQL("DELETE FROM transactions")
                                 db.execSQL("DELETE FROM debt_payments")
                                 db.execSQL("DELETE FROM debts")
+                                db.execSQL("DELETE FROM transactions")
+                                db.execSQL("DELETE FROM restock_plan_items")
+                                db.execSQL("DELETE FROM restock_plans")
                                 db.execSQL("DELETE FROM stock_movements")
                                 db.execSQL("DELETE FROM products")
                                 db.execSQL("DELETE FROM categories")
                                 db.execSQL("DELETE FROM finance")
-                                db.execSQL("DELETE FROM users WHERE role != '${Role.ADMIN}'")
-                                db.execSQL("UPDATE users SET status = 1 WHERE role = '${Role.ADMIN}'")
+                                db.execSQL("DELETE FROM users WHERE role != ?", arrayOf(Role.ADMIN))
+                                db.execSQL("UPDATE users SET status = 1 WHERE role = ?", arrayOf(Role.ADMIN))
                                 try {
-                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'transactions', 'debt_payments', 'debts', 'stock_movements', 'products', 'categories', 'finance')")
+                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'transactions', 'debt_payments', 'debts', 'restock_plan_items', 'restock_plans', 'stock_movements', 'products', 'categories', 'finance')")
                                 } catch (_: Exception) {}
                             }
                             try {

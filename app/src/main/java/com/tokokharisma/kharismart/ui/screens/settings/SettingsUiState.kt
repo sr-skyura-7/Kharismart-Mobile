@@ -17,7 +17,7 @@ enum class ResetTarget(
     PRODUCTS(
         title = "Reset Data Produk & Stok",
         subtitle = "Hapus seluruh katalog produk, kategori, stok, & foto",
-        confirmationWarning = "Seluruh master produk, kategori, riwayat mutasi stok, dan foto produk akan dihapus bersih. Riwayat transaksi lama dan buku kas tetap aman."
+        confirmationWarning = "Seluruh master produk, kategori, riwayat mutasi stok, rencana restock, dan foto produk akan dihapus bersih. Riwayat transaksi lama dan buku kas tetap aman."
     ),
     FINANCES(
         title = "Reset Catatan Kas & Keuangan",
