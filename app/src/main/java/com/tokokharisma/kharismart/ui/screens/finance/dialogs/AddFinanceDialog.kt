@@ -284,7 +284,14 @@ fun AddFinanceDialog(
                         value = if (categoryInput == "Lain-lain") "" else categoryInput,
                         onValueChange = { categoryInput = it },
                         label = { Text("Ketik Nama Kategori Kas") },
-                        placeholder = { Text("Contoh: Beli ATK kantor, Uang makan...") },
+                        placeholder = {
+                            Text(
+                                if (selectedTypeIndex == 0)
+                                    "Contoh: Beli ATK kantor, Uang makan..."
+                                else
+                                    "Contoh: Penjualan kardus/rongsok, Bonus supplier..."
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -335,7 +342,14 @@ fun AddFinanceDialog(
                     value = notesInput,
                     onValueChange = { notesInput = it },
                     label = { Text("Keterangan Tambahan (Opsional)") },
-                    placeholder = { Text("Contoh: Pembayaran token listrik bulan ini") },
+                    placeholder = {
+                        Text(
+                            if (selectedTypeIndex == 0)
+                                "Contoh: Pembayaran token listrik bulan ini"
+                            else
+                                "Contoh: Uang hasil penjualan kardus bekas minyak goreng"
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),

@@ -134,10 +134,11 @@ class DebtViewModel(
             )
             result.onSuccess {
                 SoundEffectHelper.playDebtRepaymentSuccess()
-                _successMessage.value = "Pembayaran piutang berhasil dicatat"
                 _selectedDebtForPayment.value = null
+                _successMessage.value = "Pembayaran piutang berhasil dicatat"
             }.onFailure { e ->
                 SoundEffectHelper.playErrorAlert()
+                _selectedDebtForPayment.value = null
                 _errorMessage.value = e.message ?: "Gagal memproses pembayaran piutang"
             }
         }
@@ -160,10 +161,11 @@ class DebtViewModel(
             )
             result.onSuccess {
                 SoundEffectHelper.playNewDebtRecorded()
-                _successMessage.value = "Piutang baru untuk '$customerName' berhasil dicatat"
                 _showAddManualDialog.value = false
+                _successMessage.value = "Piutang baru untuk '$customerName' berhasil dicatat"
             }.onFailure { e ->
                 SoundEffectHelper.playErrorAlert()
+                _showAddManualDialog.value = false
                 _errorMessage.value = e.message ?: "Gagal mencatat piutang"
             }
         }
@@ -183,10 +185,11 @@ class DebtViewModel(
                 dueDate = dueDate
             )
             result.onSuccess {
-                _successMessage.value = "Catatan piutang '$customerName' berhasil diperbarui"
                 _selectedDebtForEdit.value = null
+                _successMessage.value = "Catatan piutang '$customerName' berhasil diperbarui"
             }.onFailure { e ->
                 SoundEffectHelper.playErrorAlert()
+                _selectedDebtForEdit.value = null
                 _errorMessage.value = e.message ?: "Gagal memperbarui piutang"
             }
         }

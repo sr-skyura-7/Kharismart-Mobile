@@ -1,6 +1,6 @@
 package com.tokokharisma.kharismart.ui.screens.finance
 
-import android.widget.Toast
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -72,7 +73,9 @@ import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
+import com.tokokharisma.kharismart.ui.theme.StatusDangerText
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.ui.theme.StatusSafeText
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
@@ -122,11 +125,16 @@ fun FinanceScreen(
         }
     }
 
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = BackgroundWhite,
         topBar = {
             TopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = {
                     Column {
                         Text(
@@ -170,7 +178,7 @@ fun FinanceScreen(
                     IconButton(
                         onClick = {
                             if (uiState.records.isEmpty()) {
-                                Toast.makeText(context, "Tidak ada data kas untuk diekspor", Toast.LENGTH_SHORT).show()
+                                KharismartNotificationManager.showInfo("Tidak ada data kas untuk diekspor")
                             } else {
                                 val file = CsvExporter.exportFinanceToCsv(context, uiState.records)
                                 CsvExporter.shareCsvFile(context, file, "Ekspor Buku Kas (${uiState.monthDisplayLabel})")
@@ -205,142 +213,17 @@ fun FinanceScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp)
         ) {
-            // Month Navigator Bar (◀  Bulan Tahun  ▶)
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceVariant.copy(alpha = 0.5f)),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    IconButton(
-                        onClick = { viewModel.goToPreviousMonth() },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Bulan Sebelumnya",
-                            tint = TextPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { viewModel.goToCurrentMonth() }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarMonth,
-                            contentDescription = null,
-                            tint = OceanBluePrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = uiState.monthDisplayLabel,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = TextPrimary
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { viewModel.goToNextMonth() },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Bulan Berikutnya",
-                            tint = TextPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Quick Month Filter Shortcuts (Bulan Ini vs Semua Waktu)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val currentMonthStr = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
-                val isCurrentMonth = uiState.selectedMonthPrefix == currentMonthStr
-                val isAllTime = uiState.selectedMonthPrefix == null
-
-                FilterPeriodChip(
-                    label = "Bulan Ini",
-                    isSelected = isCurrentMonth,
-                    onClick = { viewModel.goToCurrentMonth() },
-                    modifier = Modifier.weight(1f)
-                )
-
-                FilterPeriodChip(
-                    label = "Semua Waktu",
-                    isSelected = isAllTime,
-                    onClick = { viewModel.selectAllTime() },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Finance Summary Card (Income, Expense, Net)
-            FinanceSummaryHeader(
-                monthLabel = uiState.monthDisplayLabel,
-                totalIncome = uiState.totalIncome,
-                totalExpense = uiState.totalExpense,
-                netBalance = uiState.netBalance,
-                allTimeNetBalance = uiState.allTimeNetBalance
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Type Filter Tabs (Semua, Pengeluaran, Pemasukan)
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                item {
-                    FinanceFilterChip(
-                        label = "Semua Catatan",
-                        isSelected = uiState.selectedFilter == "all",
-                        onClick = { viewModel.setFilter("all") }
-                    )
-                }
-                item {
-                    FinanceFilterChip(
-                        label = "Pengeluaran",
-                        isSelected = uiState.selectedFilter == "expense",
-                        activeColor = StatusDanger,
-                        onClick = { viewModel.setFilter("expense") }
-                    )
-                }
-                item {
-                    FinanceFilterChip(
-                        label = "Pemasukan Lain",
-                        isSelected = uiState.selectedFilter == "income",
-                        activeColor = StatusSafe,
-                        onClick = { viewModel.setFilter("income") }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Records List
+            // Records List with Dynamic Scrollable Summary & Filters
             if (uiState.records.isEmpty()) {
+                FinanceControlsHeader(uiState = uiState, viewModel = viewModel)
+                FinanceSummaryHeader(
+                    monthLabel = uiState.monthDisplayLabel,
+                    totalIncome = uiState.totalIncome,
+                    totalExpense = uiState.totalExpense,
+                    netBalance = uiState.netBalance,
+                    allTimeNetBalance = uiState.allTimeNetBalance
+                )
+                Spacer(modifier = Modifier.height(14.dp))
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -375,6 +258,18 @@ fun FinanceScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        item(span = { GridItemSpan(2) }) {
+                            FinanceControlsHeader(uiState = uiState, viewModel = viewModel)
+                        }
+                        item(span = { GridItemSpan(2) }) {
+                            FinanceSummaryHeader(
+                                monthLabel = uiState.monthDisplayLabel,
+                                totalIncome = uiState.totalIncome,
+                                totalExpense = uiState.totalExpense,
+                                netBalance = uiState.netBalance,
+                                allTimeNetBalance = uiState.allTimeNetBalance
+                            )
+                        }
                         items(uiState.records, key = { it.financeId }) { record ->
                             FinanceRecordCardItem(
                                 record = record,
@@ -390,6 +285,18 @@ fun FinanceScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        item {
+                            FinanceControlsHeader(uiState = uiState, viewModel = viewModel)
+                        }
+                        item {
+                            FinanceSummaryHeader(
+                                monthLabel = uiState.monthDisplayLabel,
+                                totalIncome = uiState.totalIncome,
+                                totalExpense = uiState.totalExpense,
+                                netBalance = uiState.netBalance,
+                                allTimeNetBalance = uiState.allTimeNetBalance
+                            )
+                        }
                         items(uiState.records, key = { it.financeId }) { record ->
                             FinanceRecordListItem(
                                 record = record,
@@ -413,6 +320,137 @@ fun FinanceScreen(
                 viewModel.addFinance(type, category, amount, date, notes)
             }
         )
+    }
+}
+
+@Composable
+private fun FinanceControlsHeader(
+    uiState: FinanceUiState,
+    viewModel: FinanceViewModel
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Month Navigator Bar (◀  Bulan Tahun  ▶)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceVariant.copy(alpha = 0.5f)),
+            border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(
+                    onClick = { viewModel.goToPreviousMonth() },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Bulan Sebelumnya",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { viewModel.goToCurrentMonth() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        tint = OceanBluePrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = uiState.monthDisplayLabel,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = TextPrimary
+                    )
+                }
+
+                IconButton(
+                    onClick = { viewModel.goToNextMonth() },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "Bulan Berikutnya",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Quick Month Filter Shortcuts (Bulan Ini vs Semua Waktu)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val currentMonthStr = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+            val isCurrentMonth = uiState.selectedMonthPrefix == currentMonthStr
+            val isAllTime = uiState.selectedMonthPrefix == null
+
+            FilterPeriodChip(
+                label = "Bulan Ini",
+                isSelected = isCurrentMonth,
+                onClick = { viewModel.goToCurrentMonth() },
+                modifier = Modifier.weight(1f)
+            )
+
+            FilterPeriodChip(
+                label = "Semua Waktu",
+                isSelected = isAllTime,
+                onClick = { viewModel.selectAllTime() },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Type Filter Tabs (Semua, Pengeluaran, Pemasukan)
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            item {
+                FinanceFilterChip(
+                    label = "Semua Catatan",
+                    isSelected = uiState.selectedFilter == "all",
+                    onClick = { viewModel.setFilter("all") }
+                )
+            }
+            item {
+                FinanceFilterChip(
+                    label = "Pengeluaran",
+                    isSelected = uiState.selectedFilter == "expense",
+                    activeColor = StatusDanger,
+                    onClick = { viewModel.setFilter("expense") }
+                )
+            }
+            item {
+                FinanceFilterChip(
+                    label = "Pemasukan Lain",
+                    isSelected = uiState.selectedFilter == "income",
+                    activeColor = StatusSafe,
+                    onClick = { viewModel.setFilter("income") }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
     }
 }
 
@@ -612,16 +650,17 @@ private fun FinanceRecordCardItem(
                     )
                 }
 
+                val badgeTextColor = if (isExpense) StatusDangerText else StatusSafeText
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = themeColor.copy(alpha = 0.12f)
+                    shape = RoundedCornerShape(6.dp),
+                    color = themeColor.copy(alpha = 0.14f)
                 ) {
                     Text(
                         text = if (isExpense) "KELUAR" else "MASUK",
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = themeColor,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        color = badgeTextColor,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -737,16 +776,17 @@ private fun FinanceRecordListItem(
                         fontSize = 13.5.sp,
                         color = TextPrimary
                     )
+                    val badgeTextColor = if (isExpense) StatusDangerText else StatusSafeText
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = themeColor.copy(alpha = 0.12f)
+                        shape = RoundedCornerShape(6.dp),
+                        color = themeColor.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = if (isExpense) "KELUAR" else "MASUK",
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = themeColor,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            color = badgeTextColor,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -762,7 +802,7 @@ private fun FinanceRecordListItem(
 
                 Text(
                     text = formatIsoToReadable(record.date),
-                    fontSize = 10.5.sp,
+                    fontSize = 11.5.sp,
                     color = TextSecondary
                 )
             }

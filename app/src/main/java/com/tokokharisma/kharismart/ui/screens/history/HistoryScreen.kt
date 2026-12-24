@@ -1,8 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.history
 
 import androidx.activity.compose.BackHandler
-
-import android.widget.Toast
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.TransactionRecord
 import com.tokokharisma.kharismart.domain.model.User
@@ -77,10 +77,14 @@ import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.PriveCapsuleBg
+import com.tokokharisma.kharismart.ui.theme.PriveCapsuleText
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.ui.theme.StatusSafeText
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
+import com.tokokharisma.kharismart.ui.theme.StatusWarningText
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
@@ -118,11 +122,16 @@ fun HistoryScreen(
         onNavigateBack()
     }
 
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = BackgroundWhite,
         topBar = {
             TopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = {
                     Column {
                         Text(
@@ -166,7 +175,7 @@ fun HistoryScreen(
                     IconButton(
                         onClick = {
                             if (uiState.transactions.isEmpty()) {
-                                Toast.makeText(context, "Tidak ada data transaksi untuk diekspor", Toast.LENGTH_SHORT).show()
+                                KharismartNotificationManager.showInfo("Tidak ada data transaksi untuk diekspor")
                             } else {
                                 val file = CsvExporter.exportTransactionsToCsv(context, uiState.transactions)
                                 CsvExporter.shareCsvFile(context, file, "Ekspor Riwayat Penjualan CSV")
@@ -190,126 +199,17 @@ fun HistoryScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp)
         ) {
-            // 1. Summary Header Card
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Card(
-                    modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, BorderStroke)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text("Jumlah Transaksi", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "${uiState.totalCount} Struk",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                    }
-                }
-
-                Card(
-                    modifier = Modifier.weight(1.2f),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, BorderStroke)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text("Total Omset Periode", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = uiState.totalRevenue.toRupiah(),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = OceanBluePrimary
-                        )
-                    }
-                }
-            }
-
-            // 2. Search Field
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = { viewModel.onSearchQueryChange(it) },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Cari nomor struk (TRX-...) atau catatan...", fontSize = 13.sp, color = TextSecondary) },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = TextSecondary)
-                },
-                trailingIcon = {
-                    if (uiState.searchQuery.isNotBlank()) {
-                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Hapus pencarian", tint = TextSecondary)
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = OceanBluePrimary,
-                    unfocusedBorderColor = BorderStroke
-                )
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 3. Period Filter Chips (Admin only per PRD 3.6)
-            if (currentUser.role == Role.ADMIN) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    HistoryPeriod.values().forEach { period ->
-                        val isSelected = uiState.selectedPeriod == period
-                        Surface(
-                            onClick = { viewModel.onPeriodChange(period) },
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (isSelected) OceanBluePrimary else SurfaceVariant,
-                            contentColor = if (isSelected) Color.White else TextPrimary,
-                            border = BorderStroke(1.dp, if (isSelected) OceanBluePrimary else BorderStroke)
-                        ) {
-                            Text(
-                                text = period.label,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else TextPrimary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                            )
-                        }
-                    }
-                }
-            } else {
-                // Informational banner for Cashier
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(SkyBlueContainer)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = OceanBlueDark, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Akun Kasir hanya dapat melihat riwayat struk penjualan hari ini.",
-                        fontSize = 11.sp,
-                        color = OceanBlueDark,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 4. Transaction List
+            // 3. Transaction List with Dynamic Scrollable Summary & Filters
             if (uiState.transactions.isEmpty()) {
+                HistoryControlsHeader(
+                    searchQuery = uiState.searchQuery,
+                    onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
+                    selectedPeriod = uiState.selectedPeriod,
+                    onPeriodChange = { viewModel.onPeriodChange(it) },
+                    isAdmin = currentUser.role == Role.ADMIN
+                )
+                HistorySummaryHeaderCard(uiState)
+                Spacer(modifier = Modifier.height(12.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -342,6 +242,18 @@ fun HistoryScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        item(span = { GridItemSpan(2) }) {
+                            HistoryControlsHeader(
+                                searchQuery = uiState.searchQuery,
+                                onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
+                                selectedPeriod = uiState.selectedPeriod,
+                                onPeriodChange = { viewModel.onPeriodChange(it) },
+                                isAdmin = currentUser.role == Role.ADMIN
+                            )
+                        }
+                        item(span = { GridItemSpan(2) }) {
+                            HistorySummaryHeaderCard(uiState)
+                        }
                         items(uiState.transactions, key = { it.transactionId }) { transaction ->
                             TransactionGridCardItem(
                                 transaction = transaction,
@@ -359,6 +271,18 @@ fun HistoryScreen(
                             .weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        item {
+                            HistoryControlsHeader(
+                                searchQuery = uiState.searchQuery,
+                                onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
+                                selectedPeriod = uiState.selectedPeriod,
+                                onPeriodChange = { viewModel.onPeriodChange(it) },
+                                isAdmin = currentUser.role == Role.ADMIN
+                            )
+                        }
+                        item {
+                            HistorySummaryHeaderCard(uiState)
+                        }
                         items(uiState.transactions, key = { it.transactionId }) { transaction ->
                             TransactionListItem(
                                 transaction = transaction,
@@ -380,6 +304,93 @@ fun HistoryScreen(
             transaction = tx,
             onDismiss = { viewModel.clearSelectedTransaction() }
         )
+    }
+}
+
+@Composable
+private fun HistoryControlsHeader(
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    selectedPeriod: HistoryPeriod,
+    onPeriodChange: (HistoryPeriod) -> Unit,
+    isAdmin: Boolean
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // 1. Search Field
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onSearchQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Cari nomor struk (TRX-...) atau catatan...", fontSize = 13.sp, color = TextSecondary) },
+            leadingIcon = {
+                Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = TextSecondary)
+            },
+            trailingIcon = {
+                if (searchQuery.isNotBlank()) {
+                    IconButton(onClick = { onSearchQueryChange("") }) {
+                        Icon(imageVector = Icons.Default.Clear, contentDescription = "Hapus pencarian", tint = TextSecondary)
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = OceanBluePrimary,
+                unfocusedBorderColor = BorderStroke
+            )
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // 2. Period Filter Chips (Admin only per PRD 3.6)
+        if (isAdmin) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HistoryPeriod.values().forEach { period ->
+                    val isSelected = selectedPeriod == period
+                    Surface(
+                        onClick = { onPeriodChange(period) },
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (isSelected) OceanBluePrimary else SurfaceVariant,
+                        contentColor = if (isSelected) Color.White else TextPrimary,
+                        border = BorderStroke(1.dp, if (isSelected) OceanBluePrimary else BorderStroke)
+                    ) {
+                        Text(
+                            text = period.label,
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) Color.White else TextPrimary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+        } else {
+            // Informational banner for Cashier
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(SkyBlueContainer)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = com.tokokharisma.kharismart.ui.theme.OceanBlueDark, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Akun Kasir hanya dapat melihat riwayat struk penjualan hari ini.",
+                    fontSize = 11.sp,
+                    color = com.tokokharisma.kharismart.ui.theme.OceanBlueDark,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
     }
 }
 
@@ -436,11 +447,11 @@ private fun TransactionCardItem(
 
                 // Payment Method Badge
                 val (methodBg, methodColor, methodText) = when (transaction.method.lowercase()) {
-                    "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafe, "TUNAI")
+                    "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafeText, "TUNAI")
                     "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
                     "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
-                    "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarning, "KREDIT")
-                    "prive" -> Triple(Color(0xFFF3E8FF), Color(0xFF7C3AED), "PRIVE")
+                    "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarningText, "KREDIT")
+                    "prive" -> Triple(PriveCapsuleBg, PriveCapsuleText, "PRIVE")
                     else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
                 }
                 Surface(
@@ -479,14 +490,14 @@ private fun TransactionCardItem(
                     )
                     Text(
                         text = "Kasir: ${transaction.cashierName.ifBlank { "Staff" }}",
-                        fontSize = 10.sp,
+                        fontSize = 11.5.sp,
                         color = TextSecondary
                     )
                 }
 
                 Column(horizontalAlignment = Alignment.End) {
                     if (transaction.method.lowercase() == "prive") {
-                        Text("Modal (HPP)", fontSize = 10.sp, color = TextSecondary)
+                        Text("Modal (HPP)", fontSize = 11.5.sp, color = TextSecondary)
                         Text(
                             text = transaction.totalCost.toRupiah(),
                             fontSize = 15.sp,
@@ -494,7 +505,7 @@ private fun TransactionCardItem(
                             color = Color(0xFF7C3AED)
                         )
                     } else {
-                        Text("Total Belanja", fontSize = 10.sp, color = TextSecondary)
+                        Text("Total Belanja", fontSize = 11.5.sp, color = TextSecondary)
                         Text(
                             text = transaction.total.toRupiah(),
                             fontSize = 15.sp,
@@ -531,11 +542,11 @@ private fun TransactionGridCardItem(
     onClick: () -> Unit
 ) {
     val (methodBg, methodColor, methodText) = when (transaction.method.lowercase()) {
-        "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafe, "TUNAI")
+        "cash" -> Triple(StatusSafe.copy(alpha = 0.14f), StatusSafeText, "TUNAI")
         "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
         "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
-        "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarning, "KREDIT")
-        "prive" -> Triple(Color(0xFFF3E8FF), Color(0xFF7C3AED), "PRIVE")
+        "credit" -> Triple(StatusWarning.copy(alpha = 0.16f), StatusWarningText, "KREDIT")
+        "prive" -> Triple(PriveCapsuleBg, PriveCapsuleText, "PRIVE")
         else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
     }
 
@@ -574,15 +585,16 @@ private fun TransactionGridCardItem(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(6.dp),
                     color = methodBg,
                     contentColor = methodColor
                 ) {
                     Text(
                         text = methodText,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        color = methodColor,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                     )
                 }
             }
@@ -591,7 +603,7 @@ private fun TransactionGridCardItem(
 
             Text(
                 text = transaction.receiptNo,
-                fontSize = 12.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 maxLines = 1,
@@ -600,7 +612,7 @@ private fun TransactionGridCardItem(
 
             Text(
                 text = transaction.date.toFormattedDate(),
-                fontSize = 10.sp,
+                fontSize = 11.5.sp,
                 color = TextSecondary,
                 maxLines = 1
             )
@@ -610,7 +622,7 @@ private fun TransactionGridCardItem(
             val totalQty = transaction.items.sumOf { it.quantity }
             Text(
                 text = "$totalQty barang • Kasir: ${transaction.cashierName.ifBlank { "Staff" }}",
-                fontSize = 10.sp,
+                fontSize = 11.5.sp,
                 color = TextSecondary,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -621,10 +633,10 @@ private fun TransactionGridCardItem(
             Spacer(modifier = Modifier.height(6.dp))
 
             val displayAmount = if (transaction.method.lowercase() == "prive") transaction.totalCost else transaction.total
-            val displayColor = if (transaction.method.lowercase() == "prive") Color(0xFF7C3AED) else OceanBluePrimary
+            val displayColor = if (transaction.method.lowercase() == "prive") PriveCapsuleText else OceanBluePrimary
             Text(
                 text = displayAmount.toRupiah(),
-                fontSize = 13.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = displayColor,
                 maxLines = 1,
@@ -633,7 +645,8 @@ private fun TransactionGridCardItem(
 
             Text(
                 text = "Ketuk untuk struk",
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
                 color = TextSecondary
             )
         }
@@ -649,8 +662,8 @@ private fun TransactionListItem(
         "cash" -> Triple(StatusSafe.copy(alpha = 0.12f), StatusSafe, "TUNAI")
         "debit" -> Triple(SkyBlueContainer, OceanBluePrimary, "DEBIT")
         "qris" -> Triple(SkyBlueContainer, OceanBluePrimary, "QRIS")
-        "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarning, "KREDIT")
-        "prive" -> Triple(Color(0xFFF3E8FF), Color(0xFF7C3AED), "PRIVE")
+        "credit" -> Triple(StatusWarning.copy(alpha = 0.15f), StatusWarningText, "KREDIT")
+        "prive" -> Triple(PriveCapsuleBg, PriveCapsuleText, "PRIVE")
         else -> Triple(SurfaceVariant, TextPrimary, transaction.method.uppercase())
     }
 
@@ -694,15 +707,16 @@ private fun TransactionListItem(
                         color = TextPrimary
                     )
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = RoundedCornerShape(6.dp),
                         color = methodBg,
                         contentColor = methodColor
                     ) {
                         Text(
                             text = methodText,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            color = methodColor,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -710,7 +724,7 @@ private fun TransactionListItem(
                 val totalQty = transaction.items.sumOf { it.quantity }
                 Text(
                     text = "${transaction.date.toFormattedDate()} • $totalQty barang",
-                    fontSize = 11.sp,
+                    fontSize = 11.5.sp,
                     color = TextSecondary
                 )
             }
@@ -719,7 +733,7 @@ private fun TransactionListItem(
 
             Column(horizontalAlignment = Alignment.End) {
                 val displayAmount = if (transaction.method.lowercase() == "prive") transaction.totalCost else transaction.total
-                val displayColor = if (transaction.method.lowercase() == "prive") Color(0xFF7C3AED) else OceanBluePrimary
+                val displayColor = if (transaction.method.lowercase() == "prive") PriveCapsuleText else OceanBluePrimary
                 Text(
                     text = displayAmount.toRupiah(),
                     fontSize = 13.5.sp,
@@ -728,11 +742,57 @@ private fun TransactionListItem(
                 )
                 Text(
                     text = "Lihat struk",
-                    fontSize = 10.5.sp,
+                    fontSize = 11.5.sp,
                     color = TextSecondary
                 )
             }
         }
         HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), thickness = 0.8.dp)
+    }
+}
+
+@Composable
+private fun HistorySummaryHeaderCard(uiState: HistoryUiState) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Card(
+            modifier = Modifier.weight(1f),
+            colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, BorderStroke)
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text("Jumlah Transaksi", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "${uiState.totalCount} Struk",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
+        }
+
+        Card(
+            modifier = Modifier.weight(1.2f),
+            colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, BorderStroke)
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text("Total Omset Periode", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = uiState.totalRevenue.toRupiah(),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = OceanBluePrimary
+                )
+            }
+        }
     }
 }

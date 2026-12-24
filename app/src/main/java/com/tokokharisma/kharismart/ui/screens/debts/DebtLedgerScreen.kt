@@ -1,8 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.debts
 
 import androidx.activity.compose.BackHandler
-
-import android.widget.Toast
+import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -99,7 +99,9 @@ import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
+import com.tokokharisma.kharismart.ui.theme.StatusDangerText
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.ui.theme.StatusSafeText
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
@@ -157,11 +159,16 @@ fun DebtLedgerScreen(
         }
     }
 
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = BackgroundWhite,
         topBar = {
             TopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = {
                     Column {
                         Text(
@@ -205,7 +212,7 @@ fun DebtLedgerScreen(
                     IconButton(
                         onClick = {
                             if (uiState.debts.isEmpty()) {
-                                Toast.makeText(context, "Tidak ada data piutang untuk diekspor", Toast.LENGTH_SHORT).show()
+                                KharismartNotificationManager.showInfo("Tidak ada data piutang untuk diekspor")
                             } else {
                                 val file = CsvExporter.exportDebtsToCsv(context, uiState.debts)
                                 CsvExporter.shareCsvFile(context, file, "Ekspor Buku Piutang CSV")
@@ -247,138 +254,16 @@ fun DebtLedgerScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp)
         ) {
-            // 1. Summary Cards
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Card(
-                    modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, BorderStroke)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = StatusWarning,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Sisa Piutang Aktif", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = uiState.totalRemainingReceivables.toRupiah(),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (uiState.totalRemainingReceivables > 0) StatusDanger else StatusSafe
-                        )
-                        Text(
-                            text = "Belum terlunasi",
-                            fontSize = 10.sp,
-                            color = TextSecondary
-                        )
-                    }
-                }
-
-                Card(
-                    modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, BorderStroke)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = StatusSafe,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Total Terbayar", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = uiState.totalCollected.toRupiah(),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = StatusSafe
-                        )
-                        Text(
-                            text = "Sudah masuk kas",
-                            fontSize = 10.sp,
-                            color = TextSecondary
-                        )
-                    }
-                }
-            }
-
-            // 2. Search Field
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = { viewModel.onSearchQueryChange(it) },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Cari nama pelanggan...", fontSize = 13.sp, color = TextSecondary) },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = TextSecondary)
-                },
-                trailingIcon = {
-                    if (uiState.searchQuery.isNotBlank()) {
-                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Hapus pencarian", tint = TextSecondary)
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = OceanBluePrimary,
-                    unfocusedBorderColor = BorderStroke
-                )
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 3. Status Filter Chips (using clean Surface)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DebtStatusFilter.values().forEach { filter ->
-                    val isSelected = uiState.statusFilter == filter
-                    val activeColor = when (filter) {
-                        DebtStatusFilter.ALL -> OceanBluePrimary
-                        DebtStatusFilter.UNPAID -> StatusWarning
-                        DebtStatusFilter.PAID -> StatusSafe
-                    }
-                    Surface(
-                        onClick = { viewModel.onStatusFilterChange(filter) },
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isSelected) activeColor else SurfaceVariant,
-                        contentColor = if (isSelected) Color.White else TextPrimary,
-                        border = BorderStroke(1.dp, if (isSelected) activeColor else BorderStroke)
-                    ) {
-                        Text(
-                            text = filter.label,
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) Color.White else TextPrimary,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 4. Debt List
+            // 3. Debt List with Dynamic Scrollable Summary & Filters
             if (uiState.debts.isEmpty()) {
+                DebtControlsHeader(
+                    searchQuery = uiState.searchQuery,
+                    onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
+                    statusFilter = uiState.statusFilter,
+                    onStatusFilterChange = { viewModel.onStatusFilterChange(it) }
+                )
+                DebtSummaryCards(uiState)
+                Spacer(modifier = Modifier.height(14.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -411,6 +296,17 @@ fun DebtLedgerScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        item(span = { GridItemSpan(2) }) {
+                            DebtControlsHeader(
+                                searchQuery = uiState.searchQuery,
+                                onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
+                                statusFilter = uiState.statusFilter,
+                                onStatusFilterChange = { viewModel.onStatusFilterChange(it) }
+                            )
+                        }
+                        item(span = { GridItemSpan(2) }) {
+                            DebtSummaryCards(uiState)
+                        }
                         items(uiState.debts, key = { it.debtId }) { debt ->
                             DebtGridCardItem(
                                 debt = debt,
@@ -444,6 +340,17 @@ fun DebtLedgerScreen(
                             .weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        item {
+                            DebtControlsHeader(
+                                searchQuery = uiState.searchQuery,
+                                onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
+                                statusFilter = uiState.statusFilter,
+                                onStatusFilterChange = { viewModel.onStatusFilterChange(it) }
+                            )
+                        }
+                        item {
+                            DebtSummaryCards(uiState)
+                        }
                         items(uiState.debts, key = { it.debtId }) { debt ->
                             DebtListItem(
                                 debt = debt,
@@ -646,20 +553,20 @@ private fun DebtCardItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Total Tagihan", fontSize = 10.sp, color = TextSecondary)
+                    Text("Total Tagihan", fontSize = 11.5.sp, color = TextSecondary)
                     Text(debt.totalAmount.toRupiah(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Terbayar", fontSize = 10.sp, color = TextSecondary)
-                    Text(debt.paidAmount.toRupiah(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = StatusSafe)
+                    Text("Terbayar", fontSize = 11.5.sp, color = TextSecondary)
+                    Text(debt.paidAmount.toRupiah(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = StatusSafeText)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Sisa Piutang", fontSize = 10.sp, color = TextSecondary)
+                    Text("Sisa Piutang", fontSize = 11.5.sp, color = TextSecondary)
                     Text(
                         debt.remainingAmount.toRupiah(),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (debt.isPaid) StatusSafe else StatusDanger
+                        color = if (debt.isPaid) StatusSafeText else StatusDangerText
                     )
                 }
             }
@@ -756,15 +663,16 @@ private fun DebtGridCardItem(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = if (debt.isPaid) StatusSafe.copy(alpha = 0.12f) else StatusDanger.copy(alpha = 0.12f),
-                    contentColor = if (debt.isPaid) StatusSafe else StatusDanger
+                    shape = RoundedCornerShape(6.dp),
+                    color = if (debt.isPaid) StatusSafe.copy(alpha = 0.14f) else StatusDanger.copy(alpha = 0.14f),
+                    contentColor = if (debt.isPaid) StatusSafeText else StatusDangerText
                 ) {
                     Text(
                         text = if (debt.isPaid) "LUNAS" else "BELUM",
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        color = if (debt.isPaid) StatusSafeText else StatusDangerText,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -878,6 +786,76 @@ private fun DebtGridCardItem(
 }
 
 @Composable
+private fun DebtControlsHeader(
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    statusFilter: DebtStatusFilter,
+    onStatusFilterChange: (DebtStatusFilter) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // 1. Search Field
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onSearchQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Cari nama pelanggan...", fontSize = 13.sp, color = TextSecondary) },
+            leadingIcon = {
+                Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = TextSecondary)
+            },
+            trailingIcon = {
+                if (searchQuery.isNotBlank()) {
+                    IconButton(onClick = { onSearchQueryChange("") }) {
+                        Icon(imageVector = Icons.Default.Clear, contentDescription = "Hapus pencarian", tint = TextSecondary)
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = OceanBluePrimary,
+                unfocusedBorderColor = BorderStroke
+            )
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // 2. Status Filter Chips (using clean Surface)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            DebtStatusFilter.values().forEach { filter ->
+                val isSelected = statusFilter == filter
+                val activeColor = when (filter) {
+                    DebtStatusFilter.ALL -> OceanBluePrimary
+                    DebtStatusFilter.UNPAID -> StatusWarning
+                    DebtStatusFilter.PAID -> StatusSafe
+                }
+                Surface(
+                    onClick = { onStatusFilterChange(filter) },
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isSelected) activeColor else SurfaceVariant,
+                    contentColor = if (isSelected) Color.White else TextPrimary,
+                    border = BorderStroke(1.dp, if (isSelected) activeColor else BorderStroke)
+                ) {
+                    Text(
+                        text = filter.label,
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) Color.White else TextPrimary,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+    }
+}
+
+@Composable
 private fun DebtListItem(
     debt: Debt,
     canDeleteManual: Boolean,
@@ -929,15 +907,16 @@ private fun DebtListItem(
                         color = TextPrimary
                     )
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = if (debt.isPaid) StatusSafe.copy(alpha = 0.12f) else StatusDanger.copy(alpha = 0.12f),
-                        contentColor = if (debt.isPaid) StatusSafe else StatusDanger
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (debt.isPaid) StatusSafe.copy(alpha = 0.14f) else StatusDanger.copy(alpha = 0.14f),
+                        contentColor = if (debt.isPaid) StatusSafeText else StatusDangerText
                     ) {
                         Text(
                             text = if (debt.isPaid) "LUNAS" else "BELUM LUNAS",
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            color = if (debt.isPaid) StatusSafeText else StatusDangerText,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -945,7 +924,7 @@ private fun DebtListItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = if (debt.isFromPos) "Kasir" else "Manual",
-                        fontSize = 10.5.sp,
+                        fontSize = 11.5.sp,
                         color = if (debt.isFromPos) OceanBluePrimary else TextSecondary
                     )
                     if (!debt.dueDate.isNullOrBlank()) {
@@ -1022,5 +1001,79 @@ private fun DebtListItem(
             }
         }
         HorizontalDivider(color = BorderStroke.copy(alpha = 0.5f), thickness = 0.8.dp)
+    }
+}
+
+@Composable
+private fun DebtSummaryCards(uiState: DebtUiState) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Card(
+            modifier = Modifier.weight(1f),
+            colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, BorderStroke)
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = StatusWarning,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Sisa Piutang", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = uiState.totalRemainingReceivables.toRupiah(),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (uiState.totalRemainingReceivables > 0) StatusDanger else StatusSafe
+                )
+                Text(
+                    text = "Belum terlunasi",
+                    fontSize = 10.sp,
+                    color = TextSecondary
+                )
+            }
+        }
+
+        Card(
+            modifier = Modifier.weight(1f),
+            colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, BorderStroke)
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = StatusSafe,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Total Terbayar", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = uiState.totalCollected.toRupiah(),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = StatusSafe
+                )
+                Text(
+                    text = "Sudah masuk kas",
+                    fontSize = 10.sp,
+                    color = TextSecondary
+                )
+            }
+        }
     }
 }

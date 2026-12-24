@@ -155,6 +155,7 @@ class FinanceViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isAddDialogOpen = false,
                             errorMessage = error.message ?: "Gagal mencatat transaksi kas"
                         )
                     }
