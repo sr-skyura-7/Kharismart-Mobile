@@ -63,6 +63,8 @@ import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.LocalBottomBarVisibility
 import com.tokokharisma.kharismart.ui.screens.analytics.CategoryRevenueScreen
 import com.tokokharisma.kharismart.ui.screens.analytics.CategoryRevenueViewModel
+import com.tokokharisma.kharismart.ui.screens.closing.BookClosingScreen
+import com.tokokharisma.kharismart.ui.screens.closing.BookClosingViewModel
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardScreen
 import com.tokokharisma.kharismart.ui.screens.dashboard.DashboardViewModel
 import com.tokokharisma.kharismart.ui.screens.debts.DebtLedgerScreen
@@ -407,6 +409,7 @@ fun KharismartNavGraph(
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) { launchSingleTop = true } },
                     onNavigateToRestockPlanner = { navController.navigate(Screen.RestockPlanner.route) { launchSingleTop = true } },
                     onNavigateToCategoryRevenue = { navController.navigate(Screen.CategoryRevenue.route) { launchSingleTop = true } },
+                    onNavigateToBookClosing = { navController.navigate(Screen.BookClosing.route) { launchSingleTop = true } },
                     onLockApp = {
                         lockAndResetApp()
                     }
@@ -437,7 +440,8 @@ fun KharismartNavGraph(
                     onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
                     onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
                     onNavigateToDebtLedger = { navController.navigate(Screen.DebtLedger.route) { launchSingleTop = true } },
-                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) }
+                    onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
+                    onNavigateToBookClosing = { navController.navigate(Screen.BookClosing.route) { launchSingleTop = true } }
                 )
             }
         }
@@ -767,6 +771,23 @@ fun KharismartNavGraph(
                 CategoryRevenueScreen(
                     viewModel = categoryViewModel,
                     currentUser = user,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+        }
+
+        composable(Screen.BookClosing.route) {
+            val user = currentUser
+            if (user == null) {
+                LaunchedEffect(Unit) {
+                    lockAndResetApp()
+                }
+            } else {
+                val closingViewModel: BookClosingViewModel = viewModel {
+                    BookClosingViewModel(app.bookClosingRepository)
+                }
+                BookClosingScreen(
+                    viewModel = closingViewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

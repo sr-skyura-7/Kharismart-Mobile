@@ -9,6 +9,8 @@ import android.print.PrintManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
+import com.tokokharisma.kharismart.domain.model.BookClosing
+import com.tokokharisma.kharismart.domain.model.ClosingDifferenceStatus
 import com.tokokharisma.kharismart.domain.model.TransactionRecord
 import com.tokokharisma.kharismart.utils.ext.toFormattedDate
 import com.tokokharisma.kharismart.utils.ext.toRupiah
@@ -361,6 +363,223 @@ object ReceiptPrinter {
 
             appendLine(divider)
             appendLine(footerText)
+            appendLine("Kharismart POS")
+        }
+    }
+
+    /**
+     * Prints a Daily Book Closing summary receipt via Android PrintManager.
+     */
+    fun printDailyClosing(
+        context: Context,
+        closing: BookClosing,
+        storeName: String = "TOKO KHARISMA",
+        storeAddress: String = "Jl. Raya Kharisma • POS Kharismart"
+    ) {
+        val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+        if (printManager == null) {
+            KharismartNotificationManager.showError("Layanan cetak tidak didukung di perangkat ini")
+            return
+        }
+
+        Handler(Looper.getMainLooper()).post {
+            try {
+                val htmlContent = generateDailyClosingHtml(
+                    closing = closing,
+                    storeName = storeName,
+                    storeAddress = storeAddress
+                )
+
+                val webView = WebView(context.applicationContext)
+                webView.webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        val jobName = "TutupBuku_${closing.periodDate}"
+                        val printAdapter = webView.createPrintDocumentAdapter(jobName)
+
+                        val printAttributes = PrintAttributes.Builder()
+                            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                            .setResolution(PrintAttributes.Resolution("thermal_print", "Thermal", 203, 203))
+                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                            .build()
+
+                        printManager.print(jobName, printAdapter, printAttributes)
+                    }
+                }
+
+                webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
+            } catch (e: Exception) {
+                KharismartNotificationManager.showError("Gagal mencetak rekap tutup buku: ${e.message}")
+            }
+        }
+    }
+
+    fun generateDailyClosingHtml(
+        closing: BookClosing,
+        storeName: String = "TOKO KHARISMA",
+        storeAddress: String = "Jl. Raya Kharisma • POS Kharismart"
+    ): String {
+        val diffLabel = when (closing.differenceStatus) {
+            ClosingDifferenceStatus.MATCH -> "SESUAI"
+            ClosingDifferenceStatus.SHORTAGE -> "KURANG"
+            ClosingDifferenceStatus.SURPLUS -> "LEBIH"
+        }
+        val diffColor = when (closing.differenceStatus) {
+            ClosingDifferenceStatus.MATCH -> "#2E7D32"
+            ClosingDifferenceStatus.SHORTAGE -> "#D32F2F"
+            ClosingDifferenceStatus.SURPLUS -> "#1565C0"
+        }
+        val isMonthly = closing.periodType == "monthly"
+        val reportTitle = if (isMonthly) "REKAP TUTUP BUKU BULANAN" else "REKAP TUTUP BUKU HARIAN"
+        val periodLabel = if (isMonthly) "Bulan Buku" else "Tanggal Buku"
+        val receivablesRow = if (isMonthly) {
+            "<tr><td>Piutang Beredar</td><td style=\"text-align:right;\">${closing.receivablesSnapshot.toRupiah()}</td></tr>"
+        } else ""
+        val statusLabel = if (closing.isLocked) "TERKUNCI" else "DIBUKA ULANG"
+        val reopenedHtml = if (!closing.reopenedReason.isNullOrBlank()) {
+            "<div style=\"margin-top:4px;font-size:10px;color:#b45309;\">Riwayat Buka Kunci: ${closing.reopenedReason}</div>"
+        } else ""
+        val debitRow = if (closing.debitSales > 0L) {
+            "<tr><td>Penjualan Debit</td><td style=\"text-align:right;\">${closing.debitSales.toRupiah()}</td></tr>"
+        } else ""
+        val priveRow = if (closing.priveTotal > 0L) {
+            "<tr><td>Prive (Non-Kas)</td><td style=\"text-align:right;\">${closing.priveTotal.toRupiah()}</td></tr>"
+        } else ""
+        val notesHtml = if (!closing.notes.isNullOrBlank()) {
+            "<div style=\"margin-top:6px;font-size:11px;font-style:italic;\">Catatan: ${closing.notes}</div>"
+        } else ""
+
+        return """
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                body { font-family: 'Courier New', Courier, monospace; font-size: 12px; color: #000; margin: 0; padding: 8px; max-width: 380px; }
+                .header { text-align: center; margin-bottom: 8px; }
+                .store-name { font-size: 16px; font-weight: bold; }
+                .divider { border-top: 1px dashed #000; margin: 6px 0; }
+                table { width: 100%; border-collapse: collapse; }
+                td { padding: 2px 0; }
+                .bold { font-weight: bold; }
+                .section { font-weight: bold; margin-top: 6px; font-size: 11px; text-transform: uppercase; }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <div class="store-name">$storeName</div>
+                <div style="font-size:11px;">$storeAddress</div>
+                <div style="font-weight:bold;margin-top:4px;">$reportTitle</div>
+            </div>
+            <div class="divider"></div>
+            <table>
+                <tr><td>$periodLabel</td><td style="text-align:right;" class="bold">${closing.periodDate}</td></tr>
+                <tr><td>Status</td><td style="text-align:right;" class="bold">$statusLabel</td></tr>
+                <tr><td>Ditutup Oleh</td><td style="text-align:right;">${closing.closedByName}</td></tr>
+                <tr><td>Waktu Tutup</td><td style="text-align:right;">${closing.closedAt.toFormattedDate()}</td></tr>
+                <tr><td>Jumlah Transaksi</td><td style="text-align:right;">${closing.transactionCount} trx</td></tr>
+            </table>
+            <div class="divider"></div>
+            <div class="section">Arus Kas Tunai (Laci)</div>
+            <table>
+                <tr><td>Modal Awal Laci</td><td style="text-align:right;">${closing.openingCash.toRupiah()}</td></tr>
+                <tr><td>+ Penjualan Tunai</td><td style="text-align:right;">${closing.cashSales.toRupiah()}</td></tr>
+                <tr><td>+ Bayar Utang Tunai</td><td style="text-align:right;">${closing.cashDebtPayments.toRupiah()}</td></tr>
+                <tr><td>+ Pemasukan Lain</td><td style="text-align:right;">${closing.incomeTotal.toRupiah()}</td></tr>
+                <tr><td>- Pengeluaran Kas</td><td style="text-align:right;">${closing.expenseTotal.toRupiah()}</td></tr>
+                <tr><td>- Biaya Restok</td><td style="text-align:right;">${closing.restockTotal.toRupiah()}</td></tr>
+            </table>
+            <div class="divider"></div>
+            <table>
+                <tr class="bold"><td>Uang Seharusnya</td><td style="text-align:right;">${closing.expectedCash.toRupiah()}</td></tr>
+                <tr class="bold"><td>Uang Fisik Laci</td><td style="text-align:right;">${closing.actualCash.toRupiah()}</td></tr>
+                <tr class="bold" style="color:$diffColor;"><td>Selisih ($diffLabel)</td><td style="text-align:right;">${closing.cashDifference.toRupiah()}</td></tr>
+            </table>
+            <div class="divider"></div>
+            <div class="section">Non-Tunai &amp; Lainnya</div>
+            <table>
+                <tr><td>Penjualan QRIS</td><td style="text-align:right;">${closing.qrisSales.toRupiah()}</td></tr>
+                <tr><td>Bayar Utang QRIS</td><td style="text-align:right;">${closing.qrisDebtPayments.toRupiah()}</td></tr>
+                $debitRow
+                <tr><td>Kredit / Kasbon Baru</td><td style="text-align:right;">${closing.creditSales.toRupiah()}</td></tr>
+                $receivablesRow
+                $priveRow
+            </table>
+            <div class="divider"></div>
+            <table>
+                <tr><td>Laba Kotor</td><td style="text-align:right;">${closing.grossProfit.toRupiah()}</td></tr>
+                <tr class="bold"><td>Laba Bersih</td><td style="text-align:right;">${closing.netProfit.toRupiah()}</td></tr>
+            </table>
+            $notesHtml
+            $reopenedHtml
+            <div class="divider"></div>
+            <div style="text-align:center;font-size:10px;color:#555;">Arsip Resmi Kharismart POS</div>
+        </body>
+        </html>
+        """.trimIndent()
+    }
+
+    fun generateDailyClosingPlainText(
+        closing: BookClosing,
+        storeName: String = "TOKO KHARISMA"
+    ): String {
+        val width = 32
+        fun padLine(left: String, right: String): String {
+            val spaceCount = (width - left.length - right.length).coerceAtLeast(1)
+            return left + " ".repeat(spaceCount) + right
+        }
+        val divider = "-".repeat(width)
+        val diffLabel = when (closing.differenceStatus) {
+            ClosingDifferenceStatus.MATCH -> "SESUAI"
+            ClosingDifferenceStatus.SHORTAGE -> "KURANG"
+            ClosingDifferenceStatus.SURPLUS -> "LEBIH"
+        }
+
+        val isMonthly = closing.periodType == "monthly"
+        val reportTitle = if (isMonthly) "REKAP TUTUP BUKU BULANAN" else "REKAP TUTUP BUKU HARIAN"
+        val statusLabel = if (closing.isLocked) "TERKUNCI" else "DIBUKA ULANG"
+
+        return buildString {
+            appendLine(storeName)
+            appendLine(reportTitle)
+            appendLine(divider)
+            appendLine(padLine(if (isMonthly) "Bulan:" else "Tanggal:", closing.periodDate))
+            appendLine(padLine("Status:", statusLabel))
+            appendLine(padLine("Admin:", closing.closedByName))
+            appendLine(padLine("Transaksi:", "${closing.transactionCount} trx"))
+            appendLine(divider)
+            appendLine(padLine("Modal Awal:", closing.openingCash.toRupiah()))
+            appendLine(padLine("+ Jual Tunai:", closing.cashSales.toRupiah()))
+            appendLine(padLine("+ Utang Tunai:", closing.cashDebtPayments.toRupiah()))
+            appendLine(padLine("+ Masuk Lain:", closing.incomeTotal.toRupiah()))
+            appendLine(padLine("- Pengeluaran:", closing.expenseTotal.toRupiah()))
+            appendLine(padLine("- Restok:", closing.restockTotal.toRupiah()))
+            appendLine(divider)
+            appendLine(padLine("Seharusnya:", closing.expectedCash.toRupiah()))
+            appendLine(padLine("Fisik Laci:", closing.actualCash.toRupiah()))
+            appendLine(padLine("Selisih ($diffLabel):", closing.cashDifference.toRupiah()))
+            appendLine(divider)
+            appendLine(padLine("QRIS (Jual):", closing.qrisSales.toRupiah()))
+            appendLine(padLine("QRIS (Utang):", closing.qrisDebtPayments.toRupiah()))
+            if (closing.debitSales > 0L) {
+                appendLine(padLine("Debit:", closing.debitSales.toRupiah()))
+            }
+            appendLine(padLine("Kasbon Baru:", closing.creditSales.toRupiah()))
+            if (isMonthly) {
+                appendLine(padLine("Piutang Akhir:", closing.receivablesSnapshot.toRupiah()))
+            }
+            if (closing.priveTotal > 0L) {
+                appendLine(padLine("Prive:", closing.priveTotal.toRupiah()))
+            }
+            appendLine(divider)
+            appendLine(padLine("Laba Kotor:", closing.grossProfit.toRupiah()))
+            appendLine(padLine("Laba Bersih:", closing.netProfit.toRupiah()))
+            if (!closing.notes.isNullOrBlank()) {
+                appendLine("Catatan: ${closing.notes}")
+            }
+            if (!closing.reopenedReason.isNullOrBlank()) {
+                appendLine("Buka Kunci: ${closing.reopenedReason}")
+            }
+            appendLine(divider)
             appendLine("Kharismart POS")
         }
     }

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Payments
@@ -97,6 +98,7 @@ fun StoreMenuScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToRestockPlanner: () -> Unit = {},
     onNavigateToCategoryRevenue: () -> Unit = {},
+    onNavigateToBookClosing: () -> Unit = {},
     onLockApp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -332,6 +334,16 @@ fun StoreMenuScreen(
                                     "Kelola tempo & pelunasan pelanggan",
                                 badgeText = if (receivables > 0) "Ada Tagihan" else null,
                                 onClick = onNavigateToDebtLedger
+                            )
+
+                            HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), thickness = 0.8.dp)
+
+                            // Tutup Buku & Kunci Periode (wajib PIN Admin untuk menyimpan/membuka kunci)
+                            FullPageMenuItem(
+                                icon = Icons.Default.EventAvailable,
+                                title = "Tutup Buku & Kunci Periode",
+                                subtitle = "Rekap harian, bulanan, & arsip kas (wajib PIN Admin)",
+                                onClick = onNavigateToBookClosing
                             )
 
                             if (currentUser.role == Role.ADMIN) {

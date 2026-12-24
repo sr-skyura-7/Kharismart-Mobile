@@ -1,5 +1,7 @@
 package com.tokokharisma.kharismart.data.repository
 
+import com.tokokharisma.kharismart.data.local.PeriodLockGuard
+import com.tokokharisma.kharismart.data.local.dao.BookClosingDao
 import com.tokokharisma.kharismart.data.local.dao.FinanceDao
 import com.tokokharisma.kharismart.data.local.entity.FinanceEntity
 import com.tokokharisma.kharismart.domain.model.FinanceRecord
@@ -8,7 +10,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class FinanceRepositoryImpl(
-    private val financeDao: FinanceDao
+    private val financeDao: FinanceDao,
+    private val bookClosingDao: BookClosingDao? = null
 ) : FinanceRepository {
 
     override fun getAllFinance(): Flow<List<FinanceRecord>> {
@@ -71,6 +74,8 @@ class FinanceRepositoryImpl(
                 return Result.failure(IllegalArgumentException("Nominal harus lebih besar dari Rp 0"))
             }
 
+            PeriodLockGuard.requireUnlocked(bookClosingDao, date, "menambah catatan buku kas")
+
             val entity = FinanceEntity(
                 type = cleanType,
                 category = cleanCategory,
@@ -88,6 +93,9 @@ class FinanceRepositoryImpl(
 
     override suspend fun deleteFinance(financeId: Long): Result<Unit> {
         return try {
+            val existing = financeDao.getFinanceById(financeId)
+                ?: return Result.failure(IllegalArgumentException("Data keuangan tidak ditemukan"))
+            PeriodLockGuard.requireUnlocked(bookClosingDao, existing.date, "menghapus catatan buku kas")
             val affected = financeDao.deleteFinance(financeId)
             if (affected > 0) {
                 Result.success(Unit)

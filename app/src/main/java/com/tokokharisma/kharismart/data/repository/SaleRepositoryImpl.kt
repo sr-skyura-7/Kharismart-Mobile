@@ -2,6 +2,8 @@ package com.tokokharisma.kharismart.data.repository
 
 import androidx.room.withTransaction
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
+import com.tokokharisma.kharismart.data.local.PeriodLockGuard
+import com.tokokharisma.kharismart.data.local.dao.BookClosingDao
 import com.tokokharisma.kharismart.data.local.dao.DebtDao
 import com.tokokharisma.kharismart.data.local.dao.ProductDao
 import com.tokokharisma.kharismart.data.local.dao.StockMovementDao
@@ -32,7 +34,8 @@ class SaleRepositoryImpl(
     private val productDao: ProductDao,
     private val transactionDao: TransactionDao,
     private val stockMovementDao: StockMovementDao,
-    private val debtDao: DebtDao
+    private val debtDao: DebtDao,
+    private val bookClosingDao: BookClosingDao? = null
 ) : SaleRepository {
 
     override fun getActiveProducts(): Flow<List<Product>> {
@@ -102,6 +105,8 @@ class SaleRepositoryImpl(
             if (validMethod == "credit" && customerName.isNullOrBlank()) {
                 return Result.failure(IllegalArgumentException("Nama pelanggan wajib diisi untuk transaksi kredit/hutang"))
             }
+
+            PeriodLockGuard.requireUnlocked(bookClosingDao, Date().toIsoDateString(), "membuat transaksi baru")
 
             // Atomic Room Transaction
             val record = database.withTransaction {

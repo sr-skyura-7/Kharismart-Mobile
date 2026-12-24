@@ -21,4 +21,11 @@ interface DebtPaymentDao {
 
     @Query("SELECT SUM(amount) FROM debt_payments")
     fun getTotalPayments(): Flow<Long?>
+
+    @Query("""
+        SELECT COALESCE(SUM(amount), 0)
+        FROM debt_payments
+        WHERE method = :method AND date LIKE :datePrefix || '%'
+    """)
+    fun getTotalPaymentsByMethodAndDatePrefix(method: String, datePrefix: String): Flow<Long>
 }

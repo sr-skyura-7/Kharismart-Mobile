@@ -2,6 +2,8 @@ package com.tokokharisma.kharismart.data.repository
 
 import androidx.room.withTransaction
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
+import com.tokokharisma.kharismart.data.local.PeriodLockGuard
+import com.tokokharisma.kharismart.data.local.dao.BookClosingDao
 import com.tokokharisma.kharismart.data.local.dao.DebtDao
 import com.tokokharisma.kharismart.data.local.dao.DebtPaymentDao
 import com.tokokharisma.kharismart.data.local.entity.DebtEntity
@@ -18,7 +20,8 @@ import java.util.Date
 class DebtRepositoryImpl(
     private val database: KharismartDatabase,
     private val debtDao: DebtDao,
-    private val debtPaymentDao: DebtPaymentDao
+    private val debtPaymentDao: DebtPaymentDao,
+    private val bookClosingDao: BookClosingDao? = null
 ) : DebtRepository {
 
     override fun getAllDebts(): Flow<List<Debt>> {
@@ -76,6 +79,8 @@ class DebtRepositoryImpl(
             if (validMethod !in listOf("cash", "qris")) {
                 return Result.failure(IllegalArgumentException("Metode pembayaran '$method' tidak valid"))
             }
+
+            PeriodLockGuard.requireUnlocked(bookClosingDao, Date().toIsoDateString(), "mencatat pelunasan piutang")
 
             database.withTransaction {
                 val debt = debtDao.getDebtById(debtId)

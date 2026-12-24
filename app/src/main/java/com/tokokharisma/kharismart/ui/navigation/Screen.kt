@@ -21,4 +21,5 @@ sealed class Screen(val route: String) {
     object StoreMenu : Screen("store_menu_screen")
     object RestockPlanner : Screen("restock_planner_screen")
     object CategoryRevenue : Screen("category_revenue_screen")
+    object BookClosing : Screen("book_closing_screen")
 }

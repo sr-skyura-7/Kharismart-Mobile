@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Share
@@ -99,6 +100,7 @@ fun FinanceScreen(
     onNavigateToPos: () -> Unit = {},
     onNavigateToDebtLedger: () -> Unit = {},
     onNavigateToHistory: () -> Unit = {},
+    onNavigateToBookClosing: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -162,6 +164,13 @@ fun FinanceScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onNavigateToBookClosing) {
+                        Icon(
+                            imageVector = Icons.Default.EventAvailable,
+                            contentDescription = "Tutup Buku Harian",
+                            tint = OceanBluePrimary
+                        )
+                    }
                     IconButton(
                         onClick = {
                             val targetCard = !isCardView

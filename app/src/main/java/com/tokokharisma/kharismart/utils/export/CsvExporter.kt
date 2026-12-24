@@ -3,6 +3,7 @@ package com.tokokharisma.kharismart.utils.export
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.tokokharisma.kharismart.domain.model.BookClosing
 import com.tokokharisma.kharismart.domain.model.Debt
 import com.tokokharisma.kharismart.domain.model.FinanceRecord
 import com.tokokharisma.kharismart.domain.model.TransactionRecord
@@ -162,6 +163,59 @@ object CsvExporter {
         FileOutputStream(file).use { fos ->
             OutputStreamWriter(fos, StandardCharsets.UTF_8).use { writer ->
                 writer.write(buildDebtsCsv(debts))
+            }
+        }
+        return file
+    }
+
+    fun buildBookClosingsCsv(closings: List<BookClosing>): String {
+        val sb = StringBuilder()
+        sb.append("\uFEFF")
+        sb.append("Tipe,Periode,Status,Admin Penutup,Waktu Tutup,Jumlah Transaksi,Modal Awal,Penjualan Tunai/DP,Penjualan QRIS,Penjualan Debit,Kasbon Baru,Prive,Bayar Utang Tunai,Bayar Utang QRIS,Pemasukan Lain,Pengeluaran Kas,Biaya Restok,Uang Seharusnya,Uang Fisik,Selisih Kas,Piutang Beredar,Laba Kotor,Laba Bersih,Catatan,Alasan Buka Kunci\n")
+
+        for (c in closings) {
+            val row = listOf(
+                escapeCsv(if (c.isMonthly) "BULANAN" else "HARIAN"),
+                escapeCsv(c.periodDate),
+                escapeCsv(if (c.isLocked) "TERKUNCI" else "DIBUKA ULANG"),
+                escapeCsv(c.closedByName),
+                escapeCsv(c.closedAt.toFormattedDate()),
+                c.transactionCount.toString(),
+                c.openingCash.toString(),
+                c.cashSales.toString(),
+                c.qrisSales.toString(),
+                c.debitSales.toString(),
+                c.creditSales.toString(),
+                c.priveTotal.toString(),
+                c.cashDebtPayments.toString(),
+                c.qrisDebtPayments.toString(),
+                c.incomeTotal.toString(),
+                c.expenseTotal.toString(),
+                c.restockTotal.toString(),
+                c.expectedCash.toString(),
+                c.actualCash.toString(),
+                c.cashDifference.toString(),
+                c.receivablesSnapshot.toString(),
+                c.grossProfit.toString(),
+                c.netProfit.toString(),
+                escapeCsv(c.notes ?: ""),
+                escapeCsv(c.reopenedReason ?: "")
+            ).joinToString(",")
+            sb.append(row).append("\n")
+        }
+        return sb.toString()
+    }
+
+    fun exportBookClosingsToCsv(
+        context: Context,
+        closings: List<BookClosing>
+    ): File {
+        val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+        val file = File(getExportDir(context), "laporan_tutup_buku_$timeStamp.csv")
+
+        FileOutputStream(file).use { fos ->
+            OutputStreamWriter(fos, StandardCharsets.UTF_8).use { writer ->
+                writer.write(buildBookClosingsCsv(closings))
             }
         }
         return file

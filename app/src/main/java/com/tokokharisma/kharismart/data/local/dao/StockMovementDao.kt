@@ -21,4 +21,11 @@ interface StockMovementDao {
 
     @Query("SELECT SUM(total_cost) FROM stock_movements WHERE type = 'restock'")
     fun getTotalRestockCost(): Flow<Long?>
+
+    @Query("""
+        SELECT COALESCE(SUM(total_cost), 0)
+        FROM stock_movements
+        WHERE type = 'restock' AND created_at LIKE :datePrefix || '%'
+    """)
+    fun getRestockCostByDatePrefix(datePrefix: String): Flow<Long>
 }

@@ -6,6 +6,7 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
+import com.tokokharisma.kharismart.data.repository.BookClosingRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.DashboardRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.DebtRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.FinanceRepositoryImpl
@@ -13,6 +14,7 @@ import com.tokokharisma.kharismart.data.repository.InventoryRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.RestockRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.SaleRepositoryImpl
 import com.tokokharisma.kharismart.data.repository.UserRepositoryImpl
+import com.tokokharisma.kharismart.domain.repository.BookClosingRepository
 import com.tokokharisma.kharismart.domain.repository.DashboardRepository
 import com.tokokharisma.kharismart.domain.repository.DebtRepository
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
@@ -46,6 +48,9 @@ class KharismartApp : Application(), ImageLoaderFactory {
         private set
 
     lateinit var restockRepository: RestockRepository
+        private set
+
+    lateinit var bookClosingRepository: BookClosingRepository
         private set
 
     lateinit var preferencesHelper: StorePreferencesHelper
@@ -87,14 +92,19 @@ class KharismartApp : Application(), ImageLoaderFactory {
             productDao = database.productDao(),
             transactionDao = database.transactionDao(),
             stockMovementDao = database.stockMovementDao(),
-            debtDao = database.debtDao()
+            debtDao = database.debtDao(),
+            bookClosingDao = database.bookClosingDao()
         )
         debtRepository = DebtRepositoryImpl(
             database = database,
             debtDao = database.debtDao(),
-            debtPaymentDao = database.debtPaymentDao()
+            debtPaymentDao = database.debtPaymentDao(),
+            bookClosingDao = database.bookClosingDao()
         )
-        financeRepository = FinanceRepositoryImpl(database.financeDao())
+        financeRepository = FinanceRepositoryImpl(
+            financeDao = database.financeDao(),
+            bookClosingDao = database.bookClosingDao()
+        )
         dashboardRepository = DashboardRepositoryImpl(
             transactionDao = database.transactionDao(),
             debtDao = database.debtDao(),
@@ -112,6 +122,15 @@ class KharismartApp : Application(), ImageLoaderFactory {
             transactionDao = database.transactionDao(),
             debtPaymentDao = database.debtPaymentDao(),
             financeDao = database.financeDao()
+        )
+        bookClosingRepository = BookClosingRepositoryImpl(
+            bookClosingDao = database.bookClosingDao(),
+            transactionDao = database.transactionDao(),
+            debtPaymentDao = database.debtPaymentDao(),
+            financeDao = database.financeDao(),
+            stockMovementDao = database.stockMovementDao(),
+            userDao = database.userDao(),
+            debtDao = database.debtDao()
         )
     }
 

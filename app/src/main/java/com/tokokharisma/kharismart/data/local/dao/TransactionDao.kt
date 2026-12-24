@@ -75,6 +75,50 @@ interface TransactionDao {
     fun getTotalCashCollectedFromSales(): Flow<Long?>
 
     @Query("""
+        SELECT COALESCE(SUM(
+            CASE
+                WHEN method = 'cash' THEN (paid - change_due)
+                WHEN method = 'credit' THEN paid
+                ELSE 0
+            END
+        ), 0)
+        FROM transactions
+        WHERE date LIKE :datePrefix || '%'
+    """)
+    fun getCashSalesByDatePrefix(datePrefix: String): Flow<Long>
+
+    @Query("""
+        SELECT COALESCE(SUM(paid - change_due), 0)
+        FROM transactions
+        WHERE method = 'qris' AND date LIKE :datePrefix || '%'
+    """)
+    fun getQrisSalesByDatePrefix(datePrefix: String): Flow<Long>
+
+    @Query("""
+        SELECT COALESCE(SUM(paid - change_due), 0)
+        FROM transactions
+        WHERE method = 'debit' AND date LIKE :datePrefix || '%'
+    """)
+    fun getDebitSalesByDatePrefix(datePrefix: String): Flow<Long>
+
+    @Query("""
+        SELECT COALESCE(SUM(total - paid), 0)
+        FROM transactions
+        WHERE method = 'credit' AND date LIKE :datePrefix || '%'
+    """)
+    fun getCreditReceivableByDatePrefix(datePrefix: String): Flow<Long>
+
+    @Query("""
+        SELECT COALESCE(SUM(total), 0)
+        FROM transactions
+        WHERE method = 'prive' AND date LIKE :datePrefix || '%'
+    """)
+    fun getPriveTotalByDatePrefix(datePrefix: String): Flow<Long>
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE date LIKE :datePrefix || '%'")
+    fun getTransactionCountByDatePrefix(datePrefix: String): Flow<Int>
+
+    @Query("""
         SELECT p.product_id AS productId, p.name AS productName, 
                SUM(ti.quantity) AS totalQuantitySold, SUM(ti.subtotal) AS totalRevenue 
         FROM transaction_items ti 
