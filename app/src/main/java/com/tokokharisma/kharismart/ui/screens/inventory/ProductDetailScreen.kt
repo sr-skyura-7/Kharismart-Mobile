@@ -84,6 +84,7 @@ import coil.request.ImageRequest
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.StockMovement
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.rememberCategoryVisual
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
 import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
@@ -96,6 +97,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusDangerContainer
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
+import com.tokokharisma.kharismart.ui.theme.StatusWarningText
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
@@ -329,10 +331,12 @@ fun ProductDetailScreen(
                         }
 
                         // Category Badge (Top Left)
+                        val detailCatName = product.categoryName.ifBlank { "Umum" }
+                        val detailCatVisual = rememberCategoryVisual(detailCatName)
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = BackgroundWhite.copy(alpha = 0.92f),
-                            border = BorderStroke(0.5.dp, ThemeBorderStroke),
+                            color = detailCatVisual.container.copy(alpha = 0.94f),
+                            border = BorderStroke(0.5.dp, detailCatVisual.accent.copy(alpha = 0.35f)),
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(10.dp)
@@ -342,17 +346,17 @@ fun ProductDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Category,
+                                    imageVector = detailCatVisual.icon,
                                     contentDescription = null,
-                                    tint = OceanBluePrimary,
+                                    tint = detailCatVisual.accent,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = product.categoryName.ifBlank { "Umum" },
+                                    text = detailCatName,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = OceanBluePrimary
+                                    color = detailCatVisual.accent
                                 )
                             }
                         }
@@ -730,6 +734,91 @@ fun ProductDetailScreen(
                     }
                 }
 
+                val currentProd = uiState.product
+                if (currentProd != null && (currentProd.units.isNotEmpty() || currentProd.priceTiers.isNotEmpty())) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+                        border = BorderStroke(1.dp, ThemeBorderStroke)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Satuan & Harga Grosir",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Satuan dasar: ${currentProd.baseUnit} (${currentProd.price.toRupiah()})",
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                            currentProd.units.forEach { u ->
+                                Text(
+                                    text = "• ${u.unitName} (${u.conversionQty} ${currentProd.baseUnit}): ${u.sellingPrice.toRupiah()}${if (!u.barcode.isNullOrBlank()) " • ${u.barcode}" else ""}",
+                                    fontSize = 12.sp,
+                                    color = TextPrimary
+                                )
+                            }
+                            currentProd.priceTiers.forEach { t ->
+                                Text(
+                                    text = "• Grosir ≥ ${t.minQty} ${currentProd.baseUnit}: ${t.unitPrice.toRupiah()}/${currentProd.baseUnit}",
+                                    fontSize = 12.sp,
+                                    color = StatusSafe
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                if (currentProd != null && (currentProd.trackExpiry || uiState.batches.isNotEmpty())) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
+                        border = BorderStroke(1.dp, ThemeBorderStroke)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("Batch Kedaluwarsa (FEFO)", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                            if (uiState.batches.isEmpty()) {
+                                Text("Belum ada batch ber-tanggal kedaluwarsa. Isi saat Restock.", fontSize = 12.sp, color = TextSecondary)
+                            } else {
+                                uiState.batches.forEach { batch ->
+                                    val expStatus = batch.status()
+                                    val statusColor = when (expStatus) {
+                                        com.tokokharisma.kharismart.domain.model.ExpiryStatus.EXPIRED -> StatusDanger
+                                        com.tokokharisma.kharismart.domain.model.ExpiryStatus.EXPIRING_SOON -> StatusWarningText
+                                        com.tokokharisma.kharismart.domain.model.ExpiryStatus.SAFE -> StatusSafe
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Exp: ${batch.expiryDate} • ${batch.remainingQty} ${currentProd.baseUnit}", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                                            if (!batch.notes.isNullOrBlank()) Text(batch.notes, fontSize = 11.sp, color = TextSecondary)
+                                        }
+                                        Text(expStatus.label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = statusColor)
+                                        TextButton(onClick = { viewModel.deleteBatch(batch) }) {
+                                            Text("Hapus", fontSize = 11.sp, color = StatusDanger)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
@@ -773,6 +862,21 @@ fun ProductDetailScreen(
                             unfocusedBorderColor = ThemeBorderStroke
                         )
                     )
+
+                    if (uiState.product?.trackExpiry == true) {
+                        OutlinedTextField(
+                            value = uiState.restockExpiryDate,
+                            onValueChange = { viewModel.onRestockExpiryDateChanged(it) },
+                            label = { Text("Tgl Kedaluwarsa Batch (Opsional)") },
+                            placeholder = { Text("YYYY-MM-DD") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = OceanBluePrimary,
+                                unfocusedBorderColor = ThemeBorderStroke
+                            )
+                        )
+                    }
 
                     OutlinedTextField(
                         value = uiState.restockNotes,

@@ -3,6 +3,8 @@ package com.tokokharisma.kharismart.ui.screens.inventory
 import androidx.activity.compose.BackHandler
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,7 +50,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -94,6 +95,7 @@ import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.CategoryPickerBottomSheet
+import com.tokokharisma.kharismart.ui.components.rememberCategoryVisual
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
@@ -109,8 +111,10 @@ import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
+import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.StatusWarningContainer
+import com.tokokharisma.kharismart.ui.theme.StatusWarningText
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
@@ -145,12 +149,9 @@ fun InventoryScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val prefs = remember { StorePreferencesHelper(context) }
-    val savedLayoutMode by prefs.inventoryLayoutMode.collectAsState(initial = "LIST")
-    var isGridView by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(savedLayoutMode) {
-        isGridView = savedLayoutMode == "GRID"
-    }
+    val savedLayoutMode by prefs.inventoryLayoutMode.collectAsState(initial = null)
+    var localLayoutMode by rememberSaveable { mutableStateOf<String?>(null) }
+    val isGridView = (localLayoutMode ?: savedLayoutMode) == "GRID"
 
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
@@ -206,10 +207,10 @@ fun InventoryScreen(
                     // Quick Toggle List / 2-Kolom Grid
                     IconButton(
                         onClick = {
-                            val targetGrid = !isGridView
-                            isGridView = targetGrid
+                            val targetMode = if (isGridView) "LIST" else "GRID"
+                            localLayoutMode = targetMode
                             coroutineScope.launch {
-                                prefs.setInventoryLayoutMode(if (targetGrid) "GRID" else "LIST")
+                                prefs.setInventoryLayoutMode(targetMode)
                             }
                         }
                     ) {
@@ -355,19 +356,18 @@ fun InventoryScreen(
             }
 
             // Product List / Grid with Dynamic Scrollable Header Controls
-            Box(
+            val isInitialLoading = uiState.isLoading || savedLayoutMode == null
+            Crossfade(
+                targetState = isInitialLoading,
+                animationSpec = tween(durationMillis = 140),
+                label = "inventory_content_crossfade",
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
-            ) {
+            ) { loading ->
                 when {
-                    uiState.isLoading -> {
-                        CircularProgressIndicator(
-                            color = OceanBluePrimary,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .align(Alignment.Center)
-                        )
+                    loading -> {
+                        Spacer(modifier = Modifier.fillMaxSize())
                     }
 
                     uiState.products.isEmpty() -> {
@@ -409,7 +409,7 @@ fun InventoryScreen(
                             columns = GridCells.Fixed(2),
                             modifier = Modifier.fillMaxSize(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             item(span = { GridItemSpan(2) }) {
                                 InventoryFilterHeaderSection(
@@ -427,6 +427,15 @@ fun InventoryScreen(
                                         isAdmin = isAdmin
                                     )
                                 }
+                            }
+                            item(span = { GridItemSpan(2) }) {
+                                Text(
+                                    text = if (uiState.products.isEmpty()) "0 Produk" else "${uiState.products.size} Produk",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = TextSecondary,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                             items(
                                 items = uiState.products,
@@ -450,7 +459,7 @@ fun InventoryScreen(
                     else -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             item {
                                 InventoryFilterHeaderSection(
@@ -468,6 +477,15 @@ fun InventoryScreen(
                                         isAdmin = isAdmin
                                     )
                                 }
+                            }
+                            item {
+                                Text(
+                                    text = if (uiState.products.isEmpty()) "0 Produk" else "${uiState.products.size} Produk",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = TextSecondary,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                             items(
                                 items = uiState.products,
@@ -498,8 +516,8 @@ fun InventoryScreen(
         RestockDialog(
             product = uiState.selectedProductForAction!!,
             onDismiss = { viewModel.closeRestockDialog() },
-            onSubmit = { qty, newCost, notes ->
-                viewModel.submitRestock(uiState.selectedProductForAction!!.productId, qty, newCost, notes)
+            onSubmit = { qty, newCost, notes, expiryDate ->
+                viewModel.submitRestock(uiState.selectedProductForAction!!.productId, qty, newCost, notes, expiryDate)
             }
         )
     }
@@ -549,6 +567,46 @@ private fun InventoryFilterHeaderSection(
     onNavigateToRestockPlanner: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        if (uiState.expiringBatches.isNotEmpty()) {
+            val expiredCount = uiState.expiringBatches.count {
+                it.status() == com.tokokharisma.kharismart.domain.model.ExpiryStatus.EXPIRED
+            }
+            val soonCount = uiState.expiringBatches.size - expiredCount
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (expiredCount > 0) StatusDanger.copy(alpha = 0.1f) else StatusWarning.copy(alpha = 0.14f),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (expiredCount > 0) StatusDanger.copy(alpha = 0.4f) else StatusWarning.copy(alpha = 0.5f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(
+                        text = buildString {
+                            append("Peringatan Kedaluwarsa: ")
+                            if (expiredCount > 0) append("$expiredCount sudah exp")
+                            if (expiredCount > 0 && soonCount > 0) append(" • ")
+                            if (soonCount > 0) append("$soonCount segera exp (≤30 hari)")
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (expiredCount > 0) StatusDanger else StatusWarningText
+                    )
+                    val preview = uiState.expiringBatches.take(2).joinToString(", ") {
+                        "${it.productName} (${it.expiryDate})"
+                    }
+                    Text(
+                        text = preview + if (uiState.expiringBatches.size > 2) ", ..." else "",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                }
+            }
+        }
+
         val selectedCategoryName = uiState.categories.find { it.categoryId == uiState.selectedCategoryId }?.name ?: "Semua Kategori"
 
         Row(
@@ -582,17 +640,19 @@ private fun InventoryFilterHeaderSection(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f, fill = false)
                     ) {
+                        val hasCategorySelected = uiState.selectedCategoryId != null && !uiState.filterLowStockOnly
+                        val catVisual = if (hasCategorySelected) rememberCategoryVisual(selectedCategoryName) else null
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else Color.White),
+                                .background(catVisual?.container ?: SkyBlueContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Category,
+                                imageVector = catVisual?.icon ?: Icons.Default.GridView,
                                 contentDescription = null,
-                                tint = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) Color.White else OceanBluePrimary,
+                                tint = catVisual?.accent ?: OceanBluePrimary,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -617,7 +677,11 @@ private fun InventoryFilterHeaderSection(
 
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary.copy(alpha = 0.15f) else Color.White,
+                        color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary.copy(alpha = 0.15f) else SkyBlueContainer,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            OceanBluePrimary.copy(alpha = 0.3f)
+                        ),
                         modifier = Modifier.padding(start = 4.dp)
                     ) {
                         Row(
@@ -628,13 +692,13 @@ private fun InventoryFilterHeaderSection(
                                 text = "Pilih",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else Color(0xFF0F172A)
+                                color = OceanBluePrimary
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Icon(
                                 imageVector = Icons.Default.Tune,
                                 contentDescription = "Pilih",
-                                tint = if (uiState.selectedCategoryId != null && !uiState.filterLowStockOnly) OceanBluePrimary else Color(0xFF0F172A),
+                                tint = OceanBluePrimary,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
@@ -663,13 +727,13 @@ private fun InventoryFilterHeaderSection(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(if (uiState.filterLowStockOnly) StatusWarning else Color.White),
+                            .background(if (uiState.filterLowStockOnly) StatusWarning else StatusWarningContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Warning,
                             contentDescription = null,
-                            tint = if (uiState.filterLowStockOnly) Color.White else StatusWarning,
+                            tint = if (uiState.filterLowStockOnly) Color.White else StatusWarningText,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -732,17 +796,6 @@ private fun InventoryFilterHeaderSection(
                 }
             }
         }
-
-        // Product Count Header
-        Text(
-            text = if (uiState.products.isEmpty()) "0 Produk" else "${uiState.products.size} Produk",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = TextSecondary,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-        )
     }
 }
 

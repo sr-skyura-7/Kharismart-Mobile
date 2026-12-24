@@ -108,6 +108,7 @@ import com.tokokharisma.kharismart.domain.model.CartItem
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.CategoryPickerBottomSheet
+import com.tokokharisma.kharismart.ui.components.rememberCategoryVisual
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
 import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
@@ -291,8 +292,9 @@ fun PosScreen(
                         ) {
                             CartPanel(
                                 uiState = uiState,
-                                onUpdateQuantity = { id, delta -> viewModel.updateQuantity(id, delta) },
-                                onRemoveItem = { id -> viewModel.removeFromCart(id) },
+                                onUpdateQuantity = { key, delta -> viewModel.updateQuantityByKey(key, delta) },
+                                onRemoveItem = { key -> viewModel.removeFromCartByKey(key) },
+                                onSwitchUnit = { key, unit -> viewModel.switchCartItemUnit(key, unit) },
                                 onClearCart = { viewModel.clearCart() },
                                 onOpenDiscount = { viewModel.openDiscountDialog() },
                                 onOpenOverridePrice = { item -> viewModel.openPriceOverrideDialog(item) },
@@ -409,8 +411,9 @@ fun PosScreen(
                         ) {
                             CartPanel(
                                 uiState = uiState,
-                                onUpdateQuantity = { id, delta -> viewModel.updateQuantity(id, delta) },
-                                onRemoveItem = { id -> viewModel.removeFromCart(id) },
+                                onUpdateQuantity = { key, delta -> viewModel.updateQuantityByKey(key, delta) },
+                                onRemoveItem = { key -> viewModel.removeFromCartByKey(key) },
+                                onSwitchUnit = { key, unit -> viewModel.switchCartItemUnit(key, unit) },
                                 onClearCart = { viewModel.clearCart() },
                                 onOpenDiscount = { viewModel.openDiscountDialog() },
                                 onOpenOverridePrice = { item -> viewModel.openPriceOverrideDialog(item) },
@@ -461,7 +464,7 @@ fun PosScreen(
                 item = item,
                 onDismiss = { viewModel.dismissPriceOverrideDialog() },
                 onApplyNewPrice = { newPrice ->
-                    viewModel.overrideItemPrice(item.product.productId, newPrice)
+                    viewModel.overrideItemPriceByKey(item.cartKey, newPrice)
                 }
             )
         }
@@ -737,17 +740,18 @@ private fun PosCatalogControlsHeader(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f, fill = false)
                     ) {
+                        val catVisual = if (selectedCategoryId != null) rememberCategoryVisual(selectedCategoryName) else null
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(if (selectedCategoryId != null) OceanBluePrimary else Color.White),
+                                .background(catVisual?.container ?: SkyBlueContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Category,
+                                imageVector = catVisual?.icon ?: Icons.Default.GridView,
                                 contentDescription = null,
-                                tint = if (selectedCategoryId != null) Color.White else OceanBluePrimary,
+                                tint = catVisual?.accent ?: OceanBluePrimary,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -772,7 +776,11 @@ private fun PosCatalogControlsHeader(
 
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (selectedCategoryId != null) OceanBluePrimary.copy(alpha = 0.15f) else Color.White,
+                        color = if (selectedCategoryId != null) OceanBluePrimary.copy(alpha = 0.15f) else SkyBlueContainer,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            OceanBluePrimary.copy(alpha = 0.3f)
+                        ),
                         modifier = Modifier.padding(start = 4.dp)
                     ) {
                         Row(
@@ -783,13 +791,13 @@ private fun PosCatalogControlsHeader(
                                 text = "Pilih",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (selectedCategoryId != null) OceanBluePrimary else Color(0xFF0F172A)
+                                color = OceanBluePrimary
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Icon(
                                 imageVector = Icons.Default.Tune,
                                 contentDescription = "Pilih",
-                                tint = if (selectedCategoryId != null) OceanBluePrimary else Color(0xFF0F172A),
+                                tint = OceanBluePrimary,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
@@ -1128,8 +1136,9 @@ private fun ProductPosListItem(
 @Composable
 private fun CartPanel(
     uiState: PosUiState,
-    onUpdateQuantity: (productId: Long, delta: Int) -> Unit,
-    onRemoveItem: (productId: Long) -> Unit,
+    onUpdateQuantity: (cartKey: String, delta: Int) -> Unit,
+    onRemoveItem: (cartKey: String) -> Unit,
+    onSwitchUnit: (cartKey: String, unit: com.tokokharisma.kharismart.domain.model.ProductUnit?) -> Unit,
     onClearCart: () -> Unit,
     onOpenDiscount: () -> Unit,
     onOpenOverridePrice: (CartItem) -> Unit,
@@ -1207,11 +1216,12 @@ private fun CartPanel(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(uiState.cartItems, key = { it.product.productId }) { cartItem ->
+                items(uiState.cartItems, key = { it.cartKey }) { cartItem ->
                     CartItemRow(
                         item = cartItem,
-                        onUpdateQuantity = { delta -> onUpdateQuantity(cartItem.product.productId, delta) },
-                        onRemove = { onRemoveItem(cartItem.product.productId) },
+                        onUpdateQuantity = { delta -> onUpdateQuantity(cartItem.cartKey, delta) },
+                        onRemove = { onRemoveItem(cartItem.cartKey) },
+                        onSwitchUnit = { unit -> onSwitchUnit(cartItem.cartKey, unit) },
                         onOverridePrice = { onOpenOverridePrice(cartItem) }
                     )
                 }
@@ -1321,6 +1331,7 @@ private fun CartItemRow(
     item: CartItem,
     onUpdateQuantity: (Int) -> Unit,
     onRemove: () -> Unit,
+    onSwitchUnit: (com.tokokharisma.kharismart.domain.model.ProductUnit?) -> Unit,
     onOverridePrice: () -> Unit
 ) {
     Card(
@@ -1393,9 +1404,36 @@ private fun CartItemRow(
                             fontWeight = FontWeight.Bold,
                             color = OceanBluePrimary
                         )
+                    } else if (item.isWholesaleApplied) {
+                        Text(
+                            text = item.product.price.toRupiah(),
+                            fontSize = 11.sp,
+                            textDecoration = TextDecoration.LineThrough,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "${item.effectivePrice.toRupiah()} / ${item.unitName}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = StatusSafe
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = StatusSafe.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = "Grosir",
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = StatusSafe,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            )
+                        }
                     } else {
                         Text(
-                            text = "${item.effectivePrice.toRupiah()} / item",
+                            text = "${item.effectivePrice.toRupiah()} / ${item.unitName}",
                             fontSize = 12.sp,
                             color = TextSecondary
                         )
@@ -1420,12 +1458,52 @@ private fun CartItemRow(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Stepper Quantity: [-] [Qty] [+] (Sleek & Proportional)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (item.product.units.isNotEmpty()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        val baseSelected = item.selectedUnit == null
+                        Surface(
+                            onClick = { onSwitchUnit(null) },
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (baseSelected) OceanBluePrimary else SurfaceVariant
+                        ) {
+                            Text(
+                                text = item.product.baseUnit,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (baseSelected) Color.White else TextSecondary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                            )
+                        }
+                        item.product.units.forEach { u ->
+                            val isSelected = item.selectedUnit?.unitId == u.unitId
+                            Surface(
+                                onClick = { onSwitchUnit(u) },
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (isSelected) OceanBluePrimary else SurfaceVariant
+                            ) {
+                                Text(
+                                    text = u.unitName,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isSelected) Color.White else TextSecondary,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(24.dp)
@@ -1463,6 +1541,7 @@ private fun CartItemRow(
                         tint = OceanBluePrimary,
                         modifier = Modifier.size(13.dp)
                     )
+                }
                 }
             }
         }

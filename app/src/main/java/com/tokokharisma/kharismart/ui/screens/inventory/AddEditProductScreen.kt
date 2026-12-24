@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,24 +27,39 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.text.style.TextOverflow
 import com.tokokharisma.kharismart.ui.components.CategoryPickerBottomSheet
+import com.tokokharisma.kharismart.ui.components.rememberCategoryVisual
+import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.BaseUnitPickerBottomSheet
 import com.tokokharisma.kharismart.ui.screens.inventory.dialogs.CategoryTemplateDialog
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -50,10 +67,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -294,17 +314,18 @@ fun AddEditProductScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f, fill = false)
                     ) {
+                        val catVisual = selectedCategory?.let { rememberCategoryVisual(it.name) }
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(CircleShape)
-                                .background(if (hasSelectedCategory) OceanBluePrimary else BackgroundWhite),
+                                .background(catVisual?.container ?: SkyBlueContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Category,
+                                imageVector = catVisual?.icon ?: Icons.Default.Category,
                                 contentDescription = null,
-                                tint = if (hasSelectedCategory) Color.White else OceanBluePrimary,
+                                tint = catVisual?.accent ?: OceanBluePrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -499,36 +520,88 @@ fun AddEditProductScreen(
                 }
             }
 
-            // Stock & Min Stock Fields
+            // Stock, Min Stock & Satuan Dasar Picker Row
+            var showBaseUnitSheet by remember { mutableStateOf(false) }
+            val fieldColors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = OceanBluePrimary,
+                unfocusedBorderColor = BorderStroke,
+                focusedLabelColor = OceanBluePrimary,
+                cursorColor = OceanBluePrimary
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Bottom
             ) {
                 OutlinedTextField(
                     value = uiState.initialStock,
                     onValueChange = { viewModel.onInitialStockChanged(it) },
-                    label = { Text(if (uiState.isEditMode) "Stok Saat Ini" else "Stok Awal") },
-                    enabled = !uiState.isEditMode, // edit stok via restock/opname per PRD
+                    label = { Text(if (uiState.isEditMode) "Stok" else "Stok Awal", maxLines = 1) },
+                    enabled = !uiState.isEditMode,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OceanBluePrimary,
-                        unfocusedBorderColor = BorderStroke
-                    )
+                    modifier = Modifier.weight(0.9f),
+                    colors = fieldColors
                 )
 
                 OutlinedTextField(
                     value = uiState.minStock,
                     onValueChange = { viewModel.onMinStockChanged(it) },
-                    label = { Text("Batas Min. Stok") },
+                    label = { Text("Min. Stok", maxLines = 1) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OceanBluePrimary,
-                        unfocusedBorderColor = BorderStroke
-                    )
+                    modifier = Modifier.weight(0.9f),
+                    colors = fieldColors
+                )
+
+                Surface(
+                    onClick = { showBaseUnitSheet = true },
+                    shape = RoundedCornerShape(12.dp),
+                    color = SkyBlueContainer.copy(alpha = 0.65f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .height(56.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Satuan Dasar",
+                                fontSize = 10.sp,
+                                color = TextSecondary,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = uiState.baseUnit.ifBlank { "pcs" }.replaceFirstChar { it.uppercase() },
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = OceanBluePrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Pilih satuan dasar",
+                            tint = OceanBluePrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            if (showBaseUnitSheet) {
+                BaseUnitPickerBottomSheet(
+                    selectedUnit = uiState.baseUnit,
+                    onUnitSelected = { viewModel.onBaseUnitChanged(it) },
+                    onDismiss = { showBaseUnitSheet = false }
                 )
             }
 
@@ -538,6 +611,470 @@ fun AddEditProductScreen(
                     fontSize = 12.sp,
                     color = TextSecondary
                 )
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Pengaturan Lanjutan (Opsional)",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextSecondary
+                )
+                HorizontalDivider(modifier = Modifier.weight(1f), color = BorderStroke)
+            }
+
+            val baseUnitLabel = uiState.baseUnit.trim().ifBlank { "pcs" }
+            var expandUnits by remember { mutableStateOf(false) }
+            var expandTiers by remember { mutableStateOf(false) }
+            var showInitExpiryPicker by remember { mutableStateOf(false) }
+
+            LaunchedEffect(uiState.editableUnits.isNotEmpty()) {
+                if (uiState.editableUnits.isNotEmpty()) expandUnits = true
+            }
+            LaunchedEffect(uiState.editablePriceTiers.isNotEmpty()) {
+                if (uiState.editablePriceTiers.isNotEmpty()) expandTiers = true
+            }
+
+            // 1. Satuan Tambahan (Grosir / Dus) — clean white collapsible card
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = BackgroundWhite,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (expandUnits || uiState.editableUnits.isNotEmpty()) OceanBluePrimary.copy(alpha = 0.55f) else BorderStroke
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { expandUnits = !expandUnits }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(if (uiState.editableUnits.isNotEmpty()) OceanBluePrimary else SkyBlueContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Inventory2,
+                                    contentDescription = null,
+                                    tint = if (uiState.editableUnits.isNotEmpty()) Color.White else OceanBluePrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Satuan Tambahan (Dus / Renceng)",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (uiState.editableUnits.isEmpty()) {
+                                        "Opsional • Stok tetap dihitung per $baseUnitLabel"
+                                    } else {
+                                        "${uiState.editableUnits.size} satuan tambahan aktif"
+                                    },
+                                    fontSize = 11.sp,
+                                    color = if (uiState.editableUnits.isNotEmpty()) OceanBluePrimary else TextSecondary
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = if (expandUnits) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = if (expandUnits) "Tutup" else "Buka",
+                            tint = TextSecondary
+                        )
+                    }
+
+                    AnimatedVisibility(visible = expandUnits) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f))
+
+                            uiState.editableUnits.forEachIndexed { idx, unit ->
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(SurfaceVariant.copy(alpha = 0.45f))
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Satuan #${idx + 1}",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = OceanBluePrimary
+                                        )
+                                        TextButton(
+                                            onClick = { viewModel.removeEditableUnit(unit.id) },
+                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                            modifier = Modifier.height(28.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = "Hapus satuan",
+                                                tint = StatusDanger,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(3.dp))
+                                            Text("Hapus", fontSize = 11.5.sp, color = StatusDanger)
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedTextField(
+                                            value = unit.unitName,
+                                            onValueChange = { viewModel.updateEditableUnit(unit.id, unitName = it) },
+                                            label = { Text("Nama (Dus)") },
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1.1f),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = OceanBluePrimary,
+                                                unfocusedBorderColor = BorderStroke,
+                                                focusedContainerColor = BackgroundWhite,
+                                                unfocusedContainerColor = BackgroundWhite
+                                            )
+                                        )
+                                        OutlinedTextField(
+                                            value = unit.conversionQty,
+                                            onValueChange = { viewModel.updateEditableUnit(unit.id, conversionQty = it) },
+                                            label = { Text("Isi ($baseUnitLabel)") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            modifier = Modifier.weight(0.9f),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = OceanBluePrimary,
+                                                unfocusedBorderColor = BorderStroke,
+                                                focusedContainerColor = BackgroundWhite,
+                                                unfocusedContainerColor = BackgroundWhite
+                                            )
+                                        )
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedTextField(
+                                            value = unit.sellingPrice,
+                                            onValueChange = { viewModel.updateEditableUnit(unit.id, sellingPrice = it) },
+                                            label = { Text("Harga Jual") },
+                                            prefix = { Text("Rp ", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                                            visualTransformation = RupiahAmountVisualTransformation(),
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            modifier = Modifier.weight(1f),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = OceanBluePrimary,
+                                                unfocusedBorderColor = BorderStroke,
+                                                focusedContainerColor = BackgroundWhite,
+                                                unfocusedContainerColor = BackgroundWhite
+                                            )
+                                        )
+                                        OutlinedTextField(
+                                            value = unit.barcode,
+                                            onValueChange = { viewModel.updateEditableUnit(unit.id, barcode = it) },
+                                            label = { Text("Barcode") },
+                                            placeholder = { Text("Opsional") },
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = OceanBluePrimary,
+                                                unfocusedBorderColor = BorderStroke,
+                                                focusedContainerColor = BackgroundWhite,
+                                                unfocusedContainerColor = BackgroundWhite
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+
+                            OutlinedButton(
+                                onClick = { viewModel.addEditableUnit() },
+                                modifier = Modifier.fillMaxWidth().height(42.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.6f))
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Tambah Satuan", color = OceanBluePrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Harga Grosir Bertingkat — clean white collapsible card
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = BackgroundWhite,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (expandTiers || uiState.editablePriceTiers.isNotEmpty()) OceanBluePrimary.copy(alpha = 0.55f) else BorderStroke
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { expandTiers = !expandTiers }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(if (uiState.editablePriceTiers.isNotEmpty()) OceanBluePrimary else SkyBlueContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.LocalOffer,
+                                    contentDescription = null,
+                                    tint = if (uiState.editablePriceTiers.isNotEmpty()) Color.White else OceanBluePrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Harga Grosir Bertingkat",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (uiState.editablePriceTiers.isEmpty()) {
+                                        "Opsional • Harga turun otomatis saat beli banyak"
+                                    } else {
+                                        "${uiState.editablePriceTiers.size} tingkat harga grosir aktif"
+                                    },
+                                    fontSize = 11.sp,
+                                    color = if (uiState.editablePriceTiers.isNotEmpty()) OceanBluePrimary else TextSecondary
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = if (expandTiers) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = if (expandTiers) "Tutup" else "Buka",
+                            tint = TextSecondary
+                        )
+                    }
+
+                    AnimatedVisibility(visible = expandTiers) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f))
+
+                            uiState.editablePriceTiers.forEach { tier ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    OutlinedTextField(
+                                        value = tier.minQty,
+                                        onValueChange = { viewModel.updateEditablePriceTier(tier.id, minQty = it) },
+                                        label = { Text("Min. Qty") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier.weight(0.75f),
+                                        colors = fieldColors
+                                    )
+                                    OutlinedTextField(
+                                        value = tier.unitPrice,
+                                        onValueChange = { viewModel.updateEditablePriceTier(tier.id, unitPrice = it) },
+                                        label = { Text("Harga / $baseUnitLabel") },
+                                        prefix = { Text("Rp ", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                                        visualTransformation = RupiahAmountVisualTransformation(),
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier.weight(1.25f),
+                                        colors = fieldColors
+                                    )
+                                    IconButton(
+                                        onClick = { viewModel.removeEditablePriceTier(tier.id) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Hapus tingkat harga",
+                                            tint = StatusDanger,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            OutlinedButton(
+                                onClick = { viewModel.addEditablePriceTier() },
+                                modifier = Modifier.fillMaxWidth().height(42.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.6f))
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Tambah Tingkat Harga", color = OceanBluePrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Lacak Kedaluwarsa (FEFO) — clean white toggle card
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (uiState.trackExpiry) SkyBlueContainer.copy(alpha = 0.45f) else BackgroundWhite,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (uiState.trackExpiry) OceanBluePrimary.copy(alpha = 0.55f) else BorderStroke
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(if (uiState.trackExpiry) OceanBluePrimary else SkyBlueContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.EventAvailable,
+                                    contentDescription = null,
+                                    tint = if (uiState.trackExpiry) Color.White else OceanBluePrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Lacak Kedaluwarsa (FEFO)",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = "Cocok untuk makanan, minuman, atau obat",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = uiState.trackExpiry,
+                            onCheckedChange = { viewModel.onTrackExpiryChanged(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = OceanBluePrimary,
+                                uncheckedThumbColor = Color.White,
+                                uncheckedTrackColor = BorderStroke,
+                                uncheckedBorderColor = Color.Transparent
+                            )
+                        )
+                    }
+
+                    AnimatedVisibility(visible = uiState.trackExpiry && !uiState.isEditMode) {
+                        OutlinedTextField(
+                            value = uiState.initialExpiryDate,
+                            onValueChange = { viewModel.onInitialExpiryDateChanged(it) },
+                            label = { Text("Tgl Kedaluwarsa Stok Awal (Opsional)") },
+                            placeholder = { Text("YYYY-MM-DD") },
+                            singleLine = true,
+                            trailingIcon = {
+                                IconButton(onClick = { showInitExpiryPicker = true }) {
+                                    Icon(Icons.Default.CalendarMonth, contentDescription = "Pilih tanggal", tint = OceanBluePrimary)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = OceanBluePrimary,
+                                unfocusedBorderColor = BorderStroke,
+                                focusedContainerColor = BackgroundWhite,
+                                unfocusedContainerColor = BackgroundWhite
+                            )
+                        )
+                    }
+                }
+            }
+
+            if (showInitExpiryPicker) {
+                val pickerState = rememberDatePickerState()
+                DatePickerDialog(
+                    onDismissRequest = { showInitExpiryPicker = false },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pickerState.selectedDateMillis?.let { millis ->
+                                    val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+                                        timeZone = java.util.TimeZone.getTimeZone("UTC")
+                                    }
+                                    viewModel.onInitialExpiryDateChanged(sdf.format(java.util.Date(millis)))
+                                }
+                                showInitExpiryPicker = false
+                            }
+                        ) { Text("Pilih") }
+                    },
+                    dismissButton = { TextButton(onClick = { showInitExpiryPicker = false }) { Text("Batal") } }
+                ) { DatePicker(state = pickerState) }
             }
 
             if (uiState.errorMessage != null) {
