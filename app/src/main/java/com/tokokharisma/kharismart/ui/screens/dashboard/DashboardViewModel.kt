@@ -34,7 +34,8 @@ class DashboardViewModel(
         // Observe top category revenue
         viewModelScope.launch {
             dashboardRepository.getCategoryRevenueAnalytics(null, null).collect { list ->
-                _uiState.update { it.copy(topCategories = list.take(3)) }
+                val activeCategories = list.filter { it.totalRevenue > 0 || it.totalQuantitySold > 0 }
+                _uiState.update { it.copy(topCategories = activeCategories.take(3)) }
             }
         }
     }

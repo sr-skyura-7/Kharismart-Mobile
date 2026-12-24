@@ -127,13 +127,14 @@ class RestockPlannerViewModel(
 
     fun autoPopulateLowStock() {
         val planId = _uiState.value.activePlan?.planId ?: return
+        val hasLowStock = _uiState.value.lowStockCount > 0
         viewModelScope.launch {
             restockRepository.autoPopulateLowStock(planId)
                 .onSuccess { count ->
-                    val msg = if (count > 0) {
-                        "Berhasil menambahkan $count produk stok menipis ke daftar restok!"
-                    } else {
-                        "Semua produk berstatus stok menipis sudah ada di daftar rencana."
+                    val msg = when {
+                        count > 0 -> "Berhasil menambahkan $count produk stok menipis ke daftar restok!"
+                        !hasLowStock -> "Tidak ada produk dengan stok menipis saat ini."
+                        else -> "Semua produk berstatus stok menipis sudah ada di daftar rencana."
                     }
                     _uiState.update { it.copy(message = msg) }
                 }
