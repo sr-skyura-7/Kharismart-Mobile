@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Info
@@ -954,7 +955,17 @@ fun SettingsScreen(
 
                         HorizontalDivider(color = BorderStroke.copy(alpha = 0.6f), modifier = Modifier.padding(vertical = 6.dp))
 
-                        // 5. Reset Akun Staf Kasir
+                        // 5. Reset Riwayat Tutup Buku
+                        SelectiveResetItem(
+                            icon = Icons.Default.EventAvailable,
+                            title = "Reset Riwayat Tutup Buku",
+                            subtitle = "Hapus seluruh arsip tutup buku harian",
+                            onClick = { viewModel.openResetConfirmDialog(ResetTarget.BOOK_CLOSINGS) }
+                        )
+
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.6f), modifier = Modifier.padding(vertical = 6.dp))
+
+                        // 6. Reset Akun Staf Kasir
                         SelectiveResetItem(
                             icon = Icons.Default.ManageAccounts,
                             title = "Reset Akun Staf Kasir",

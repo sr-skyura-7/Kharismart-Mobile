@@ -343,6 +343,21 @@ class SettingsViewModel(
                         }
                         _successMessage.value = "Seluruh catatan hutang & piutang pelanggan berhasil direset bersih"
                     }
+                    ResetTarget.BOOK_CLOSINGS -> {
+                        withContext(Dispatchers.IO) {
+                            database.runInTransaction {
+                                val db = database.openHelper.writableDatabase
+                                db.execSQL("DELETE FROM book_closings")
+                                try {
+                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name = 'book_closings'")
+                                } catch (_: Exception) {}
+                            }
+                            try {
+                                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+                            } catch (_: Exception) {}
+                        }
+                        _successMessage.value = "Seluruh riwayat tutup buku harian berhasil direset bersih"
+                    }
                     ResetTarget.STAFF -> {
                         withContext(Dispatchers.IO) {
                             database.runInTransaction {
@@ -387,10 +402,11 @@ class SettingsViewModel(
                                 db.execSQL("DELETE FROM products")
                                 db.execSQL("DELETE FROM categories")
                                 db.execSQL("DELETE FROM finance")
+                                db.execSQL("DELETE FROM book_closings")
                                 db.execSQL("DELETE FROM users WHERE role != ?", arrayOf(Role.ADMIN))
                                 db.execSQL("UPDATE users SET status = 1 WHERE role = ?", arrayOf(Role.ADMIN))
                                 try {
-                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'transactions', 'debt_payments', 'debts', 'restock_plan_items', 'restock_plans', 'stock_movements', 'products', 'categories', 'finance')")
+                                    db.execSQL("DELETE FROM sqlite_sequence WHERE name IN ('transaction_items', 'transactions', 'debt_payments', 'debts', 'restock_plan_items', 'restock_plans', 'stock_movements', 'products', 'categories', 'finance', 'book_closings')")
                                 } catch (_: Exception) {}
                             }
                             try {

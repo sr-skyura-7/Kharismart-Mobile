@@ -70,11 +70,12 @@ class SoundEffectAndResetTest {
     @Test
     fun testResetTargetEnumValues() {
         val targets = ResetTarget.entries
-        assertEquals(7, targets.size)
+        assertEquals(8, targets.size)
         assertTrue(targets.contains(ResetTarget.TRANSACTIONS))
         assertTrue(targets.contains(ResetTarget.PRODUCTS))
         assertTrue(targets.contains(ResetTarget.FINANCES))
         assertTrue(targets.contains(ResetTarget.DEBTS))
+        assertTrue(targets.contains(ResetTarget.BOOK_CLOSINGS))
         assertTrue(targets.contains(ResetTarget.STAFF))
         assertTrue(targets.contains(ResetTarget.STORE_PREFERENCES))
         assertTrue(targets.contains(ResetTarget.FACTORY_RESET))

@@ -29,6 +29,11 @@ enum class ResetTarget(
         subtitle = "Hapus daftar piutang & riwayat pembayaran tempo",
         confirmationWarning = "Seluruh catatan piutang pelanggan dan riwayat cicilan/pelunasan tempo akan dihapus bersih. Data transaksi dan produk tetap aman."
     ),
+    BOOK_CLOSINGS(
+        title = "Reset Riwayat Tutup Buku",
+        subtitle = "Hapus seluruh arsip tutup buku harian & bulanan",
+        confirmationWarning = "Seluruh riwayat dan arsip tutup buku harian maupun bulanan akan dihapus bersih sehingga semua kunci periode terbuka. Data transaksi, produk, kas, dan piutang tetap aman."
+    ),
     STAFF(
         title = "Reset Akun Staf & Kasir",
         subtitle = "Hapus akun kasir tambahan (Akun Admin tetap aman)",
@@ -42,7 +47,7 @@ enum class ResetTarget(
     FACTORY_RESET(
         title = "Kembalikan ke Setelan Pabrik (Reset Total)",
         subtitle = "Reset seluruh data operasional toko (Akun Admin aman)",
-        confirmationWarning = "PERINGATAN TOTAL: Seluruh data toko, produk, transaksi penjualan, catatan piutang, buku kas, foto produk, dan staf kasir akan dihapus bersih. Akun utama Admin tetap dipertahankan.",
+        confirmationWarning = "PERINGATAN TOTAL: Seluruh data toko, produk, transaksi penjualan, catatan piutang, buku kas, riwayat tutup buku, foto produk, dan staf kasir akan dihapus bersih. Akun utama Admin tetap dipertahankan.",
         isTotalReset = true
     )
 }
