@@ -424,6 +424,8 @@ class BookClosingTest {
             override fun getDailyRevenueReport(startDate: String, endDate: String): Flow<List<com.tokokharisma.kharismart.data.local.entity.DailyRevenueEntity>> = flowOf(emptyList())
             override fun getPaymentMethodSummary(): Flow<List<com.tokokharisma.kharismart.data.local.entity.PaymentMethodSummaryEntity>> = flowOf(emptyList())
             override fun getCashierPerformanceSummary(): Flow<List<com.tokokharisma.kharismart.data.local.entity.CashierPerformanceEntity>> = flowOf(emptyList())
+            override suspend fun voidTransaction(txId: Long, reason: String, voidedAt: String, voidedBy: Long): Int = 0
+            override suspend fun updateTransactionStatus(txId: Long, status: String): Int = 0
         }
 
         val fakeDebtPaymentDao = object : DebtPaymentDao {
@@ -482,6 +484,8 @@ class BookClosingTest {
             override suspend fun insertDebt(debt: DebtEntity): Long = error("unused")
             override suspend fun updateDebt(debt: DebtEntity): Int = 0
             override suspend fun updateDebtPayment(debtId: Long, paidAmount: Long, status: String): Int = 0
+            override suspend fun cancelDebtForTransaction(txId: Long): Int = 0
+            override suspend fun adjustDebtTotal(debtId: Long, newTotal: Long, newStatus: String): Int = 0
             override suspend fun deleteManualDebt(debtId: Long): Int = 0
             override suspend fun getDebtById(debtId: Long): DebtEntity? = null
             override suspend fun getDebtByTransactionId(txId: Long): DebtEntity? = null

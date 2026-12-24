@@ -14,8 +14,15 @@ data class TransactionRecord(
     val grossProfit: Long,
     val discount: Long = 0,
     val notes: String? = null,
+    val status: String = "completed", // "completed", "voided", "partial_return", "returned"
+    val voidReason: String? = null,
+    val voidedAt: String? = null,
+    val voidedBy: Long? = null,
     val items: List<TransactionItemRecord> = emptyList()
-)
+) {
+    val isVoided: Boolean get() = status == "voided"
+    val hasReturn: Boolean get() = status == "partial_return" || status == "returned"
+}
 
 data class TransactionItemRecord(
     val itemId: Long = 0,
@@ -25,5 +32,10 @@ data class TransactionItemRecord(
     val quantity: Int,
     val price: Long,
     val costPrice: Long,
-    val subtotal: Long
-)
+    val subtotal: Long,
+    val unitName: String = "pcs",
+    val conversionQty: Int = 1,
+    val isWholesale: Boolean = false
+) {
+    val baseQuantity: Int get() = quantity * conversionQty.coerceAtLeast(1)
+}

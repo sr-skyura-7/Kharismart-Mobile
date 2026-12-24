@@ -59,5 +59,17 @@ data class TransactionEntity(
     val discount: Long = 0,
 
     @ColumnInfo(name = "notes")
-    val notes: String? = null
+    val notes: String? = null,
+
+    @ColumnInfo(name = "status", defaultValue = "'completed'")
+    val status: String = "completed", // "completed", "voided", "partial_return", "returned"
+
+    @ColumnInfo(name = "void_reason")
+    val voidReason: String? = null,
+
+    @ColumnInfo(name = "voided_at")
+    val voidedAt: String? = null,
+
+    @ColumnInfo(name = "voided_by")
+    val voidedBy: Long? = null
 )

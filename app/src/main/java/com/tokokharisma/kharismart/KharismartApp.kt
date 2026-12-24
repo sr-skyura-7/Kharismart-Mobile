@@ -85,7 +85,9 @@ class KharismartApp : Application(), ImageLoaderFactory {
             database = database,
             categoryDao = database.categoryDao(),
             productDao = database.productDao(),
-            stockMovementDao = database.stockMovementDao()
+            stockMovementDao = database.stockMovementDao(),
+            productPricingDao = database.productPricingDao(),
+            productBatchDao = database.productBatchDao()
         )
         saleRepository = SaleRepositoryImpl(
             database = database,
@@ -93,7 +95,11 @@ class KharismartApp : Application(), ImageLoaderFactory {
             transactionDao = database.transactionDao(),
             stockMovementDao = database.stockMovementDao(),
             debtDao = database.debtDao(),
-            bookClosingDao = database.bookClosingDao()
+            bookClosingDao = database.bookClosingDao(),
+            transactionReturnDao = database.transactionReturnDao(),
+            financeDao = database.financeDao(),
+            productPricingDao = database.productPricingDao(),
+            productBatchDao = database.productBatchDao()
         )
         debtRepository = DebtRepositoryImpl(
             database = database,

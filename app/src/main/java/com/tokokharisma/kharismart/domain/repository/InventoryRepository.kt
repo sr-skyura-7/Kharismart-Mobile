@@ -2,6 +2,9 @@ package com.tokokharisma.kharismart.domain.repository
 
 import com.tokokharisma.kharismart.domain.model.Category
 import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.domain.model.ProductBatch
+import com.tokokharisma.kharismart.domain.model.ProductPriceTier
+import com.tokokharisma.kharismart.domain.model.ProductUnit
 import com.tokokharisma.kharismart.domain.model.StockMovement
 import kotlinx.coroutines.flow.Flow
 
@@ -31,7 +34,12 @@ interface InventoryRepository {
         costPrice: Long,
         initialStock: Int,
         minStock: Int,
-        photo: String?
+        photo: String?,
+        baseUnit: String = "pcs",
+        trackExpiry: Boolean = false,
+        initialExpiryDate: String? = null,
+        units: List<ProductUnit> = emptyList(),
+        priceTiers: List<ProductPriceTier> = emptyList()
     ): Result<Product>
 
     suspend fun updateProduct(
@@ -42,7 +50,11 @@ interface InventoryRepository {
         price: Long,
         costPrice: Long,
         minStock: Int,
-        photo: String?
+        photo: String?,
+        baseUnit: String = "pcs",
+        trackExpiry: Boolean = false,
+        units: List<ProductUnit> = emptyList(),
+        priceTiers: List<ProductPriceTier> = emptyList()
     ): Result<Unit>
 
     /**
@@ -60,7 +72,8 @@ interface InventoryRepository {
         productId: Long,
         quantity: Int,
         newCostPrice: Long?,
-        notes: String?
+        notes: String?,
+        expiryDate: String? = null
     ): Result<Unit>
 
     /**
@@ -75,4 +88,12 @@ interface InventoryRepository {
     ): Result<Unit>
 
     fun getMovementsForProduct(productId: Long): Flow<List<StockMovement>>
+
+    // Expiry Batches
+    fun getBatchesForProduct(productId: Long): Flow<List<ProductBatch>>
+    fun getExpiringBatches(warningDays: Int = 30): Flow<List<ProductBatch>>
+    fun countExpiringBatches(warningDays: Int = 30): Flow<Int>
+    fun countExpiredBatches(): Flow<Int>
+    suspend fun addBatch(productId: Long, quantity: Int, expiryDate: String, notes: String? = null): Result<Long>
+    suspend fun deleteBatch(batch: ProductBatch): Result<Unit>
 }

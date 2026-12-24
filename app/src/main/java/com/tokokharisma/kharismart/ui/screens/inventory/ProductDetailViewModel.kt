@@ -22,6 +22,23 @@ class ProductDetailViewModel(
     init {
         loadProduct()
         observeStockMovements()
+        observeBatches()
+    }
+
+    private fun observeBatches() {
+        viewModelScope.launch {
+            inventoryRepository.getBatchesForProduct(productId).collect { list ->
+                _uiState.update { it.copy(batches = list) }
+            }
+        }
+    }
+
+    fun deleteBatch(batch: com.tokokharisma.kharismart.domain.model.ProductBatch) {
+        viewModelScope.launch {
+            inventoryRepository.deleteBatch(batch).onFailure { err ->
+                _uiState.update { it.copy(errorMessage = err.message ?: "Gagal menghapus batch") }
+            }
+        }
     }
 
     private fun loadProduct() {
@@ -55,6 +72,7 @@ class ProductDetailViewModel(
                 restockQuantity = "",
                 restockCostPrice = currentCost,
                 restockNotes = "",
+                restockExpiryDate = "",
                 errorMessage = null
             )
         }
@@ -80,6 +98,10 @@ class ProductDetailViewModel(
         _uiState.update { it.copy(restockNotes = value) }
     }
 
+    fun onRestockExpiryDateChanged(value: String) {
+        _uiState.update { it.copy(restockExpiryDate = value) }
+    }
+
     fun submitRestock() {
         val qty = _uiState.value.restockQuantity.toIntOrNull() ?: 0
         if (qty <= 0) {
@@ -89,10 +111,11 @@ class ProductDetailViewModel(
 
         val newCost = _uiState.value.restockCostPrice.toLongOrNull()
         val notes = _uiState.value.restockNotes.ifBlank { null }
+        val expiry = _uiState.value.restockExpiryDate.trim().ifBlank { null }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isRestocking = true) }
-            val result = inventoryRepository.restockProduct(productId, qty, newCost, notes)
+            val result = inventoryRepository.restockProduct(productId, qty, newCost, notes, expiry)
             result.onSuccess {
                 SoundEffectHelper.playRestockSuccess()
                 _uiState.update {

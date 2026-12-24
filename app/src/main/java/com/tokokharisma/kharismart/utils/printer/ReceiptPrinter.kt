@@ -118,13 +118,15 @@ object ReceiptPrinter {
 
         val itemsHtml = buildString {
             for (item in transaction.items) {
+                val unitTag = if (item.conversionQty > 1 || (item.unitName.isNotBlank() && item.unitName != "pcs")) " ${item.unitName}" else ""
+                val wholesaleTag = if (item.isWholesale) " <span style='color:#0077b6;font-size:10px;'>[Grosir]</span>" else ""
                 append(
                     """
                     <tr>
-                        <td colspan="2" style="padding-top: 4px; font-weight: bold;">${item.productName}</td>
+                        <td colspan="2" style="padding-top: 4px; font-weight: bold;">${item.productName}$wholesaleTag</td>
                     </tr>
                     <tr>
-                        <td style="color: #444;">${item.quantity} x ${item.price.toRupiah()}</td>
+                        <td style="color: #444;">${item.quantity}$unitTag x ${item.price.toRupiah()}</td>
                         <td style="text-align: right; font-weight: bold;">${item.subtotal.toRupiah()}</td>
                     </tr>
                     """.trimIndent()
@@ -132,7 +134,22 @@ object ReceiptPrinter {
             }
         }
 
-        val reprintBanner = if (isReprint) {
+        val statusBanner = when {
+            transaction.isVoided -> """
+                <div style="border: 2px solid #d32f2f; background-color: #ffebee; color: #d32f2f; text-align: center; padding: 6px; font-weight: bold; margin-bottom: 8px; font-size: 12px;">
+                    *** TRANSAKSI DIBATALKAN / VOID ***<br/>
+                    <span style="font-size: 10px; font-weight: normal;">Alasan: ${transaction.voidReason.orEmpty()}</span>
+                </div>
+            """.trimIndent()
+            transaction.hasReturn -> """
+                <div style="border: 1px dashed #ed6c02; background-color: #fff3e0; color: #e65100; text-align: center; padding: 4px; font-weight: bold; margin-bottom: 8px; font-size: 11px;">
+                    *** MEMILIKI RETUR BARANG ***
+                </div>
+            """.trimIndent()
+            else -> ""
+        }
+
+        val reprintBanner = statusBanner + if (isReprint) {
             """
             <div style="border: 1px dashed #d32f2f; background-color: #ffebee; color: #d32f2f; text-align: center; padding: 4px; font-weight: bold; margin-bottom: 8px; font-size: 11px;">
                 *** SALINAN STRUK / REPRINT ***
@@ -321,6 +338,14 @@ object ReceiptPrinter {
         }
 
         return buildString {
+            if (transaction.isVoided) {
+                appendLine("*** TRANSAKSI VOID / BATAL ***")
+                if (!transaction.voidReason.isNullOrBlank()) {
+                    appendLine("Alasan: ${transaction.voidReason}")
+                }
+            } else if (transaction.hasReturn) {
+                appendLine("*** MEMILIKI RETUR BARANG ***")
+            }
             if (isReprint) {
                 appendLine("*** SALINAN STRUK / REPRINT ***")
             }
@@ -334,8 +359,10 @@ object ReceiptPrinter {
             appendLine(divider)
 
             for (item in transaction.items) {
-                appendLine(item.productName)
-                appendLine(padLine("  ${item.quantity} x ${item.price.toRupiah()}", item.subtotal.toRupiah()))
+                val unitTag = if (item.conversionQty > 1 || (item.unitName.isNotBlank() && item.unitName != "pcs")) " ${item.unitName}" else ""
+                val wholesaleTag = if (item.isWholesale) " [Grosir]" else ""
+                appendLine("${item.productName}$wholesaleTag")
+                appendLine(padLine("  ${item.quantity}$unitTag x ${item.price.toRupiah()}", item.subtotal.toRupiah()))
             }
 
             appendLine(divider)

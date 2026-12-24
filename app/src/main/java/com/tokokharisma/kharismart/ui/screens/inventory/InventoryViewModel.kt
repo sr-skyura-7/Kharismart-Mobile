@@ -39,25 +39,21 @@ class InventoryViewModel(
     val uiState: StateFlow<InventoryUiState> = combine(
         inventoryRepository.getActiveProducts(),
         inventoryRepository.getCategories(),
+        inventoryRepository.getExpiringBatches(warningDays = 30),
         _filterState,
         _dialogState
-    ) { products: List<Product>, categories: List<Category>, filter: FilterState, dialogState: DialogState ->
+    ) { products, categories, expiringBatches, filter, dialogState ->
         var filtered = products
 
-        // Filter pencarian (Nama atau Barcode)
         if (filter.query.isNotBlank()) {
             val q = filter.query.trim().lowercase()
             filtered = filtered.filter {
                 it.name.lowercase().contains(q) || (it.barcode != null && it.barcode.contains(q))
             }
         }
-
-        // Filter Kategori
         if (filter.categoryId != null) {
             filtered = filtered.filter { it.categoryId == filter.categoryId }
         }
-
-        // Filter Stok Menipis
         if (filter.lowStockOnly) {
             filtered = filtered.filter { it.stock <= it.minStock }
         }
@@ -69,6 +65,7 @@ class InventoryViewModel(
             selectedCategoryId = filter.categoryId,
             searchQuery = filter.query,
             filterLowStockOnly = filter.lowStockOnly,
+            expiringBatches = expiringBatches,
             selectedProductForAction = dialogState.selectedProduct,
             showRestockDialog = dialogState.showRestock,
             showOpnameDialog = dialogState.showOpname,
@@ -150,9 +147,9 @@ class InventoryViewModel(
         _dialogState.update { it.copy(showCategory = false) }
     }
 
-    fun submitRestock(productId: Long, quantity: Int, newCostPrice: Long?, notes: String?) {
+    fun submitRestock(productId: Long, quantity: Int, newCostPrice: Long?, notes: String?, expiryDate: String? = null) {
         viewModelScope.launch {
-            val result = inventoryRepository.restockProduct(productId, quantity, newCostPrice, notes)
+            val result = inventoryRepository.restockProduct(productId, quantity, newCostPrice, notes, expiryDate)
             result.onSuccess {
                 SoundEffectHelper.playRestockSuccess()
                 _dialogState.update {

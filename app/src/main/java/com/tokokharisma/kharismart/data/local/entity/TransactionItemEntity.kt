@@ -48,5 +48,14 @@ data class TransactionItemEntity(
     val costPrice: Long, // COGS at time of sale
 
     @ColumnInfo(name = "subtotal")
-    val subtotal: Long
+    val subtotal: Long,
+
+    @ColumnInfo(name = "unit_name", defaultValue = "'pcs'")
+    val unitName: String = "pcs",
+
+    @ColumnInfo(name = "conversion_qty", defaultValue = "1")
+    val conversionQty: Int = 1,
+
+    @ColumnInfo(name = "is_wholesale", defaultValue = "0")
+    val isWholesale: Boolean = false
 )

@@ -53,5 +53,11 @@ data class ProductEntity(
     val photo: String? = null, // only stores UUID filename, e.g. "uuid.jpg"
 
     @ColumnInfo(name = "status")
-    val status: Int = 1 // 1: Active, 0: Deactivated / Soft-deleted
+    val status: Int = 1, // 1: Active, 0: Deactivated / Soft-deleted
+
+    @ColumnInfo(name = "base_unit", defaultValue = "'pcs'")
+    val baseUnit: String = "pcs",
+
+    @ColumnInfo(name = "track_expiry", defaultValue = "0")
+    val trackExpiry: Boolean = false
 )

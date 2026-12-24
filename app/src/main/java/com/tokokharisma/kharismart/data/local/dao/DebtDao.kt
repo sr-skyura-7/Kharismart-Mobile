@@ -38,15 +38,21 @@ interface DebtDao {
     @Query("UPDATE debts SET paid_amount = :paidAmount, status = :status WHERE debt_id = :debtId")
     suspend fun updateDebtPayment(debtId: Long, paidAmount: Long, status: String): Int
 
+    @Query("UPDATE debts SET status = 'cancelled' WHERE transaction_id = :txId")
+    suspend fun cancelDebtForTransaction(txId: Long): Int
+
+    @Query("UPDATE debts SET total_amount = :newTotal, status = :newStatus WHERE debt_id = :debtId")
+    suspend fun adjustDebtTotal(debtId: Long, newTotal: Long, newStatus: String): Int
+
     @Query("DELETE FROM debts WHERE debt_id = :debtId AND transaction_id IS NULL")
     suspend fun deleteManualDebt(debtId: Long): Int
 
     @Query("SELECT SUM(total_amount - paid_amount) FROM debts WHERE status = 'unpaid'")
     fun getTotalRemainingReceivables(): Flow<Long?>
 
-    @Query("SELECT SUM(paid_amount) FROM debts")
+    @Query("SELECT SUM(paid_amount) FROM debts WHERE status != 'cancelled'")
     fun getTotalDebtPaymentsCollected(): Flow<Long?>
 
-    @Query("SELECT SUM(total_amount) FROM debts")
+    @Query("SELECT SUM(total_amount) FROM debts WHERE status != 'cancelled'")
     fun getTotalDebtAmount(): Flow<Long?>
 }

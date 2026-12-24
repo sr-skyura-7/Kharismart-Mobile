@@ -2,7 +2,10 @@ package com.tokokharisma.kharismart.domain.repository
 
 import com.tokokharisma.kharismart.domain.model.CartItem
 import com.tokokharisma.kharismart.domain.model.Product
+import com.tokokharisma.kharismart.domain.model.ProductUnit
+import com.tokokharisma.kharismart.domain.model.ReturnItemRequest
 import com.tokokharisma.kharismart.domain.model.TransactionRecord
+import com.tokokharisma.kharismart.domain.model.TransactionReturn
 import kotlinx.coroutines.flow.Flow
 
 interface SaleRepository {
@@ -26,6 +29,11 @@ interface SaleRepository {
      * Lookup active product directly by exact barcode match.
      */
     suspend fun getProductByBarcode(barcode: String): Product?
+
+    /**
+     * Lookup product and optional matching unit by exact barcode (base OR unit barcode).
+     */
+    suspend fun getProductAndUnitByBarcode(barcode: String): Pair<Product, ProductUnit?>?
 
     /**
      * Atomic POS checkout transaction.
@@ -88,4 +96,37 @@ interface SaleRepository {
      * Fetch a transaction directly by ID.
      */
     suspend fun getTransactionByIdDirect(txId: Long): TransactionRecord?
+
+    /**
+     * Soft-void a transaction atomically without deleting the record.
+     */
+    suspend fun voidTransaction(
+        transactionId: Long,
+        adminUserId: Long,
+        reason: String,
+        refundDebtPaymentsToCash: Boolean = false
+    ): Result<Unit>
+
+    /**
+     * Record a partial or full return on an existing transaction.
+     * Allowed across closed periods because cash refund is recorded on TODAY's open date.
+     */
+    suspend fun returnTransactionItems(
+        transactionId: Long,
+        userId: Long,
+        items: List<ReturnItemRequest>,
+        refundMethod: String,
+        reason: String,
+        notes: String? = null
+    ): Result<Long>
+
+    /**
+     * Observe return records for a specific transaction.
+     */
+    fun getReturnsForTransaction(transactionId: Long): Flow<List<TransactionReturn>>
+
+    /**
+     * Returns map of transactionItemId -> total already returned quantity.
+     */
+    suspend fun getReturnedQuantitiesMap(transactionId: Long): Map<Long, Int>
 }

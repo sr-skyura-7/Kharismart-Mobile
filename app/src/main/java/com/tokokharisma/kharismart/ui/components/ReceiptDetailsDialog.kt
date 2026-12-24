@@ -50,12 +50,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.tokokharisma.kharismart.domain.model.TransactionRecord
+import com.tokokharisma.kharismart.domain.model.TransactionReturn
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.ui.theme.StatusWarning
+import com.tokokharisma.kharismart.ui.theme.StatusWarningText
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
@@ -67,7 +70,12 @@ import com.tokokharisma.kharismart.utils.printer.ReceiptPrinter
 @Composable
 fun ReceiptDetailsDialog(
     transaction: TransactionRecord,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    canVoid: Boolean = false,
+    canReturn: Boolean = false,
+    returns: List<TransactionReturn> = emptyList(),
+    onVoidClick: (() -> Unit)? = null,
+    onReturnClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val prefs = remember { StorePreferencesHelper(context) }
@@ -145,6 +153,46 @@ fun ReceiptDetailsDialog(
                             .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        // STATUS / REPRINT WATERMARK
+                        if (transaction.isVoided) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .border(1.5.dp, StatusDanger, RoundedCornerShape(6.dp))
+                                    .background(StatusDanger.copy(alpha = 0.14f))
+                                    .padding(vertical = 5.dp, horizontal = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "TRANSAKSI VOID / BATAL${if (!transaction.voidReason.isNullOrBlank()) "\nAlasan: ${transaction.voidReason}" else ""}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = StatusDanger,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        } else if (transaction.hasReturn) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .border(1.5.dp, StatusWarning.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                    .background(StatusWarning.copy(alpha = 0.12f))
+                                    .padding(vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (transaction.status == "returned") "DIKEMBALIKAN PENUH / RETUR" else "RETUR SEBAGIAN",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = StatusWarningText
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+
                         // REPRINT WATERMARK / STAMP PER PRD 3.6
                         Box(
                             modifier = Modifier
@@ -229,8 +277,10 @@ fun ReceiptDetailsDialog(
                         ) {
                             items(transaction.items) { item ->
                                 Column(modifier = Modifier.fillMaxWidth()) {
+                                    val unitTag = if (item.unitName.isNotBlank() && (item.conversionQty > 1 || item.unitName != "pcs")) " ${item.unitName}" else ""
+                                    val wholesaleTag = if (item.isWholesale) " [Grosir]" else ""
                                     Text(
-                                        text = item.productName,
+                                        text = "${item.productName}$wholesaleTag",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = TextPrimary,
@@ -241,7 +291,7 @@ fun ReceiptDetailsDialog(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = "${item.quantity} x ${item.price.toRupiah()}",
+                                            text = "${item.quantity}$unitTag x ${item.price.toRupiah()}",
                                             fontSize = 11.sp,
                                             color = TextSecondary,
                                             fontFamily = FontFamily.Monospace
@@ -332,6 +382,38 @@ fun ReceiptDetailsDialog(
                             )
                         }
 
+                        if (returns.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            HorizontalDivider(color = com.tokokharisma.kharismart.ui.theme.BorderStroke)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Riwayat Retur (${returns.size}):",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = StatusWarningText,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            returns.forEach { ret ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "• ${ret.date.toFormattedDate()} (${ret.reason})",
+                                        fontSize = 10.sp,
+                                        color = TextSecondary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = "-${ret.refundAmount.toRupiah()}",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = StatusDanger
+                                    )
+                                }
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = receiptFooter,
@@ -342,7 +424,42 @@ fun ReceiptDetailsDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                if ((canReturn && onReturnClick != null) || (canVoid && onVoidClick != null)) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (canReturn && onReturnClick != null) {
+                            OutlinedButton(
+                                onClick = onReturnClick,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, StatusWarning),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusWarningText)
+                            ) {
+                                Text("Retur Barang", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        if (canVoid && onVoidClick != null) {
+                            OutlinedButton(
+                                onClick = onVoidClick,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, StatusDanger),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDanger)
+                            ) {
+                                Text("Void / Batal", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
