@@ -1,6 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.finance.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,11 +49,17 @@ import com.tokokharisma.kharismart.ui.components.charts.DonutChart
 import com.tokokharisma.kharismart.ui.components.charts.DonutSlice
 import com.tokokharisma.kharismart.ui.components.charts.GroupedBarChart
 import com.tokokharisma.kharismart.ui.components.charts.toCompactRupiah
-import com.tokokharisma.kharismart.ui.theme.BackgroundOffWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
+import com.tokokharisma.kharismart.ui.theme.SkyBlueText
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
+import com.tokokharisma.kharismart.ui.theme.StatusDangerContainer
+import com.tokokharisma.kharismart.ui.theme.StatusDangerText
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
+import com.tokokharisma.kharismart.ui.theme.StatusSafeContainer
+import com.tokokharisma.kharismart.ui.theme.StatusSafeText
+import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
 import com.tokokharisma.kharismart.ui.theme.SurfaceWhite
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
@@ -76,6 +85,7 @@ fun FinanceChartCard(
     categorySummaries: List<FinanceCategorySummary>,
     modifier: Modifier = Modifier
 ) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
     var activeTab by rememberSaveable { mutableStateOf(FinanceChartTab.EXPENSE) }
     val palette = ChartPalette.colors()
     val incomeColor = StatusSafe
@@ -132,22 +142,27 @@ fun FinanceChartCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
+            .padding(top = 10.dp, bottom = 8.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = Icons.Default.PieChart,
                         contentDescription = null,
@@ -155,38 +170,48 @@ fun FinanceChartCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.size(6.dp))
-                    Text(
-                        text = "Analisis Buku Kas",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
+                    Column {
+                        Text(
+                            text = "Analisis Buku Kas",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "$monthLabel • ${categorySummaries.size} kategori",
+                            fontSize = 11.sp,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
-                Text(
-                    text = monthLabel,
-                    fontSize = 11.sp,
-                    color = TextSecondary
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = if (expanded) "Tutup grafik" else "Buka grafik",
+                    tint = TextSecondary
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            AnimatedVisibility(visible = expanded) {
+                Column(modifier = Modifier.padding(top = 12.dp)) {
 
             // Tab Switcher
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(BackgroundOffWhite)
+                    .background(SurfaceVariant)
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 FinanceChartTab.entries.forEach { tab ->
                     val isSelected = activeTab == tab
-                    val activeBg = when (tab) {
-                        FinanceChartTab.EXPENSE -> expenseColor
-                        FinanceChartTab.INCOME -> incomeColor
-                        FinanceChartTab.COMPARE -> OceanBluePrimary
+                    val (activeBg, activeText) = when (tab) {
+                        FinanceChartTab.EXPENSE -> StatusDangerContainer to StatusDangerText
+                        FinanceChartTab.INCOME -> StatusSafeContainer to StatusSafeText
+                        FinanceChartTab.COMPARE -> SkyBlueContainer to SkyBlueText
                     }
                     Box(
                         modifier = Modifier
@@ -201,7 +226,7 @@ fun FinanceChartCard(
                             text = tab.label,
                             fontSize = 11.5.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) Color.White else TextSecondary,
+                            color = if (isSelected) activeText else TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -225,8 +250,8 @@ fun FinanceChartCard(
                                 slices = expenseSlices,
                                 centerTitle = "Pengeluaran",
                                 centerValue = totalExpense.toCompactRupiah(includePrefix = true),
-                                chartSize = 160.dp,
-                                strokeWidth = 24.dp
+                                chartSize = 154.dp,
+                                strokeWidth = 22.dp
                             )
                         }
                     }
@@ -239,8 +264,8 @@ fun FinanceChartCard(
                                 slices = incomeSlices,
                                 centerTitle = "Pemasukan",
                                 centerValue = totalIncome.toCompactRupiah(includePrefix = true),
-                                chartSize = 160.dp,
-                                strokeWidth = 24.dp
+                                chartSize = 154.dp,
+                                strokeWidth = 22.dp
                             )
                         }
                     }
@@ -256,7 +281,7 @@ fun FinanceChartCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(BackgroundOffWhite)
+                                    .background(SurfaceVariant)
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -276,6 +301,8 @@ fun FinanceChartCard(
                     }
                 }
             }
+                }
+            }
         }
     }
 }
@@ -287,7 +314,7 @@ private fun FinanceChartEmptyState(message: String) {
             .fillMaxWidth()
             .height(100.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(BackgroundOffWhite)
+            .background(SurfaceVariant)
             .padding(14.dp),
         contentAlignment = Alignment.Center
     ) {

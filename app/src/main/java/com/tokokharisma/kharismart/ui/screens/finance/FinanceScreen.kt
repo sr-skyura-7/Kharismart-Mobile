@@ -1,6 +1,8 @@
 package com.tokokharisma.kharismart.ui.screens.finance
 
 import com.tokokharisma.kharismart.utils.notification.KharismartNotificationManager
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,13 +33,18 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -76,11 +83,13 @@ import com.tokokharisma.kharismart.ui.screens.finance.dialogs.AddFinanceDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
+import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusDangerText
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.StatusSafeText
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.SurfaceWhite
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.utils.export.CsvExporter
@@ -109,12 +118,9 @@ fun FinanceScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val prefs = remember { StorePreferencesHelper(context) }
-    val savedLayoutMode by prefs.financeLayoutMode.collectAsState(initial = "CARD")
-    var isCardView by rememberSaveable { mutableStateOf(true) }
-
-    LaunchedEffect(savedLayoutMode) {
-        isCardView = savedLayoutMode != "LIST"
-    }
+    val savedLayoutMode by prefs.financeLayoutMode.collectAsState(initial = null)
+    var localLayoutMode by rememberSaveable { mutableStateOf<String?>(null) }
+    val isCardView = (localLayoutMode ?: savedLayoutMode) != "LIST"
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let {
@@ -174,10 +180,10 @@ fun FinanceScreen(
                     }
                     IconButton(
                         onClick = {
-                            val targetCard = !isCardView
-                            isCardView = targetCard
+                            val targetMode = if (isCardView) "LIST" else "CARD"
+                            localLayoutMode = targetMode
                             coroutineScope.launch {
-                                prefs.setFinanceLayoutMode(if (targetCard) "CARD" else "LIST")
+                                prefs.setFinanceLayoutMode(targetMode)
                             }
                         }
                     ) {
@@ -227,7 +233,21 @@ fun FinanceScreen(
                 .padding(horizontal = 16.dp)
         ) {
             // Records List with Dynamic Scrollable Summary & Filters
-            if (uiState.records.isEmpty()) {
+            val isInitialLoading = uiState.isLoading || savedLayoutMode == null
+            Crossfade(
+                targetState = isInitialLoading,
+                animationSpec = tween(durationMillis = 140),
+                label = "finance_content_crossfade",
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) { loading ->
+            when {
+                loading -> {
+                    Spacer(modifier = Modifier.fillMaxSize())
+                }
+                uiState.records.isEmpty() -> {
+                Column(modifier = Modifier.fillMaxSize()) {
                 FinanceControlsHeader(uiState = uiState, viewModel = viewModel)
                 FinanceSummaryHeader(
                     monthLabel = uiState.monthDisplayLabel,
@@ -263,11 +283,13 @@ fun FinanceScreen(
                         )
                     }
                 }
-            } else {
+                }
+                }
+                else -> {
                 if (isCardView) {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -305,7 +327,7 @@ fun FinanceScreen(
                     }
                 } else {
                     LazyColumn(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         item {
@@ -341,6 +363,8 @@ fun FinanceScreen(
                         }
                     }
                 }
+                }
+            }
             }
         }
     }
@@ -361,129 +385,259 @@ private fun FinanceControlsHeader(
     uiState: FinanceUiState,
     viewModel: FinanceViewModel
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        // Month Navigator Bar (◀  Bulan Tahun  ▶)
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceVariant.copy(alpha = 0.5f)),
-            border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
-        ) {
-            Row(
+    var showPeriodMenu by remember { mutableStateOf(false) }
+    var showTypeMenu by remember { mutableStateOf(false) }
+
+    val currentMonthStr = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+    val isCurrentMonth = uiState.selectedMonthPrefix == currentMonthStr
+    val isAllTime = uiState.selectedMonthPrefix == null
+    val periodLabel = if (isAllTime) "Semua Waktu" else uiState.monthDisplayLabel
+
+    val (typeLabel, typeAccent) = when (uiState.selectedFilter) {
+        "expense" -> "Pengeluaran" to StatusDanger
+        "income" -> "Pemasukan" to StatusSafe
+        else -> "Semua" to OceanBluePrimary
+    }
+    val hasTypeFilter = uiState.selectedFilter != "all"
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Trigger 1: 1-tap Month Stepper (tap center label for Bulan Ini / Semua Waktu)
+        Box(modifier = Modifier.weight(1.25f)) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (isAllTime) SkyBlueContainer else SurfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (isAllTime) OceanBluePrimary else BorderStroke
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .height(46.dp)
             ) {
-                IconButton(
-                    onClick = { viewModel.goToPreviousMonth() },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Bulan Sebelumnya",
-                        tint = TextPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                if (isAllTime) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable { showPeriodMenu = true }
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f, fill = false)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = OceanBluePrimary,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Semua Waktu",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = OceanBluePrimary,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = "Pilih periode",
+                            tint = OceanBluePrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        IconButton(
+                            onClick = { viewModel.goToPreviousMonth() },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Bulan Sebelumnya",
+                                tint = TextPrimary,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
 
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { showPeriodMenu = true }
+                                .padding(vertical = 8.dp, horizontal = 2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = periodLabel,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { viewModel.goToNextMonth() },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Bulan Berikutnya",
+                                tint = TextPrimary,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            DropdownMenu(
+                expanded = showPeriodMenu,
+                onDismissRequest = { showPeriodMenu = false },
+                containerColor = SurfaceWhite
+            ) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "Bulan Ini",
+                            fontSize = 13.5.sp,
+                            fontWeight = if (isCurrentMonth) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isCurrentMonth) OceanBluePrimary else TextPrimary
+                        )
+                    },
+                    trailingIcon = {
+                        if (isCurrentMonth) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(16.dp))
+                        }
+                    },
+                    onClick = {
+                        viewModel.goToCurrentMonth()
+                        showPeriodMenu = false
+                    }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "Semua Waktu",
+                            fontSize = 13.5.sp,
+                            fontWeight = if (isAllTime) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isAllTime) OceanBluePrimary else TextPrimary
+                        )
+                    },
+                    trailingIcon = {
+                        if (isAllTime) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = OceanBluePrimary, modifier = Modifier.size(16.dp))
+                        }
+                    },
+                    onClick = {
+                        viewModel.selectAllTime()
+                        showPeriodMenu = false
+                    }
+                )
+            }
+        }
+
+        // Trigger 2: Jenis Catatan Dropdown
+        Box(modifier = Modifier.weight(0.75f)) {
+            Surface(
+                onClick = { showTypeMenu = true },
+                shape = RoundedCornerShape(12.dp),
+                color = if (hasTypeFilter) typeAccent.copy(alpha = 0.12f) else SurfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (hasTypeFilter) typeAccent else BorderStroke
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+            ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { viewModel.goToCurrentMonth() }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FilterList,
+                            contentDescription = null,
+                            tint = if (hasTypeFilter) typeAccent else OceanBluePrimary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = typeLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (hasTypeFilter) typeAccent else TextPrimary,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
                     Icon(
-                        imageVector = Icons.Default.CalendarMonth,
-                        contentDescription = null,
-                        tint = OceanBluePrimary,
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Pilih jenis catatan",
+                        tint = TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = uiState.monthDisplayLabel,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = TextPrimary
-                    )
-                }
-
-                IconButton(
-                    onClick = { viewModel.goToNextMonth() },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Bulan Berikutnya",
-                        tint = TextPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Quick Month Filter Shortcuts (Bulan Ini vs Semua Waktu)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val currentMonthStr = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
-            val isCurrentMonth = uiState.selectedMonthPrefix == currentMonthStr
-            val isAllTime = uiState.selectedMonthPrefix == null
-
-            FilterPeriodChip(
-                label = "Bulan Ini",
-                isSelected = isCurrentMonth,
-                onClick = { viewModel.goToCurrentMonth() },
-                modifier = Modifier.weight(1f)
-            )
-
-            FilterPeriodChip(
-                label = "Semua Waktu",
-                isSelected = isAllTime,
-                onClick = { viewModel.selectAllTime() },
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Type Filter Tabs (Semua, Pengeluaran, Pemasukan)
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            item {
-                FinanceFilterChip(
-                    label = "Semua Catatan",
-                    isSelected = uiState.selectedFilter == "all",
-                    onClick = { viewModel.setFilter("all") }
-                )
-            }
-            item {
-                FinanceFilterChip(
-                    label = "Pengeluaran",
-                    isSelected = uiState.selectedFilter == "expense",
-                    activeColor = StatusDanger,
-                    onClick = { viewModel.setFilter("expense") }
-                )
-            }
-            item {
-                FinanceFilterChip(
-                    label = "Pemasukan Lain",
-                    isSelected = uiState.selectedFilter == "income",
-                    activeColor = StatusSafe,
-                    onClick = { viewModel.setFilter("income") }
-                )
+            DropdownMenu(
+                expanded = showTypeMenu,
+                onDismissRequest = { showTypeMenu = false },
+                containerColor = SurfaceWhite
+            ) {
+                listOf(
+                    Triple("all", "Semua Catatan", OceanBluePrimary),
+                    Triple("expense", "Pengeluaran", StatusDanger),
+                    Triple("income", "Pemasukan Lain", StatusSafe)
+                ).forEach { (key, label, color) ->
+                    val selected = uiState.selectedFilter == key
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = label,
+                                fontSize = 13.5.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (selected) color else TextPrimary
+                            )
+                        },
+                        trailingIcon = {
+                            if (selected) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+                            }
+                        },
+                        onClick = {
+                            viewModel.setFilter(key)
+                            showTypeMenu = false
+                        }
+                    )
+                }
             }
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
     }
 }
 
@@ -589,57 +743,6 @@ private fun FinanceSummaryHeader(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun FilterPeriodChip(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        color = if (isSelected) OceanBluePrimary else SurfaceVariant.copy(alpha = 0.7f),
-        contentColor = if (isSelected) Color.White else TextPrimary,
-        modifier = modifier
-    ) {
-        Box(
-            modifier = Modifier.padding(vertical = 7.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label,
-                fontSize = 12.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) Color.White else TextPrimary
-            )
-        }
-    }
-}
-
-@Composable
-private fun FinanceFilterChip(
-    label: String,
-    isSelected: Boolean,
-    activeColor: Color = OceanBluePrimary,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) activeColor else SurfaceVariant,
-        contentColor = if (isSelected) Color.White else TextPrimary
-    ) {
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = if (isSelected) Color.White else TextPrimary,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-        )
     }
 }
 

@@ -2,6 +2,8 @@ package com.tokokharisma.kharismart.ui.screens.finance
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tokokharisma.kharismart.domain.model.FinanceCategorySummary
+import com.tokokharisma.kharismart.domain.model.FinanceRecord
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
 import com.tokokharisma.kharismart.utils.audio.SoundEffectHelper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,68 +35,75 @@ class FinanceViewModel(
     private val _uiState = MutableStateFlow(
         FinanceUiState(
             selectedMonthPrefix = _selectedMonthPrefix.value,
-            monthDisplayLabel = formatMonthLabel(calendar.time)
+            monthDisplayLabel = formatMonthLabel(calendar.time),
+            isLoading = true
         )
     )
     val uiState: StateFlow<FinanceUiState> = _uiState.asStateFlow()
 
+    private data class FinanceSnapshot(
+        val records: List<FinanceRecord>,
+        val totalIncome: Long,
+        val totalExpense: Long,
+        val allTimeIncome: Long,
+        val allTimeExpense: Long,
+        val categorySummaries: List<FinanceCategorySummary>
+    )
+
     init {
-        // Observe records reactively based on selected filter AND selected month prefix
-        viewModelScope.launch {
-            combine(_selectedFilter, _selectedMonthPrefix) { filter, month ->
-                Pair(filter, month)
-            }.flatMapLatest { (filter, month) ->
-                financeRepository.getFinanceFiltered(filter, month)
-            }.collect { list ->
-                _uiState.update { it.copy(records = list) }
-            }
+        val recordsFlow = combine(_selectedFilter, _selectedMonthPrefix) { filter, month ->
+            Pair(filter, month)
+        }.flatMapLatest { (filter, month) ->
+            financeRepository.getFinanceFiltered(filter, month)
         }
 
-        // Observe total income for selected month (or all-time if null)
+        val incomeFlow = _selectedMonthPrefix.flatMapLatest { month ->
+            if (month == null) financeRepository.getTotalIncome()
+            else financeRepository.getTotalIncomeByDatePrefix(month)
+        }
+
+        val expenseFlow = _selectedMonthPrefix.flatMapLatest { month ->
+            if (month == null) financeRepository.getTotalExpense()
+            else financeRepository.getTotalExpenseByDatePrefix(month)
+        }
+
+        val summariesFlow = _selectedMonthPrefix.flatMapLatest { month ->
+            financeRepository.getFinanceCategorySummary(month)
+        }
+
         viewModelScope.launch {
-            _selectedMonthPrefix.flatMapLatest { month ->
-                if (month == null) {
-                    financeRepository.getTotalIncome()
-                } else {
-                    financeRepository.getTotalIncomeByDatePrefix(month)
+            combine(
+                combine(recordsFlow, incomeFlow, expenseFlow) { records, income, expense ->
+                    Triple(records, income, expense)
+                },
+                combine(
+                    financeRepository.getTotalIncome(),
+                    financeRepository.getTotalExpense(),
+                    summariesFlow
+                ) { allTimeIncome, allTimeExpense, summaries ->
+                    Triple(allTimeIncome, allTimeExpense, summaries)
                 }
-            }.collect { income ->
-                _uiState.update { it.copy(totalIncome = income) }
-            }
-        }
-
-        // Observe total expense for selected month (or all-time if null)
-        viewModelScope.launch {
-            _selectedMonthPrefix.flatMapLatest { month ->
-                if (month == null) {
-                    financeRepository.getTotalExpense()
-                } else {
-                    financeRepository.getTotalExpenseByDatePrefix(month)
+            ) { (records, income, expense), (allTimeIncome, allTimeExpense, summaries) ->
+                FinanceSnapshot(
+                    records = records,
+                    totalIncome = income,
+                    totalExpense = expense,
+                    allTimeIncome = allTimeIncome,
+                    allTimeExpense = allTimeExpense,
+                    categorySummaries = summaries
+                )
+            }.collect { snap ->
+                _uiState.update {
+                    it.copy(
+                        records = snap.records,
+                        totalIncome = snap.totalIncome,
+                        totalExpense = snap.totalExpense,
+                        allTimeIncome = snap.allTimeIncome,
+                        allTimeExpense = snap.allTimeExpense,
+                        categorySummaries = snap.categorySummaries,
+                        isLoading = false
+                    )
                 }
-            }.collect { expense ->
-                _uiState.update { it.copy(totalExpense = expense) }
-            }
-        }
-
-        // Observe all-time totals for drawer cumulative balance
-        viewModelScope.launch {
-            financeRepository.getTotalIncome().collect { income ->
-                _uiState.update { it.copy(allTimeIncome = income) }
-            }
-        }
-
-        viewModelScope.launch {
-            financeRepository.getTotalExpense().collect { expense ->
-                _uiState.update { it.copy(allTimeExpense = expense) }
-            }
-        }
-
-        // Observe category breakdown for charts (follows selected month/all-time)
-        viewModelScope.launch {
-            _selectedMonthPrefix.flatMapLatest { month ->
-                financeRepository.getFinanceCategorySummary(month)
-            }.collect { summaries ->
-                _uiState.update { it.copy(categorySummaries = summaries) }
             }
         }
     }

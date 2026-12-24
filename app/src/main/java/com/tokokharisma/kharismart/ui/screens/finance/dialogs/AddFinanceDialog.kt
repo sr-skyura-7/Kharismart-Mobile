@@ -492,7 +492,7 @@ fun AddFinanceDialog(
                                         modifier = Modifier
                                             .size(32.dp)
                                             .clip(CircleShape)
-                                            .background(if (isSelected) activeColor else Color.White),
+                                            .background(if (isSelected) activeColor else activeColor.copy(alpha = 0.14f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
