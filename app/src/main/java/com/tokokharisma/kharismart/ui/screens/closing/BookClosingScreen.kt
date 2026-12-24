@@ -1,5 +1,7 @@
 package com.tokokharisma.kharismart.ui.screens.closing
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -593,7 +595,12 @@ private fun ClosingFormTab(
             }
         }
 
-        if (isLoading) {
+        androidx.compose.animation.Crossfade(
+            targetState = isLoading,
+            animationSpec = tween(durationMillis = 160),
+            label = "closing_content_crossfade"
+        ) { loading ->
+        if (loading) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -603,6 +610,7 @@ private fun ClosingFormTab(
                 CircularProgressIndicator(color = OceanBluePrimary)
             }
         } else {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val activeSnap = if (isLocked) existingClosing else null
 
             // Arus Kas Tunai (Laci)
@@ -806,6 +814,8 @@ private fun ClosingFormTab(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
         }
     }
 }

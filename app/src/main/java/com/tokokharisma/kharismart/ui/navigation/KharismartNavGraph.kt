@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,6 +44,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -116,36 +118,6 @@ fun KharismartNavGraph(
         )
     }
 
-    fun lockAndResetApp() {
-        lockViewModel.clearAuthenticatedUser()
-        currentUser = null
-        isFastMenuMode = false
-        navController.navigate(Screen.Lock.route) {
-            popUpTo(0) { inclusive = true }
-            launchSingleTop = true
-        }
-    }
-
-    fun navigateToMainTab(route: String) {
-        if (navController.currentDestination?.route != route) {
-            if (route == Screen.Dashboard.route) {
-                navController.popBackStack(Screen.Dashboard.route, inclusive = false)
-            } else {
-                navController.navigate(route) {
-                    popUpTo(Screen.Dashboard.route) {
-                        inclusive = false
-                        saveState = false
-                    }
-                    launchSingleTop = true
-                    restoreState = false
-                }
-            }
-        }
-    }
-
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-
     val bottomBarRoutes = remember {
         setOf(
             Screen.Dashboard.route,
@@ -154,6 +126,47 @@ fun KharismartNavGraph(
             Screen.Finance.route,
             Screen.DebtLedger.route,
             Screen.History.route
+        )
+    }
+
+    fun lockAndResetApp() {
+        lockViewModel.clearAuthenticatedUser()
+        currentUser = null
+        isFastMenuMode = false
+        bottomBarRoutes.forEach { route ->
+            navController.clearBackStack(route)
+        }
+        navController.navigate(Screen.Lock.route) {
+            popUpTo(0) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
+
+    fun navigateToMainTab(route: String) {
+        if (navController.currentDestination?.route != route) {
+            navController.navigate(route) {
+                popUpTo(Screen.Dashboard.route) {
+                    inclusive = false
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    val smoothFadeRoutes = remember {
+        setOf(
+            Screen.Lock.route,
+            Screen.DebtLedger.route,
+            Screen.Settings.route,
+            Screen.BookClosing.route,
+            Screen.RestockPlanner.route,
+            Screen.CategoryRevenue.route,
+            Screen.StaffManagement.route
         )
     }
 
@@ -200,8 +213,10 @@ fun KharismartNavGraph(
         isBottomBarScrolledVisible = true
     }
 
+    val density = LocalDensity.current
+    val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
     val isBottomBarRoute = !isFastMenuMode && currentRoute in bottomBarRoutes && currentUser != null && currentUser?.userId != -1L
-    val showBottomBar = isBottomBarRoute && isBottomBarScrolledVisible
+    val showBottomBar = isBottomBarRoute && isBottomBarScrolledVisible && !isKeyboardVisible
 
     val posViewModel: PosViewModel = viewModel {
         PosViewModel(
@@ -213,7 +228,7 @@ fun KharismartNavGraph(
 
     val navBarInsetBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomBarBaseHeight = BottomBarContentHeight + navBarInsetBottom
-    val activeBottomBarBaseHeight = if (isBottomBarRoute) bottomBarBaseHeight else 0.dp
+    val activeBottomBarBaseHeight = if (isBottomBarRoute && !isKeyboardVisible) bottomBarBaseHeight else 0.dp
 
     val bottomBarProgress = animateFloatAsState(
         targetValue = if (showBottomBar) 1f else 0f,
@@ -243,28 +258,52 @@ fun KharismartNavGraph(
                     .fillMaxSize()
                     .background(com.tokokharisma.kharismart.ui.theme.BackgroundWhite),
             enterTransition = {
-                slideInHorizontally(
-                    initialOffsetX = { (it * 0.06f).toInt() },
-                    animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(durationMillis = 160))
+                val fromRoute = initialState.destination.route
+                val toRoute = targetState.destination.route
+                if ((fromRoute in bottomBarRoutes && toRoute in bottomBarRoutes) || toRoute in smoothFadeRoutes || fromRoute in smoothFadeRoutes) {
+                    fadeIn(animationSpec = tween(durationMillis = 170, easing = LinearOutSlowInEasing))
+                } else {
+                    slideInHorizontally(
+                        initialOffsetX = { it },
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    )
+                }
             },
             exitTransition = {
-                slideOutHorizontally(
-                    targetOffsetX = { (-it * 0.04f).toInt() },
-                    animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing)
-                ) + fadeOut(animationSpec = tween(durationMillis = 180), targetAlpha = 0.92f)
+                val fromRoute = initialState.destination.route
+                val toRoute = targetState.destination.route
+                if ((fromRoute in bottomBarRoutes && toRoute in bottomBarRoutes) || toRoute in smoothFadeRoutes || fromRoute in smoothFadeRoutes) {
+                    fadeOut(animationSpec = tween(durationMillis = 150, easing = FastOutLinearInEasing))
+                } else {
+                    slideOutHorizontally(
+                        targetOffsetX = { (-it * 0.25f).toInt() },
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    )
+                }
             },
             popEnterTransition = {
-                slideInHorizontally(
-                    initialOffsetX = { (-it * 0.04f).toInt() },
-                    animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(durationMillis = 160))
+                val fromRoute = initialState.destination.route
+                val toRoute = targetState.destination.route
+                if ((fromRoute in bottomBarRoutes && toRoute in bottomBarRoutes) || toRoute in smoothFadeRoutes || fromRoute in smoothFadeRoutes) {
+                    fadeIn(animationSpec = tween(durationMillis = 170, easing = LinearOutSlowInEasing))
+                } else {
+                    slideInHorizontally(
+                        initialOffsetX = { (-it * 0.25f).toInt() },
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    )
+                }
             },
             popExitTransition = {
-                slideOutHorizontally(
-                    targetOffsetX = { (it * 0.06f).toInt() },
-                    animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing)
-                ) + fadeOut(animationSpec = tween(durationMillis = 180), targetAlpha = 0.92f)
+                val fromRoute = initialState.destination.route
+                val toRoute = targetState.destination.route
+                if ((fromRoute in bottomBarRoutes && toRoute in bottomBarRoutes) || toRoute in smoothFadeRoutes || fromRoute in smoothFadeRoutes) {
+                    fadeOut(animationSpec = tween(durationMillis = 150, easing = FastOutLinearInEasing))
+                } else {
+                    slideOutHorizontally(
+                        targetOffsetX = { it },
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    )
+                }
             }
         ) {
         composable(Screen.Splash.route) {
@@ -303,16 +342,16 @@ fun KharismartNavGraph(
                 if (targetState.destination.route == Screen.StoreMenu.route) {
                     slideOutHorizontally(
                         targetOffsetX = { (it * 0.12f).toInt() },
-                        animationSpec = tween(durationMillis = 260, easing = FastOutLinearInEasing)
-                    ) + fadeOut(animationSpec = tween(durationMillis = 180))
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                    ) + fadeOut(animationSpec = tween(durationMillis = 200))
                 } else null
             },
             popEnterTransition = {
                 if (initialState.destination.route == Screen.StoreMenu.route) {
                     slideInHorizontally(
                         initialOffsetX = { (it * 0.12f).toInt() },
-                        animationSpec = tween(durationMillis = 260, easing = LinearOutSlowInEasing)
-                    ) + fadeIn(animationSpec = tween(durationMillis = 180))
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                    ) + fadeIn(animationSpec = tween(durationMillis = 200))
                 } else null
             }
         ) {
@@ -370,28 +409,36 @@ fun KharismartNavGraph(
         composable(
             route = Screen.StoreMenu.route,
             enterTransition = {
-                slideInHorizontally(
-                    initialOffsetX = { -it },
-                    animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(durationMillis = 200))
+                if (initialState.destination.route == Screen.Dashboard.route) {
+                    slideInHorizontally(
+                        initialOffsetX = { -it },
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                    ) + fadeIn(animationSpec = tween(durationMillis = 200))
+                } else null
             },
             exitTransition = {
-                slideOutHorizontally(
-                    targetOffsetX = { -it },
-                    animationSpec = tween(durationMillis = 240, easing = FastOutLinearInEasing)
-                ) + fadeOut(animationSpec = tween(durationMillis = 180))
+                if (targetState.destination.route == Screen.Dashboard.route) {
+                    slideOutHorizontally(
+                        targetOffsetX = { -it },
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                    ) + fadeOut(animationSpec = tween(durationMillis = 200))
+                } else null
             },
             popEnterTransition = {
-                slideInHorizontally(
-                    initialOffsetX = { -it },
-                    animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(durationMillis = 200))
+                if (initialState.destination.route == Screen.Dashboard.route) {
+                    slideInHorizontally(
+                        initialOffsetX = { -it },
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                    ) + fadeIn(animationSpec = tween(durationMillis = 200))
+                } else null
             },
             popExitTransition = {
-                slideOutHorizontally(
-                    targetOffsetX = { -it },
-                    animationSpec = tween(durationMillis = 240, easing = FastOutLinearInEasing)
-                ) + fadeOut(animationSpec = tween(durationMillis = 180))
+                if (targetState.destination.route == Screen.Dashboard.route) {
+                    slideOutHorizontally(
+                        targetOffsetX = { -it },
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                    ) + fadeOut(animationSpec = tween(durationMillis = 200))
+                } else null
             }
         ) {
             val user = currentUser

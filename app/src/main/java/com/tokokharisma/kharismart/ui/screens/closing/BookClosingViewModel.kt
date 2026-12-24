@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -22,19 +23,18 @@ class BookClosingViewModel(
     private val _uiState = MutableStateFlow(BookClosingUiState())
     val uiState: StateFlow<BookClosingUiState> = _uiState.asStateFlow()
 
-    private var previewJob: Job? = null
-    private var existingClosingJob: Job? = null
-    private var monthlyPreviewJob: Job? = null
-    private var existingMonthlyClosingJob: Job? = null
+    private var historyJob: Job? = null
+    private var dailyLoadJob: Job? = null
+    private var monthlyLoadJob: Job? = null
+    private var monthlyLoaded: Boolean = false
 
     init {
-        observeHistory()
         selectDate(_uiState.value.selectedDate)
-        selectMonth(_uiState.value.selectedMonth)
     }
 
-    private fun observeHistory() {
-        viewModelScope.launch {
+    private fun ensureHistoryObserved() {
+        if (historyJob != null) return
+        historyJob = viewModelScope.launch {
             bookClosingRepository.getClosingHistory(null).collect { list ->
                 _uiState.update { state ->
                     val refreshedDetail = state.selectedDetailClosing?.let { detail ->
@@ -48,6 +48,13 @@ class BookClosingViewModel(
 
     fun selectTab(tabIndex: Int) {
         _uiState.update { it.copy(selectedTab = tabIndex) }
+        when (tabIndex) {
+            1 -> if (!monthlyLoaded) {
+                monthlyLoaded = true
+                selectMonth(_uiState.value.selectedMonth)
+            }
+            2 -> ensureHistoryObserved()
+        }
     }
 
     fun selectHistoryFilter(filter: String?) {
@@ -56,8 +63,7 @@ class BookClosingViewModel(
 
     fun selectDate(datePrefix: String) {
         if (datePrefix.isBlank()) return
-        previewJob?.cancel()
-        existingClosingJob?.cancel()
+        dailyLoadJob?.cancel()
 
         _uiState.update {
             it.copy(
@@ -71,27 +77,27 @@ class BookClosingViewModel(
             )
         }
 
-        viewModelScope.launch {
+        dailyLoadJob = viewModelScope.launch {
             val suggested = bookClosingRepository.getSuggestedOpeningCash(datePrefix)
-            _uiState.update { state ->
-                state.copy(
-                    suggestedOpeningCash = suggested,
-                    openingCashInput = if (suggested > 0L) suggested.toString() else ""
-                )
-            }
-        }
-
-        previewJob = viewModelScope.launch {
-            bookClosingRepository.getDailyClosingPreview(datePrefix).collect { preview ->
-                _uiState.update {
-                    it.copy(preview = preview, isLoading = false)
+            combine(
+                bookClosingRepository.getDailyClosingPreview(datePrefix),
+                bookClosingRepository.getClosingByDate(datePrefix, "daily")
+            ) { preview, existing ->
+                preview to existing
+            }.collect { (preview, existing) ->
+                _uiState.update { state ->
+                    state.copy(
+                        suggestedOpeningCash = suggested,
+                        openingCashInput = if (state.isLoading && suggested > 0L && state.openingCashInput.isBlank()) {
+                            suggested.toString()
+                        } else {
+                            state.openingCashInput
+                        },
+                        preview = preview,
+                        existingClosing = existing,
+                        isLoading = false
+                    )
                 }
-            }
-        }
-
-        existingClosingJob = viewModelScope.launch {
-            bookClosingRepository.getClosingByDate(datePrefix, "daily").collect { existing ->
-                _uiState.update { it.copy(existingClosing = existing) }
             }
         }
     }
@@ -113,8 +119,8 @@ class BookClosingViewModel(
 
     fun selectMonth(monthPrefix: String) {
         if (monthPrefix.isBlank()) return
-        monthlyPreviewJob?.cancel()
-        existingMonthlyClosingJob?.cancel()
+        monthlyLoadJob?.cancel()
+        monthlyLoaded = true
 
         _uiState.update {
             it.copy(
@@ -128,27 +134,27 @@ class BookClosingViewModel(
             )
         }
 
-        viewModelScope.launch {
+        monthlyLoadJob = viewModelScope.launch {
             val suggested = bookClosingRepository.getSuggestedOpeningCashForMonth(monthPrefix)
-            _uiState.update { state ->
-                state.copy(
-                    monthlySuggestedOpeningCash = suggested,
-                    monthlyOpeningCashInput = if (suggested > 0L) suggested.toString() else ""
-                )
-            }
-        }
-
-        monthlyPreviewJob = viewModelScope.launch {
-            bookClosingRepository.getMonthlyClosingPreview(monthPrefix).collect { preview ->
-                _uiState.update {
-                    it.copy(monthlyPreview = preview, isMonthlyLoading = false)
+            combine(
+                bookClosingRepository.getMonthlyClosingPreview(monthPrefix),
+                bookClosingRepository.getClosingByDate(monthPrefix, "monthly")
+            ) { preview, existing ->
+                preview to existing
+            }.collect { (preview, existing) ->
+                _uiState.update { state ->
+                    state.copy(
+                        monthlySuggestedOpeningCash = suggested,
+                        monthlyOpeningCashInput = if (state.isMonthlyLoading && suggested > 0L && state.monthlyOpeningCashInput.isBlank()) {
+                            suggested.toString()
+                        } else {
+                            state.monthlyOpeningCashInput
+                        },
+                        monthlyPreview = preview,
+                        existingMonthlyClosing = existing,
+                        isMonthlyLoading = false
+                    )
                 }
-            }
-        }
-
-        existingMonthlyClosingJob = viewModelScope.launch {
-            bookClosingRepository.getClosingByDate(monthPrefix, "monthly").collect { existing ->
-                _uiState.update { it.copy(existingMonthlyClosing = existing) }
             }
         }
     }
