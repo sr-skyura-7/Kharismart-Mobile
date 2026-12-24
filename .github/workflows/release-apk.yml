@@ -45,8 +45,47 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
+      - name: Resolve version from Git tag
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            RAW_VERSION="${GITHUB_REF#refs/tags/v}"
+            if [[ "$RAW_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              MAJOR=$((10#${BASH_REMATCH[1]}))
+              MINOR=$((10#${BASH_REMATCH[2]}))
+              PATCH=$((10#${BASH_REMATCH[3]}))
+              if [ "$MINOR" -ge 100 ] || [ "$PATCH" -ge 100 ]; then
+                echo "::error::Format tag $GITHUB_REF tidak didukung oleh rumus versionCode (minor dan patch harus < 100)."
+                exit 1
+              fi
+              VERSION_CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+              if [ "$VERSION_CODE" -le 0 ] || [ "$VERSION_CODE" -gt 2100000000 ]; then
+                echo "::error::versionCode ($VERSION_CODE) di luar batas valid Android."
+                exit 1
+              fi
+              echo "name=$RAW_VERSION" >> "$GITHUB_OUTPUT"
+              echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+              echo "use_override=true" >> "$GITHUB_OUTPUT"
+              echo "Resolved from tag $GITHUB_REF -> versionName=$RAW_VERSION, versionCode=$VERSION_CODE"
+            else
+              echo "::error::Format tag '$GITHUB_REF' harus mengikuti pola semver vMAJOR.MINOR.PATCH (contoh: v1.13.1)."
+              exit 1
+            fi
+          else
+            echo "use_override=false" >> "$GITHUB_OUTPUT"
+            echo "Manual run (non-tag): using default version from app/build.gradle.kts"
+          fi
+
       - name: Build Release APK
-        run: ./gradlew assembleRelease --stacktrace
+        run: |
+          if [ "${{ steps.version.outputs.use_override }}" = "true" ]; then
+            ./gradlew assembleRelease \
+              -PreleaseVersionName="${{ steps.version.outputs.name }}" \
+              -PreleaseVersionCode="${{ steps.version.outputs.code }}" \
+              --stacktrace
+          else
+            ./gradlew assembleRelease --stacktrace
+          fi
 
       - name: Locate built APK
         id: apk

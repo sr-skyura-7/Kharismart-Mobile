@@ -10,11 +10,18 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        val releaseVersionName = (project.findProperty("releaseVersionName") as? String)
+            ?.takeIf { it.isNotBlank() }
+            ?: "1.13.0"
+        val releaseVersionCode = (project.findProperty("releaseVersionCode") as? String)
+            ?.toIntOrNull()
+            ?: 25
+
         applicationId = "com.tokokharisma.kharismart"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.13.0"
+        versionCode = releaseVersionCode
+        versionName = releaseVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
