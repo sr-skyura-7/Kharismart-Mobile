@@ -3,7 +3,6 @@ package com.tokokharisma.kharismart.ui.screens.pos.dialogs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +69,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.tokokharisma.kharismart.ui.components.KharismartDatePickerField
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.LocalIsDarkTheme
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
@@ -120,7 +120,7 @@ fun CheckoutDialog(
     var priveTakerName by remember { mutableStateOf("Anak Admin") }
     var priveNotes by remember { mutableStateOf("") }
 
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalIsDarkTheme.current
     val priveBannerBg = if (isDarkTheme) Color(0xFF241432) else Color(0xFFF5F3FF)
     val priveBannerBorder = if (isDarkTheme) Color(0xFF6B21A8).copy(alpha = 0.45f) else Color(0xFFDDD6FE)
     val priveTitleColor = if (isDarkTheme) Color(0xFFDDD6FE) else Color(0xFF6D28D9)

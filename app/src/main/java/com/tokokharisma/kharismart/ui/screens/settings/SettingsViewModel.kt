@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.tokokharisma.kharismart.data.local.KharismartDatabase
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.theme.AppScaleConfig
+import com.tokokharisma.kharismart.ui.theme.DisplayDensityMode
 import com.tokokharisma.kharismart.utils.backup.BackupRestoreManager
 import com.tokokharisma.kharismart.utils.media.ImageStorageHelper
 import com.tokokharisma.kharismart.utils.preferences.StorePreferencesHelper
@@ -48,7 +50,9 @@ class SettingsViewModel(
             monthlyRevenueTarget = target
         )
     }.combine(preferencesHelper.fontScale) { state, scale ->
-        state.copy(fontScale = scale)
+        state.copy(fontScale = AppScaleConfig.clampFontScaleMultiplier(scale))
+    }.combine(preferencesHelper.displayDensityMode) { state, densityMode ->
+        state.copy(displayDensityMode = DisplayDensityMode.fromKey(densityMode).key)
     }.combine(preferencesHelper.soundEffectsEnabled) { state, soundEnabled ->
         state.copy(soundEffectsEnabled = soundEnabled)
     }.combine(preferencesHelper.darkModeOption) { state, darkMode ->
@@ -94,10 +98,22 @@ class SettingsViewModel(
     fun setFontScale(scale: Float) {
         viewModelScope.launch {
             try {
-                preferencesHelper.setFontScale(scale)
+                val safeScale = AppScaleConfig.clampFontScaleMultiplier(scale)
+                preferencesHelper.setFontScale(safeScale)
                 _successMessage.value = "Ukuran huruf aplikasi berhasil diubah"
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Gagal mengubah ukuran huruf"
+            }
+        }
+    }
+
+    fun setDisplayDensityMode(mode: DisplayDensityMode) {
+        viewModelScope.launch {
+            try {
+                preferencesHelper.setDisplayDensityMode(mode.key)
+                _successMessage.value = "Kerapatan tampilan diubah ke ${mode.label}"
+            } catch (e: Exception) {
+                _errorMessage.value = e.message ?: "Gagal mengubah kerapatan tampilan"
             }
         }
     }

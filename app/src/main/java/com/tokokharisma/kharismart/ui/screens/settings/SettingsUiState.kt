@@ -57,6 +57,7 @@ data class SettingsUiState(
     val receiptFooter: String = "Terima kasih atas kunjungan Anda",
     val monthlyRevenueTarget: Long = 10_000_000L,
     val fontScale: Float = 1.0f,
+    val displayDensityMode: String = "STANDARD",
     val soundEffectsEnabled: Boolean = true,
     val darkModeOption: String = "SYSTEM",
     val isLoading: Boolean = false,

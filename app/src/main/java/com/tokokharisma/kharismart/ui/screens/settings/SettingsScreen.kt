@@ -14,6 +14,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +23,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +63,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.ViewCompact
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -102,6 +106,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -114,11 +119,18 @@ import com.tokokharisma.kharismart.data.local.KharismartDatabase
 import com.tokokharisma.kharismart.domain.repository.DebtRepository
 import com.tokokharisma.kharismart.domain.repository.FinanceRepository
 import com.tokokharisma.kharismart.domain.repository.SaleRepository
+import com.tokokharisma.kharismart.ui.components.pressScale
+import com.tokokharisma.kharismart.ui.components.rememberHapticAction
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.AboutAppDialog
 import com.tokokharisma.kharismart.ui.screens.settings.dialogs.UserGuideDialog
+import com.tokokharisma.kharismart.ui.theme.AppScaleConfig
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.DisplayDensityMode
+import com.tokokharisma.kharismart.ui.theme.LocalEffectiveFontScale
+import com.tokokharisma.kharismart.ui.theme.LocalWindowWidthClass
 import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
+import com.tokokharisma.kharismart.ui.theme.rememberPrefersReducedMotion
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
 import com.tokokharisma.kharismart.ui.theme.StatusDanger
@@ -255,13 +267,20 @@ fun SettingsScreen(
         },
         snackbarHost = { KharismartSnackbarHost(snackbarHostState) }
     ) { innerPadding ->
-        LazyColumn(
+        val isWideSettings = LocalWindowWidthClass.current.isTabletOrWider
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter
         ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isWideSettings) Modifier.widthIn(max = 920.dp) else Modifier)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             // ---------------------------------------------------------
             // 1. PENGATURAN IDENTITAS TOKO & STRUK
             // ---------------------------------------------------------
@@ -378,7 +397,7 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Geser slider untuk menyesuaikan ukuran teks agar nyaman dibaca oleh semua usia tanpa merusak tata letak aplikasi.",
+                            text = "Sesuaikan ukuran huruf (80%–135%) dan kerapatan tampilan agar nyaman dibaca tanpa merusak tata letak aplikasi.",
                             fontSize = 12.sp,
                             color = TextSecondary,
                             lineHeight = 17.sp
@@ -386,14 +405,15 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        var sliderPosition by remember(uiState.fontScale) { mutableFloatStateOf(uiState.fontScale) }
-                        val currentPercentage = (sliderPosition * 100).roundToInt()
-                        val scaleCategory = when {
-                            sliderPosition <= 0.90f -> "Kecil (Ringkas)"
-                            sliderPosition in 0.91f..1.05f -> "Standar (Bawaan)"
-                            sliderPosition in 1.06f..1.18f -> "Besar (Jelas)"
-                            else -> "Sangat Besar (Lansia)"
+                        var sliderPosition by remember(uiState.fontScale) {
+                            mutableFloatStateOf(AppScaleConfig.clampFontScaleMultiplier(uiState.fontScale))
                         }
+                        val currentPercentage = (sliderPosition * 100).roundToInt()
+                        val scaleCategory = AppScaleConfig.categoryLabelFor(sliderPosition)
+                        val systemBaseScale = LocalConfiguration.current.fontScale.coerceAtLeast(0.5f)
+                        val isPreviewClamped = AppScaleConfig.isEffectiveScaleClamped(systemBaseScale, sliderPosition)
+                        val effectivePreviewScale = AppScaleConfig.clampEffectiveFontScale(systemBaseScale, sliderPosition)
+                        val effectiveGlobalScale = LocalEffectiveFontScale.current
 
                         // Header with dynamic badge
                         Row(
@@ -422,58 +442,161 @@ fun SettingsScreen(
                             }
                         }
 
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // A- / Slider / A+ controls (micro-adjustment like AkasaVrata & SkyFlow)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(enabled = sliderPosition > AppScaleConfig.MIN_FONT_SCALE) {
+                                        val next = AppScaleConfig.clampFontScaleMultiplier(
+                                            sliderPosition - AppScaleConfig.FONT_SCALE_STEP
+                                        )
+                                        sliderPosition = next
+                                        viewModel.setFontScale(next)
+                                    },
+                                shape = RoundedCornerShape(10.dp),
+                                color = SurfaceVariant.copy(alpha = if (sliderPosition > AppScaleConfig.MIN_FONT_SCALE) 0.9f else 0.4f),
+                                border = BorderStroke(1.dp, BorderStroke)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "A-",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (sliderPosition > AppScaleConfig.MIN_FONT_SCALE) TextPrimary else TextSecondary.copy(alpha = 0.45f)
+                                    )
+                                }
+                            }
+
+                            Slider(
+                                value = sliderPosition,
+                                onValueChange = { newValue ->
+                                    sliderPosition = AppScaleConfig.clampFontScaleMultiplier(newValue)
+                                },
+                                onValueChangeFinished = {
+                                    viewModel.setFontScale(sliderPosition)
+                                },
+                                valueRange = AppScaleConfig.MIN_FONT_SCALE..AppScaleConfig.MAX_FONT_SCALE,
+                                steps = AppScaleConfig.FONT_SCALE_SLIDER_STEPS,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = OceanBluePrimary,
+                                    activeTrackColor = OceanBluePrimary,
+                                    inactiveTrackColor = SkyBlueContainer,
+                                    activeTickColor = Color.White.copy(alpha = 0.7f),
+                                    inactiveTickColor = OceanBluePrimary.copy(alpha = 0.4f)
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            Surface(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(enabled = sliderPosition < AppScaleConfig.MAX_FONT_SCALE) {
+                                        val next = AppScaleConfig.clampFontScaleMultiplier(
+                                            sliderPosition + AppScaleConfig.FONT_SCALE_STEP
+                                        )
+                                        sliderPosition = next
+                                        viewModel.setFontScale(next)
+                                    },
+                                shape = RoundedCornerShape(10.dp),
+                                color = SurfaceVariant.copy(alpha = if (sliderPosition < AppScaleConfig.MAX_FONT_SCALE) 0.9f else 0.4f),
+                                border = BorderStroke(1.dp, BorderStroke)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "A+",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (sliderPosition < AppScaleConfig.MAX_FONT_SCALE) TextPrimary else TextSecondary.copy(alpha = 0.45f)
+                                    )
+                                }
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        // Material 3 Slider with 5% increments
-                        Slider(
-                            value = sliderPosition,
-                            onValueChange = { newValue ->
-                                sliderPosition = (newValue * 20f).roundToInt() / 20f
-                            },
-                            onValueChangeFinished = {
-                                viewModel.setFontScale(sliderPosition)
-                            },
-                            valueRange = 0.85f..1.25f,
-                            steps = 7, // 0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15, 1.20, 1.25
-                            colors = SliderDefaults.colors(
-                                thumbColor = OceanBluePrimary,
-                                activeTrackColor = OceanBluePrimary,
-                                inactiveTrackColor = SkyBlueContainer,
-                                activeTickColor = Color.White.copy(alpha = 0.7f),
-                                inactiveTickColor = OceanBluePrimary.copy(alpha = 0.4f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        // Helper scale indicators below slider
+                        // 4 Quick Preset Chips (Kecil / Normal / Besar / Ekstra)
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("A (85%)", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
-                            Text(
-                                text = "100% (Standar)",
-                                fontSize = 11.sp,
-                                color = if (currentPercentage == 100) OceanBluePrimary else TextSecondary,
-                                fontWeight = if (currentPercentage == 100) FontWeight.Bold else FontWeight.Normal
-                            )
-                            Text("A (125%)", fontSize = 13.sp, color = TextSecondary, fontWeight = FontWeight.Bold)
+                            AppScaleConfig.scalePresets().forEach { preset ->
+                                val isPresetSelected = kotlin.math.abs(sliderPosition - preset.scale) < 0.01f
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .clickable {
+                                            sliderPosition = preset.scale
+                                            viewModel.setFontScale(preset.scale)
+                                        },
+                                    shape = RoundedCornerShape(9.dp),
+                                    color = if (isPresetSelected) SkyBlueContainer else SurfaceVariant.copy(alpha = 0.55f),
+                                    border = BorderStroke(
+                                        width = 1.dp,
+                                        color = if (isPresetSelected) OceanBluePrimary.copy(alpha = 0.6f) else BorderStroke
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text(
+                                            text = preset.label,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (isPresetSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isPresetSelected) OceanBluePrimary else TextPrimary,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = "${(preset.scale * 100).roundToInt()}%",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isPresetSelected) OceanBluePrimary else TextSecondary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (isPreviewClamped) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                color = SkyBlueContainer.copy(alpha = 0.45f),
+                                border = BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.25f))
+                            ) {
+                                Text(
+                                    text = "Batas aman aktif: skala gabungan sistem & aplikasi dijaga di ${(effectivePreviewScale * 100).roundToInt()}% (maks 150%) agar tata letak tetap rapi.",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary,
+                                    lineHeight = 15.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                )
+                            }
                         }
 
                         // Reset button if different from default 100%
-                        if (kotlin.math.abs(sliderPosition - 1.0f) > 0.02f) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                        if (kotlin.math.abs(sliderPosition - AppScaleConfig.DEFAULT_FONT_SCALE) > 0.01f) {
+                            Spacer(modifier = Modifier.height(4.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.End
                             ) {
                                 TextButton(
                                     onClick = {
-                                        sliderPosition = 1.0f
-                                        viewModel.setFontScale(1.0f)
+                                        sliderPosition = AppScaleConfig.DEFAULT_FONT_SCALE
+                                        viewModel.setFontScale(AppScaleConfig.DEFAULT_FONT_SCALE)
                                     }
                                 ) {
                                     Icon(
@@ -495,26 +618,27 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        // Dynamic Live Preview Box using sliderPosition
+                        // Dynamic Live Preview Box — scoped ONLY to the preview box (no leak to Sound/Theme!)
                         val currentDensity = LocalDensity.current
-                        val effectiveUiScale = if (uiState.fontScale > 0f) uiState.fontScale else 1.0f
-                        val livePreviewDensity = remember(currentDensity, sliderPosition, effectiveUiScale) {
+                        val livePreviewDensity = remember(currentDensity, effectivePreviewScale) {
                             Density(
                                 density = currentDensity.density,
-                                fontScale = (currentDensity.fontScale / effectiveUiScale) * sliderPosition
+                                fontScale = effectivePreviewScale
                             )
                         }
 
-                        CompositionLocalProvider(LocalDensity provides livePreviewDensity) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(SkyBlueContainer.copy(alpha = 0.4f))
-                                    .border(1.dp, OceanBluePrimary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                                    .padding(12.dp)
-                            ) {
-                                Column {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 84.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(SkyBlueContainer.copy(alpha = 0.4f))
+                                .border(1.dp, OceanBluePrimary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                                .padding(12.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            CompositionLocalProvider(LocalDensity provides livePreviewDensity) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -535,134 +659,240 @@ fun SettingsScreen(
                                     }
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "1x Beras Ramos 5kg • Transaksi Kasir Sukses",
+                                        text = "1x Beras Ramos 5kg • Efektif ${(effectiveGlobalScale * 100).roundToInt()}%",
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 12.dp))
+
+                        // Display Density Mode Selector (Ringkas / Standar / Nyaman)
+                        val activeDensity = DisplayDensityMode.fromKey(uiState.displayDensityMode)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(SkyBlueContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.ViewCompact,
+                                        contentDescription = null,
+                                        tint = OceanBluePrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Kerapatan Tampilan UI",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = activeDensity.description,
                                         fontSize = 11.sp,
                                         color = TextSecondary
                                     )
                                 }
                             }
 
-                            HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 12.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
-                            // Sound Effects Toggle
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                    Box(
+                                DisplayDensityMode.entries.forEach { mode ->
+                                    val isSelected = activeDensity == mode
+                                    Surface(
                                         modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(SkyBlueContainer),
-                                        contentAlignment = Alignment.Center
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { viewModel.setDisplayDensityMode(mode) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (isSelected) OceanBluePrimary else SurfaceVariant.copy(alpha = 0.6f),
+                                        border = BorderStroke(1.dp, if (isSelected) OceanBluePrimary else BorderStroke)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = null,
-                                            tint = OceanBluePrimary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
                                         Text(
-                                            text = "Efek Suara Kasir",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = TextPrimary
-                                        )
-                                        Text(
-                                            text = "Suara beep scanner & nada sukses checkout",
-                                            fontSize = 11.sp,
-                                            color = TextSecondary
+                                            text = mode.label,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) Color.White else TextPrimary,
+                                            modifier = Modifier.padding(vertical = 9.dp, horizontal = 6.dp),
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                         )
                                     }
                                 }
-                                Switch(
-                                    checked = uiState.soundEffectsEnabled,
-                                    onCheckedChange = { viewModel.setSoundEffectsEnabled(it) },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
-                                        checkedTrackColor = OceanBluePrimary
+                            }
+                        }
+
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 12.dp))
+
+                        // Sound Effects Toggle
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(SkyBlueContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                        contentDescription = null,
+                                        tint = OceanBluePrimary,
+                                        modifier = Modifier.size(20.dp)
                                     )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Efek Suara Kasir",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = "Suara beep scanner & nada sukses checkout",
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = uiState.soundEffectsEnabled,
+                                onCheckedChange = { viewModel.setSoundEffectsEnabled(it) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = OceanBluePrimary
                                 )
+                            )
+                        }
+
+                        HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 12.dp))
+
+                        // Theme Mode (Dark Mode) Selector
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(SkyBlueContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Palette,
+                                        contentDescription = null,
+                                        tint = OceanBluePrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Tema Tampilan UI",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = "Pilih tema terang, gelap, atau otomatis mengikuti sistem",
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
+                                    )
+                                }
                             }
 
-                            HorizontalDivider(color = BorderStroke.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 12.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                            // Theme Mode (Dark Mode) Selector
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
+                            val haptic = rememberHapticAction()
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                val options = listOf(
+                                    Triple("SYSTEM", "Sistem", Icons.Default.BrightnessAuto),
+                                    Triple("LIGHT", "Terang", Icons.Default.LightMode),
+                                    Triple("DARK", "Gelap", Icons.Default.DarkMode)
+                                )
+
+                                options.forEach { (mode, label, icon) ->
+                                    val isSelected = uiState.darkModeOption.equals(mode, ignoreCase = true)
+                                    val interactionSource = remember { MutableInteractionSource() }
+                                    Surface(
                                         modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(SkyBlueContainer),
-                                        contentAlignment = Alignment.Center
+                                            .weight(1f)
+                                            .pressScale(interactionSource)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable(
+                                                interactionSource = interactionSource,
+                                                indication = androidx.compose.foundation.LocalIndication.current
+                                            ) {
+                                                haptic(false)
+                                                viewModel.setDarkModeOption(mode)
+                                            },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isSelected) SkyBlueContainer.copy(alpha = 0.65f) else SurfaceVariant.copy(alpha = 0.45f),
+                                        border = BorderStroke(
+                                            width = if (isSelected) 1.5.dp else 1.dp,
+                                            color = if (isSelected) OceanBluePrimary else BorderStroke
+                                        )
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Palette,
-                                            contentDescription = null,
-                                            tint = OceanBluePrimary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = "Tema Tampilan UI",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = TextPrimary
-                                        )
-                                        Text(
-                                            text = "Pilih tema terang, gelap, atau otomatis mengikuti sistem",
-                                            fontSize = 11.sp,
-                                            color = TextSecondary
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    val options = listOf(
-                                        Triple("SYSTEM", "Sistem", Icons.Default.BrightnessAuto),
-                                        Triple("LIGHT", "Terang", Icons.Default.LightMode),
-                                        Triple("DARK", "Gelap", Icons.Default.DarkMode)
-                                    )
-
-                                    options.forEach { (mode, label, icon) ->
-                                        val isSelected = uiState.darkModeOption.equals(mode, ignoreCase = true)
-                                        Surface(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .clickable { viewModel.setDarkModeOption(mode) },
-                                            color = if (isSelected) OceanBluePrimary else SurfaceVariant.copy(alpha = 0.6f),
-                                            border = BorderStroke(1.dp, if (isSelected) OceanBluePrimary else BorderStroke)
+                                        Column(
+                                            modifier = Modifier.padding(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Column(
-                                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            Box(modifier = Modifier.fillMaxWidth()) {
+                                                ThemeMiniPreview(mode = mode)
+                                                if (isSelected) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .align(Alignment.TopEnd)
+                                                            .padding(2.dp)
+                                                            .size(16.dp)
+                                                            .clip(CircleShape)
+                                                            .background(OceanBluePrimary),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Check,
+                                                            contentDescription = null,
+                                                            tint = Color.White,
+                                                            modifier = Modifier.size(11.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.Center,
+                                                modifier = Modifier.fillMaxWidth()
                                             ) {
                                                 Icon(
                                                     imageVector = icon,
                                                     contentDescription = label,
-                                                    tint = if (isSelected) Color.White else TextPrimary,
-                                                    modifier = Modifier.size(20.dp)
+                                                    tint = if (isSelected) OceanBluePrimary else TextSecondary,
+                                                    modifier = Modifier.size(13.dp)
                                                 )
-                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
                                                     text = label,
                                                     fontSize = 11.sp,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (isSelected) Color.White else TextPrimary
+                                                    color = if (isSelected) OceanBluePrimary else TextPrimary
                                                 )
                                             }
                                         }
@@ -1008,21 +1238,33 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(30.dp))
             }
         }
+        }
     }
 
     // Selective Reset & Factory Reset Confirmation Dialog
     uiState.resetTargetToConfirm?.let { target ->
-        // VFX: Pulsing warning icon animation
-        val warningPulse = rememberInfiniteTransition(label = "warningPulse")
-        val pulseScale by warningPulse.animateFloat(
-            initialValue = 0.92f,
-            targetValue = 1.18f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(650, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "pulseScale"
-        )
+        val reducedMotion = rememberPrefersReducedMotion()
+        val requiredPhrase = "HAPUS SEMUA"
+        var confirmPhraseInput by remember(target) { mutableStateOf("") }
+        val isPhraseSatisfied = !target.isTotalReset ||
+            confirmPhraseInput.trim().equals(requiredPhrase, ignoreCase = true)
+
+        // VFX: Pulsing warning icon animation (respects reduced motion)
+        val pulseScale = if (reducedMotion) {
+            1f
+        } else {
+            val warningPulse = rememberInfiniteTransition(label = "warningPulse")
+            val animated by warningPulse.animateFloat(
+                initialValue = 0.92f,
+                targetValue = 1.18f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(650, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "pulseScale"
+            )
+            animated
+        }
 
         AlertDialog(
             onDismissRequest = { if (!uiState.isResettingModule) viewModel.closeResetConfirmDialog() },
@@ -1068,6 +1310,61 @@ fun SettingsScreen(
                         color = TextSecondary,
                         fontWeight = FontWeight.Medium
                     )
+                    if (target.isTotalReset) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = { viewModel.createBackup(context, database) },
+                            enabled = !uiState.isBackingUp && !uiState.isResettingModule,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, OceanBluePrimary.copy(alpha = 0.6f))
+                        ) {
+                            if (uiState.isBackingUp) {
+                                CircularProgressIndicator(
+                                    color = OceanBluePrimary,
+                                    modifier = Modifier.size(14.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Menyiapkan Backup ZIP...", fontSize = 11.5.sp, color = OceanBluePrimary)
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.CloudDownload,
+                                    contentDescription = null,
+                                    tint = OceanBluePrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Buat Backup ZIP Dulu",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = OceanBluePrimary
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Ketik \"$requiredPhrase\" untuk konfirmasi reset total:",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = confirmPhraseInput,
+                            onValueChange = { confirmPhraseInput = it },
+                            placeholder = { Text(requiredPhrase, fontSize = 12.sp) },
+                            singleLine = true,
+                            enabled = !uiState.isResettingModule,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = StatusDanger,
+                                unfocusedBorderColor = BorderStroke
+                            )
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -1077,7 +1374,7 @@ fun SettingsScreen(
                             onFactoryResetCompleted()
                         }
                     },
-                    enabled = !uiState.isResettingModule,
+                    enabled = !uiState.isResettingModule && isPhraseSatisfied,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = StatusDanger,
                         contentColor = Color.White
@@ -1259,6 +1556,121 @@ private fun SelectiveResetItem(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDanger)
         ) {
             Text("Reset", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StatusDanger)
+        }
+    }
+}
+
+/**
+ * Mini visual preview card untuk pilihan tema (Sistem split 50/50, Terang, Gelap),
+ * terinspirasi oleh `ThemeMiniPreview` pada AkasaVrata & SkyFlow.
+ */
+@Composable
+private fun ThemeMiniPreview(mode: String) {
+    when (mode.uppercase()) {
+        "LIGHT" -> {
+            ThemeMiniHalfPreview(
+                isDarkPalette = false,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(8.dp))
+            )
+        }
+        "DARK" -> {
+            ThemeMiniHalfPreview(
+                isDarkPalette = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(8.dp))
+            )
+        }
+        else -> {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, BorderStroke, RoundedCornerShape(8.dp))
+            ) {
+                ThemeMiniHalfPreview(
+                    isDarkPalette = false,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                )
+                ThemeMiniHalfPreview(
+                    isDarkPalette = true,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeMiniHalfPreview(
+    isDarkPalette: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val bgColor = if (isDarkPalette) Color(0xFF0F172A) else Color(0xFFF1F5F9)
+    val cardColor = if (isDarkPalette) Color(0xFF1E293B) else Color.White
+    val primaryBar = if (isDarkPalette) Color(0xFF38BDF8) else Color(0xFF0284C7)
+    val titleBar = if (isDarkPalette) Color(0xFFF8FAFC).copy(alpha = 0.85f) else Color(0xFF0F172A).copy(alpha = 0.82f)
+    val subBar = if (isDarkPalette) Color.White.copy(alpha = 0.25f) else Color(0xFF94A3B8).copy(alpha = 0.55f)
+    val accentDot = if (isDarkPalette) Color(0xFF34D399) else Color(0xFF10B981)
+
+    Column(
+        modifier = modifier
+            .background(bgColor)
+            .padding(6.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(20.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(primaryBar)
+            )
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(accentDot)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(4.dp))
+                .background(cardColor)
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.7f)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(titleBar)
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.45f)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(subBar)
+            )
         }
     }
 }

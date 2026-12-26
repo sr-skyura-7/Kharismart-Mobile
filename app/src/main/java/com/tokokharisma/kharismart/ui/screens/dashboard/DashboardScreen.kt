@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -62,6 +65,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,27 +75,36 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tokokharisma.kharismart.KharismartApp
 import com.tokokharisma.kharismart.R
 import com.tokokharisma.kharismart.domain.model.CategoryRevenueAnalytics
 import com.tokokharisma.kharismart.domain.model.Product
 import com.tokokharisma.kharismart.domain.model.Role
 import com.tokokharisma.kharismart.domain.model.TopSellingProduct
 import com.tokokharisma.kharismart.domain.model.User
+import com.tokokharisma.kharismart.ui.components.AnimatedAmountText
 import com.tokokharisma.kharismart.ui.components.KharismartBrandText
 import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.StockStatusPill
+import com.tokokharisma.kharismart.ui.components.pressScale
+import com.tokokharisma.kharismart.ui.components.rememberHapticAction
 import com.tokokharisma.kharismart.ui.navigation.Screen
 import com.tokokharisma.kharismart.ui.screens.dashboard.components.DashboardAnalyticsChartCard
 import com.tokokharisma.kharismart.ui.screens.dashboard.components.TopSellingChartCard
 import com.tokokharisma.kharismart.ui.screens.dashboard.dialogs.EditTargetDialog
 import com.tokokharisma.kharismart.ui.theme.BackgroundWhite
 import com.tokokharisma.kharismart.ui.theme.BorderStroke
+import com.tokokharisma.kharismart.ui.theme.LocalHideSensitiveAmounts
 import com.tokokharisma.kharismart.ui.theme.LocalIsDarkTheme
+import com.tokokharisma.kharismart.ui.theme.LocalWindowWidthClass
+import kotlinx.coroutines.launch
 import com.tokokharisma.kharismart.ui.theme.OceanBlueDark
 import com.tokokharisma.kharismart.ui.theme.OceanBluePrimary
 import com.tokokharisma.kharismart.ui.theme.SkyBlueContainer
@@ -101,6 +114,7 @@ import com.tokokharisma.kharismart.ui.theme.StatusDanger
 import com.tokokharisma.kharismart.ui.theme.StatusSafe
 import com.tokokharisma.kharismart.ui.theme.StatusWarning
 import com.tokokharisma.kharismart.ui.theme.SurfaceVariant
+import com.tokokharisma.kharismart.ui.theme.TABULAR_NUMS_FEATURE
 import com.tokokharisma.kharismart.ui.theme.TextPrimary
 import com.tokokharisma.kharismart.ui.theme.TextSecondary
 import com.tokokharisma.kharismart.ui.theme.oceanicToWhiteGradient
@@ -154,6 +168,11 @@ fun DashboardScreen(
     }
 
     val isDark = LocalIsDarkTheme.current
+    val hideAmounts = LocalHideSensitiveAmounts.current
+    val windowWidthClass = LocalWindowWidthClass.current
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val triggerHaptic = rememberHapticAction()
 
     val topBarContainerColor = BackgroundWhite.copy(alpha = scrollFraction)
     val titleTextColor = lerp(if (isDark) TextPrimary else Color.White, TextPrimary, scrollFraction)
@@ -227,6 +246,23 @@ fun DashboardScreen(
                             }
                         },
                         actions = {
+                            IconButton(
+                                onClick = {
+                                    triggerHaptic(false)
+                                    val app = context.applicationContext as? KharismartApp
+                                    app?.let {
+                                        coroutineScope.launch {
+                                            it.preferencesHelper.setHideSensitiveAmounts(!hideAmounts)
+                                        }
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = if (hideAmounts) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = if (hideAmounts) "Tampilkan Nominal" else "Sembunyikan Nominal",
+                                    tint = settingsIconColor
+                                )
+                            }
                             if (currentUser.role == Role.ADMIN) {
                                 IconButton(onClick = onNavigateToSettings) {
                                     Icon(
@@ -283,79 +319,162 @@ fun DashboardScreen(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // 1. Target Progress Ring Hero Card
-                item {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    TargetProgressHeroCard(
-                        totalRevenue = overview.totalRevenue,
-                        monthlyTarget = overview.monthlyRevenueTarget,
-                        percentage = overview.targetProgressPercentage,
-                        onEditTarget = {
-                            if (currentUser.role == Role.ADMIN) {
-                                viewModel.openEditTargetDialog()
+                // 1. Target Progress Ring Hero Card & Cash Drawer (2 kolom di tablet/landscape)
+                if (windowWidthClass.isTabletOrWider) {
+                    item {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                TargetProgressHeroCard(
+                                    totalRevenue = overview.totalRevenue,
+                                    monthlyTarget = overview.monthlyRevenueTarget,
+                                    percentage = overview.targetProgressPercentage,
+                                    hideAmounts = hideAmounts,
+                                    onEditTarget = {
+                                        if (currentUser.role == Role.ADMIN) {
+                                            viewModel.openEditTargetDialog()
+                                        }
+                                    }
+                                )
+                            }
+                            Box(modifier = Modifier.weight(1f)) {
+                                PhysicalCashDrawerCard(
+                                    physicalCash = overview.physicalCashBalance,
+                                    cashFromSales = overview.totalCashFromSales,
+                                    debtPayments = overview.totalDebtPayments,
+                                    miscIncome = overview.totalIncome,
+                                    expenses = overview.totalExpense,
+                                    restockCost = overview.totalRestockCost,
+                                    hideAmounts = hideAmounts,
+                                    onOpenCashBook = if (currentUser.role == Role.ADMIN) onNavigateToFinance else onNavigateToPos
+                                )
                             }
                         }
-                    )
-                }
+                    }
 
-                // 2. Financial Metrics Grid
-                item {
-                    Text(
-                        text = if (currentUser.role == Role.ADMIN) "RINGKASAN FINANSIAL & KAS" else "RINGKASAN KASIR & KAS FISIK",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Physical Cash Balance (Hero Highlight)
-                    PhysicalCashDrawerCard(
-                        physicalCash = overview.physicalCashBalance,
-                        cashFromSales = overview.totalCashFromSales,
-                        debtPayments = overview.totalDebtPayments,
-                        miscIncome = overview.totalIncome,
-                        expenses = overview.totalExpense,
-                        restockCost = overview.totalRestockCost,
-                        onOpenCashBook = if (currentUser.role == Role.ADMIN) onNavigateToFinance else onNavigateToPos
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Metric Cards
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (currentUser.role == Role.ADMIN) {
+                    item {
+                        Text(
+                            text = if (currentUser.role == Role.ADMIN) "RINGKASAN FINANSIAL & KAS" else "RINGKASAN KASIR & KAS FISIK",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (currentUser.role == Role.ADMIN) {
+                                MetricCard(
+                                    title = "Laba Bersih",
+                                    amount = if (hideAmounts) "Rp •••••••" else overview.netProfit.toRupiah(),
+                                    subtitle = if (hideAmounts) "Laba kotor: •••••" else "Laba kotor: ${overview.grossProfit.toRupiah()}",
+                                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                                    iconTint = if (overview.netProfit >= 0) StatusSafe else StatusDanger,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                MetricCard(
+                                    title = "Total Penjualan",
+                                    amount = if (hideAmounts) "Rp •••••••" else overview.totalRevenue.toRupiah(),
+                                    subtitle = "Omset Penjualan",
+                                    icon = Icons.Default.PointOfSale,
+                                    iconTint = OceanBluePrimary,
+                                    onClick = onNavigateToPos,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             MetricCard(
-                                title = "Laba Bersih",
-                                amount = overview.netProfit.toRupiah(),
-                                subtitle = "Laba kotor: ${overview.grossProfit.toRupiah()}",
-                                icon = Icons.AutoMirrored.Filled.TrendingUp,
-                                iconTint = if (overview.netProfit >= 0) StatusSafe else StatusDanger,
-                                modifier = Modifier.weight(1f)
-                            )
-                        } else {
-                            MetricCard(
-                                title = "Total Penjualan",
-                                amount = overview.totalRevenue.toRupiah(),
-                                subtitle = "Omset Penjualan",
-                                icon = Icons.Default.PointOfSale,
-                                iconTint = OceanBluePrimary,
-                                onClick = onNavigateToPos,
+                                title = "Total Piutang",
+                                amount = if (hideAmounts) "Rp •••••••" else overview.totalReceivables.toRupiah(),
+                                subtitle = "Belum lunas (Kelola)",
+                                icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                                iconTint = if (overview.totalReceivables > 0) StatusWarning else StatusSafe,
+                                onClick = onNavigateToDebtLedger,
                                 modifier = Modifier.weight(1f)
                             )
                         }
-
-                        MetricCard(
-                            title = "Total Piutang",
-                            amount = overview.totalReceivables.toRupiah(),
-                            subtitle = "Belum lunas (Kelola)",
-                            icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                            iconTint = if (overview.totalReceivables > 0) StatusWarning else StatusSafe,
-                            onClick = onNavigateToDebtLedger,
-                            modifier = Modifier.weight(1f)
+                    }
+                } else {
+                    item {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        TargetProgressHeroCard(
+                            totalRevenue = overview.totalRevenue,
+                            monthlyTarget = overview.monthlyRevenueTarget,
+                            percentage = overview.targetProgressPercentage,
+                            hideAmounts = hideAmounts,
+                            onEditTarget = {
+                                if (currentUser.role == Role.ADMIN) {
+                                    viewModel.openEditTargetDialog()
+                                }
+                            }
                         )
+                    }
+
+                    // 2. Financial Metrics Grid
+                    item {
+                        Text(
+                            text = if (currentUser.role == Role.ADMIN) "RINGKASAN FINANSIAL & KAS" else "RINGKASAN KASIR & KAS FISIK",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Physical Cash Balance (Hero Highlight)
+                        PhysicalCashDrawerCard(
+                            physicalCash = overview.physicalCashBalance,
+                            cashFromSales = overview.totalCashFromSales,
+                            debtPayments = overview.totalDebtPayments,
+                            miscIncome = overview.totalIncome,
+                            expenses = overview.totalExpense,
+                            restockCost = overview.totalRestockCost,
+                            hideAmounts = hideAmounts,
+                            onOpenCashBook = if (currentUser.role == Role.ADMIN) onNavigateToFinance else onNavigateToPos
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Metric Cards
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (currentUser.role == Role.ADMIN) {
+                                MetricCard(
+                                    title = "Laba Bersih",
+                                    amount = if (hideAmounts) "Rp •••••••" else overview.netProfit.toRupiah(),
+                                    subtitle = if (hideAmounts) "Laba kotor: •••••" else "Laba kotor: ${overview.grossProfit.toRupiah()}",
+                                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                                    iconTint = if (overview.netProfit >= 0) StatusSafe else StatusDanger,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                MetricCard(
+                                    title = "Total Penjualan",
+                                    amount = if (hideAmounts) "Rp •••••••" else overview.totalRevenue.toRupiah(),
+                                    subtitle = "Omset Penjualan",
+                                    icon = Icons.Default.PointOfSale,
+                                    iconTint = OceanBluePrimary,
+                                    onClick = onNavigateToPos,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            MetricCard(
+                                title = "Total Piutang",
+                                amount = if (hideAmounts) "Rp •••••••" else overview.totalReceivables.toRupiah(),
+                                subtitle = "Belum lunas (Kelola)",
+                                icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                                iconTint = if (overview.totalReceivables > 0) StatusWarning else StatusSafe,
+                                onClick = onNavigateToDebtLedger,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
 
@@ -508,6 +627,7 @@ private fun TargetProgressHeroCard(
     totalRevenue: Long,
     monthlyTarget: Long,
     percentage: Float,
+    hideAmounts: Boolean = false,
     onEditTarget: () -> Unit
 ) {
     val safePercentage = if (percentage.isNaN() || percentage.isInfinite()) 0f else percentage
@@ -553,26 +673,29 @@ private fun TargetProgressHeroCard(
 
                 Spacer(modifier = Modifier.height(2.dp))
 
-                Text(
-                    text = totalRevenue.toRupiah(),
+                AnimatedAmountText(
+                    amount = totalRevenue,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = TextPrimary
+                    color = TextPrimary,
+                    masked = hideAmounts
                 )
 
                 Text(
-                    text = "dari target ${monthlyTarget.toRupiah()}",
+                    text = if (hideAmounts) "dari target •••••••" else "dari target ${monthlyTarget.toRupiah()}",
                     fontSize = 12.sp,
-                    color = TextSecondary
+                    color = TextSecondary,
+                    style = TextStyle(fontFeatureSettings = TABULAR_NUMS_FEATURE)
                 )
 
                 val remaining = (monthlyTarget - totalRevenue).coerceAtLeast(0L)
                 if (remaining > 0) {
                     Text(
-                        text = "Kurang ${remaining.toRupiah()} lagi",
+                        text = if (hideAmounts) "Kurang ••••• lagi" else "Kurang ${remaining.toRupiah()} lagi",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color = StatusWarning,
+                        style = TextStyle(fontFeatureSettings = TABULAR_NUMS_FEATURE),
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 } else {
@@ -613,7 +736,8 @@ private fun TargetProgressHeroCard(
                         text = "${percentage.toInt()}%",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = TextPrimary
+                        color = TextPrimary,
+                        style = TextStyle(fontFeatureSettings = TABULAR_NUMS_FEATURE)
                     )
                     Text(
                         text = "capaian",
@@ -637,6 +761,7 @@ private fun PhysicalCashDrawerCard(
     miscIncome: Long,
     expenses: Long,
     restockCost: Long,
+    hideAmounts: Boolean = false,
     onOpenCashBook: () -> Unit
 ) {
     Card(
@@ -674,11 +799,12 @@ private fun PhysicalCashDrawerCard(
                             fontWeight = FontWeight.Bold,
                             color = TextSecondary
                         )
-                        Text(
-                            text = physicalCash.toRupiah(),
+                        AnimatedAmountText(
+                            amount = physicalCash,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = if (physicalCash >= 0) TextPrimary else StatusDanger
+                            color = if (physicalCash >= 0) TextPrimary else StatusDanger,
+                            masked = hideAmounts
                         )
                     }
                 }
@@ -698,30 +824,33 @@ private fun PhysicalCashDrawerCard(
                 Column {
                     Text(text = "Uang Masuk:", fontSize = 11.sp, color = TextSecondary)
                     Text(
-                        text = "+${(cashFromSales + debtPayments + miscIncome).toRupiah()}",
+                        text = if (hideAmounts) "+••••••" else "+${(cashFromSales + debtPayments + miscIncome).toRupiah()}",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = StatusSafe
+                        color = StatusSafe,
+                        style = TextStyle(fontFeatureSettings = TABULAR_NUMS_FEATURE)
                     )
                 }
 
                 Column {
                     Text(text = "Uang Keluar:", fontSize = 11.sp, color = TextSecondary)
                     Text(
-                        text = "-${(expenses + restockCost).toRupiah()}",
+                        text = if (hideAmounts) "-••••••" else "-${(expenses + restockCost).toRupiah()}",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = StatusDanger
+                        color = StatusDanger,
+                        style = TextStyle(fontFeatureSettings = TABULAR_NUMS_FEATURE)
                     )
                 }
 
                 Column {
                     Text(text = "Restok Barang:", fontSize = 11.sp, color = TextSecondary)
                     Text(
-                        text = restockCost.toRupiah(),
+                        text = if (hideAmounts) "••••••" else restockCost.toRupiah(),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
+                        color = TextPrimary,
+                        style = TextStyle(fontFeatureSettings = TABULAR_NUMS_FEATURE)
                     )
                 }
             }
@@ -741,8 +870,17 @@ private fun MetricCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Card(
-        modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
+        modifier = if (onClick != null) {
+            modifier
+                .pressScale(interactionSource)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = androidx.compose.foundation.LocalIndication.current,
+                    onClick = onClick
+                )
+        } else modifier,
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BackgroundWhite),
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderStroke))
