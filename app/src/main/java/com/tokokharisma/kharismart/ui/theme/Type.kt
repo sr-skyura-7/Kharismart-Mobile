@@ -52,3 +52,12 @@ val Typography = Typography(
         letterSpacing = 0.1.sp
     )
 )
+
+/**
+ * Mengaktifkan angka tabular (`tnum`) agar lebar setiap digit sama sehingga
+ * nominal rupiah, jumlah item, dan persentase tidak bergeser saat berubah.
+ */
+fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
+
+const val TABULAR_NUMS_FEATURE = "tnum"
+

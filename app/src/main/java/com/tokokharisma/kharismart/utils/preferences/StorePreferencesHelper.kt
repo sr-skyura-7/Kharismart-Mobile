@@ -19,6 +19,9 @@ class StorePreferencesHelper(private val context: Context) {
     private val storeAddressKey = stringPreferencesKey("store_address")
     private val receiptFooterKey = stringPreferencesKey("receipt_footer")
     private val fontScaleKey = floatPreferencesKey("app_font_scale")
+    private val displayDensityModeKey = stringPreferencesKey("display_density_mode")
+    private val hideSensitiveAmountsKey = booleanPreferencesKey("hide_sensitive_amounts")
+    private val sidebarCollapsedKey = booleanPreferencesKey("sidebar_collapsed")
     private val soundEffectsKey = booleanPreferencesKey("sound_effects_enabled")
     private val darkModeKey = stringPreferencesKey("dark_mode_option")
     private val inventoryLayoutModeKey = stringPreferencesKey("inventory_layout_mode")
@@ -57,6 +60,18 @@ class StorePreferencesHelper(private val context: Context) {
 
     val fontScale: Flow<Float> = context.dataStore.data.map { preferences ->
         preferences[fontScaleKey] ?: 1.0f
+    }
+
+    val displayDensityMode: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[displayDensityModeKey] ?: "STANDARD"
+    }
+
+    val hideSensitiveAmounts: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[hideSensitiveAmountsKey] ?: false
+    }
+
+    val sidebarCollapsed: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[sidebarCollapsedKey] ?: false
     }
 
     val monthlyRevenueTarget: Flow<Long> = context.dataStore.data.map { preferences ->
@@ -102,6 +117,24 @@ class StorePreferencesHelper(private val context: Context) {
     suspend fun setFontScale(scale: Float) {
         context.dataStore.edit { preferences ->
             preferences[fontScaleKey] = scale
+        }
+    }
+
+    suspend fun setDisplayDensityMode(mode: String) {
+        context.dataStore.edit { preferences ->
+            preferences[displayDensityModeKey] = mode.uppercase().trim()
+        }
+    }
+
+    suspend fun setHideSensitiveAmounts(hidden: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[hideSensitiveAmountsKey] = hidden
+        }
+    }
+
+    suspend fun setSidebarCollapsed(collapsed: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[sidebarCollapsedKey] = collapsed
         }
     }
 
