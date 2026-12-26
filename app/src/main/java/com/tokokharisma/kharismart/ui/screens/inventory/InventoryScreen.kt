@@ -305,9 +305,7 @@ fun InventoryScreen(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = OceanBluePrimary,
-                    unfocusedBorderColor = BorderStroke,
-                    focusedContainerColor = BackgroundOffWhite,
-                    unfocusedContainerColor = BackgroundOffWhite
+                    unfocusedBorderColor = BorderStroke
                 )
             )
 
