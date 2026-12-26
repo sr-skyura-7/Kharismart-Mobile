@@ -18,6 +18,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,10 +32,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlin.math.abs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -62,8 +65,13 @@ import com.tokokharisma.kharismart.domain.model.User
 import com.tokokharisma.kharismart.ui.components.AccessDeniedScreen
 import com.tokokharisma.kharismart.ui.components.BottomBarContentHeight
 import com.tokokharisma.kharismart.ui.components.KharismartBottomBar
+import com.tokokharisma.kharismart.ui.components.KharismartNavigationRail
 import com.tokokharisma.kharismart.ui.components.LocalBottomBarBaseHeight
 import com.tokokharisma.kharismart.ui.components.LocalBottomBarVisibility
+import com.tokokharisma.kharismart.ui.components.computeBottomBarMetrics
+import com.tokokharisma.kharismart.ui.theme.LocalDisplayDensityMode
+import com.tokokharisma.kharismart.ui.theme.LocalEffectiveFontScale
+import com.tokokharisma.kharismart.ui.theme.LocalWindowWidthClass
 import com.tokokharisma.kharismart.ui.screens.analytics.CategoryRevenueScreen
 import com.tokokharisma.kharismart.ui.screens.analytics.CategoryRevenueViewModel
 import com.tokokharisma.kharismart.ui.screens.closing.BookClosingScreen
@@ -171,6 +179,7 @@ fun KharismartNavGraph(
 
     var isBottomBarScrolledVisible by rememberSaveable { mutableStateOf(true) }
     var lastScrollEventTimeMs by remember { mutableLongStateOf(0L) }
+    var suppressBottomBarHideUntilMs by remember { mutableLongStateOf(0L) }
     val bottomBarIdleShowDelayMs = 400L
 
     LaunchedEffect(isBottomBarScrolledVisible) {
@@ -194,6 +203,9 @@ fun KharismartNavGraph(
                 available: Offset,
                 source: NestedScrollSource
             ): Offset {
+                if (SystemClock.elapsedRealtime() < suppressBottomBarHideUntilMs) {
+                    return Offset.Zero
+                }
                 val dy = consumed.y
                 val dx = consumed.x
                 val threshold = if (isBottomBarScrolledVisible) 8f else 2f
@@ -209,12 +221,19 @@ fun KharismartNavGraph(
     }
 
     LaunchedEffect(currentRoute) {
+        suppressBottomBarHideUntilMs = SystemClock.elapsedRealtime() + 650L
         isBottomBarScrolledVisible = true
     }
 
     val density = LocalDensity.current
+    val coroutineScope = rememberCoroutineScope()
+    val windowWidthClass = LocalWindowWidthClass.current
+    val useNavigationRail = windowWidthClass.useNavigationRail
+    val sidebarCollapsed by app.preferencesHelper.sidebarCollapsed.collectAsState(initial = false)
     val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
-    val isBottomBarRoute = !isFastMenuMode && currentRoute in bottomBarRoutes && currentUser != null && currentUser?.userId != -1L
+    val isLoggedInUser = currentUser != null && currentUser?.userId != -1L && !isFastMenuMode
+    val showNavigationRail = useNavigationRail && isLoggedInUser && (currentRoute in bottomBarRoutes || currentRoute == Screen.Settings.route)
+    val isBottomBarRoute = !useNavigationRail && isLoggedInUser && currentRoute in bottomBarRoutes
     val showBottomBar = isBottomBarRoute && isBottomBarScrolledVisible && !isKeyboardVisible
 
     val posViewModel: PosViewModel = viewModel {
@@ -226,7 +245,11 @@ fun KharismartNavGraph(
     val posUiState by posViewModel.uiState.collectAsState()
 
     val navBarInsetBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val bottomBarBaseHeight = BottomBarContentHeight + navBarInsetBottom
+    val bottomBarMetrics = computeBottomBarMetrics(
+        effectiveFontScale = LocalEffectiveFontScale.current,
+        densityMode = LocalDisplayDensityMode.current
+    )
+    val bottomBarBaseHeight = bottomBarMetrics.contentHeight + navBarInsetBottom
     val activeBottomBarBaseHeight = if (isBottomBarRoute && !isKeyboardVisible) bottomBarBaseHeight else 0.dp
 
     val bottomBarProgress = animateFloatAsState(
@@ -239,13 +262,45 @@ fun KharismartNavGraph(
     )
     val bottomBarVisibilityProvider = remember(bottomBarProgress) { { bottomBarProgress.value } }
 
-    Box(
+    Row(
         modifier = modifier
             .fillMaxSize()
             .background(com.tokokharisma.kharismart.ui.theme.BackgroundWhite)
-            .clipToBounds()
-            .nestedScroll(bottomBarNestedScrollConnection)
     ) {
+        if (showNavigationRail && currentUser != null) {
+            KharismartNavigationRail(
+                currentRoute = currentRoute ?: Screen.Dashboard.route,
+                currentUser = currentUser!!,
+                collapsed = sidebarCollapsed,
+                cartBadgeCount = posUiState.totalItemsCount,
+                onToggleCollapse = {
+                    coroutineScope.launch {
+                        app.preferencesHelper.setSidebarCollapsed(!sidebarCollapsed)
+                    }
+                },
+                onNavigateToDashboard = { navigateToMainTab(Screen.Dashboard.route) },
+                onNavigateToPos = { navigateToMainTab(Screen.Pos.route) },
+                onNavigateToInventory = { navigateToMainTab(Screen.Inventory.route) },
+                onNavigateToFinance = { navigateToMainTab(Screen.Finance.route) },
+                onNavigateToDebtLedger = { navigateToMainTab(Screen.DebtLedger.route) },
+                onNavigateToHistory = { navigateToMainTab(Screen.History.route) },
+                onNavigateToSettings = {
+                    if (navController.currentDestination?.route != Screen.Settings.route) {
+                        navController.navigate(Screen.Settings.route) { launchSingleTop = true }
+                    }
+                },
+                onLockApp = { lockAndResetApp() }
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize()
+                .background(com.tokokharisma.kharismart.ui.theme.BackgroundWhite)
+                .clipToBounds()
+                .nestedScroll(bottomBarNestedScrollConnection)
+        ) {
         CompositionLocalProvider(
             LocalBottomBarBaseHeight provides activeBottomBarBaseHeight,
             LocalBottomBarVisibility provides bottomBarVisibilityProvider
@@ -864,6 +919,7 @@ fun KharismartNavGraph(
                         alpha = (p * 2.5f).coerceIn(0f, 1f)
                     }
             )
+        }
         }
     }
 }
