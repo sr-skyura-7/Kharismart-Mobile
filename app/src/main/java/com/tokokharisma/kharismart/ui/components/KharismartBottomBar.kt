@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -51,7 +50,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,7 +74,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -234,30 +231,43 @@ fun KharismartBottomBar(
         densityMode = LocalDisplayDensityMode.current
     )
 
-    // Traveling upward bulge ("gembung") animation state — inspired by BulgingPillNav in AkasaVrata & SkyFlow
-    var prevTabIndex by remember { mutableIntStateOf(activeTabIndex) }
-    var animFromIndex by remember { mutableIntStateOf(activeTabIndex) }
-    var animToIndex by remember { mutableIntStateOf(activeTabIndex) }
+    // Mutable holder updated in-place to avoid 1-frame snap-back flicker and extra recompositions
+    // while keeping mid-flight tab switches continuous from the live capsule position.
+    val bulgeHolder = remember { BulgeAnimHolder(initialIndex = activeTabIndex) }
     val bulgeAnim = remember { Animatable(1f) }
 
     LaunchedEffect(activeTabIndex, reducedMotion) {
-        if (activeTabIndex == -1 || prevTabIndex == -1 || prevTabIndex == activeTabIndex || reducedMotion) {
-            prevTabIndex = activeTabIndex
-            animFromIndex = activeTabIndex
-            animToIndex = activeTabIndex
+        if (activeTabIndex == -1 || bulgeHolder.restIndex == -1 || reducedMotion) {
+            bulgeHolder.snapTo(activeTabIndex)
             bulgeAnim.snapTo(1f)
             return@LaunchedEffect
         }
-        animFromIndex = prevTabIndex
-        animToIndex = activeTabIndex
-        prevTabIndex = activeTabIndex
-        val distanceSlots = abs(animToIndex - animFromIndex)
-        val durationMs = if (distanceSlots >= 3) 540 else 480
+        if (bulgeHolder.restIndex == activeTabIndex && !bulgeAnim.isRunning && bulgeAnim.value >= 1f) {
+            return@LaunchedEffect
+        }
+        val wasRunning = bulgeAnim.isRunning
+        val startSlot = if (wasRunning) bulgeHolder.lastSlot else (bulgeHolder.restIndex + 0.5f)
+        val startBulge = if (wasRunning) bulgeHolder.lastBulgeFrac else 0f
+        val endSlot = activeTabIndex + 0.5f
+        val distanceSlots = abs(endSlot - startSlot)
+        if (distanceSlots < 0.01f && !wasRunning) {
+            bulgeHolder.snapTo(activeTabIndex)
+            bulgeAnim.snapTo(1f)
+            return@LaunchedEffect
+        }
+        val durationMs = (280f + distanceSlots * 35f).roundToInt().coerceIn(315, 420)
+        bulgeHolder.fromSlot = startSlot
+        bulgeHolder.toSlot = endSlot
+        bulgeHolder.startBulgeFrac = startBulge
+        bulgeHolder.targetIndex = activeTabIndex
+        bulgeHolder.restIndex = activeTabIndex
         bulgeAnim.snapTo(0f)
         bulgeAnim.animateTo(
             targetValue = 1f,
             animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
         )
+        bulgeHolder.lastSlot = endSlot
+        bulgeHolder.lastBulgeFrac = 0f
     }
 
     // Height of standard bottom bar navigation content (scaled proportionally)
@@ -294,33 +304,39 @@ fun KharismartBottomBar(
     val barBorderColor = BorderStroke
     var measuredBarWidthPx by remember { mutableFloatStateOf(0f) }
 
-    val indicatorAlpha by animateFloatAsState(
+    // Keep as State (not delegated) so fading reads only happen in graphicsLayer (zero recomposition)
+    val indicatorAlphaState = animateFloatAsState(
         targetValue = if (activeTabIndex in listOf(0, 1, 3, 4)) 1f else 0f,
         animationSpec = if (reducedMotion) tween(0) else tween(200),
         label = "slidingCircleAlpha"
     )
 
-    // Pure draw/layout-phase state provider (zero recomposition per animation frame)
+    // Pure draw/layout-phase state provider (zero recomposition per animation frame & stable across tab changes)
     // Returns Triple(centerX, bulgeHeight, targetSlotIndex)
-    val bulgeStateProvider = remember(metrics.scale, reducedMotion, activeTabIndex) {
+    val bulgeStateProvider = remember(bulgeHolder, bulgeAnim, reducedMotion) {
         { widthPx: Float, rowPadPx: Float, maxBulgePx: Float ->
             val safeW = if (widthPx > 1f) widthPx else measuredBarWidthPx.coerceAtLeast(1f)
             val innerW = (safeW - rowPadPx * 2f).coerceAtLeast(1f)
             val slotW = innerW / 5f
             val t = bulgeAnim.value.coerceIn(0f, 1f)
-            if (reducedMotion || animFromIndex == -1 || animToIndex == -1 || animFromIndex == animToIndex || t >= 1f) {
-                val restIdx = if (activeTabIndex >= 0) activeTabIndex else 0
-                val restCx = rowPadPx + slotW * (restIdx + 0.5f)
-                Triple(restCx, 0f, activeTabIndex)
+            if (reducedMotion || bulgeHolder.restIndex == -1 || t >= 1f) {
+                val restIdx = if (bulgeHolder.restIndex >= 0) bulgeHolder.restIndex else 0
+                val restSlot = restIdx + 0.5f
+                bulgeHolder.lastSlot = restSlot
+                bulgeHolder.lastBulgeFrac = 0f
+                val restCx = rowPadPx + slotW * restSlot
+                Triple(restCx, 0f, bulgeHolder.restIndex)
             } else {
-                val startX = rowPadPx + slotW * (animFromIndex + 0.5f)
-                val endX = rowPadPx + slotW * (animToIndex + 0.5f)
-                // Fast arrival toward destination tab so the circular dome peaks directly over the target icon
-                val easeX = 1f - (1f - t).pow(4.4f)
-                val cx = startX + (endX - startX) * easeX
-                // Skewed bell curve matching AkasaVrata BulgingPillNav: plump peak over destination, smooth settle back to 0
-                val height = sin(t.pow(0.58f) * PI).toFloat().coerceAtLeast(0f) * maxBulgePx
-                Triple(cx, height, animToIndex)
+                // Smooth cubic-out travel synced with bell dome crest (no snap-jump + long tail crawl)
+                val easeX = 1f - (1f - t).pow(2.6f)
+                val slotPos = bulgeHolder.fromSlot + (bulgeHolder.toSlot - bulgeHolder.fromSlot) * easeX
+                val bell = sin(t.pow(0.75f) * PI).toFloat().coerceAtLeast(0f)
+                val carry = bulgeHolder.startBulgeFrac * (1f - t) * (1f - t)
+                val heightFrac = (carry + bell * (1f - 0.35f * bulgeHolder.startBulgeFrac)).coerceIn(0f, 1f)
+                bulgeHolder.lastSlot = slotPos
+                bulgeHolder.lastBulgeFrac = heightFrac
+                val cx = rowPadPx + slotW * slotPos
+                Triple(cx, heightFrac * maxBulgePx, bulgeHolder.targetIndex)
             }
         }
     }
@@ -389,7 +405,7 @@ fun KharismartBottomBar(
                                 val centerClear = (abs(bulgeCx - barCenter) / (circleSizePx * 0.9f)).coerceIn(0f, 1f)
                                 translationX = bulgeCx - circleSizePx / 2f
                                 translationY = -bulgeHeight * 0.92f
-                                alpha = indicatorAlpha * (0.25f + 0.75f * centerClear)
+                                alpha = indicatorAlphaState.value * (0.25f + 0.75f * centerClear)
                             }
                         }
                         .clip(CircleShape)
@@ -564,6 +580,12 @@ private fun ConcaveBottomBarBackground(
     val shadowStroke1Px = with(density) { (if (isDarkTheme) 6.dp else 2.dp).toPx() }
     val shadowStroke2Px = with(density) { (if (isDarkTheme) 3.dp else 1.dp).toPx() }
 
+    val borderStroke = remember(borderWidthPx) { Stroke(width = borderWidthPx, cap = StrokeCap.Butt) }
+    val shadowStroke1 = remember(shadowStroke1Px) { Stroke(width = shadowStroke1Px, cap = StrokeCap.Butt) }
+    val shadowStroke2 = remember(shadowStroke2Px) { Stroke(width = shadowStroke2Px, cap = StrokeCap.Butt) }
+    val topPath = remember { Path() }
+    val bodyPath = remember { Path() }
+
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -581,19 +603,32 @@ private fun ConcaveBottomBarBackground(
         val kSmooth = max(0.01f, baseSmoothKPx * sqrt(fadeLinear))
         val domeCy = yBase - bulgeHeight + domeRadiusPx
 
+        // Exact horizontal half-width outside which the smooth-union dome is guaranteed flat at yBase
+        val dyAtBase = (domeRadiusPx - bulgeHeight).coerceAtLeast(0f)
+        val outerR = domeRadiusPx + kSmooth
+        val activeHalfWidth = if (hasBulge) {
+            sqrt((outerR * outerR - dyAtBase * dyAtBase).coerceAtLeast(0f)) + 2f
+        } else {
+            0f
+        }
+        val activeMinX = bulgeCx - activeHalfWidth
+        val activeMaxX = bulgeCx + activeHalfWidth
+
         fun signedDist(x: Float, y: Float): Float {
             val dLine = yBase - y // < 0 inside bar body, > 0 above top edge
-            val dCirc = hypot(x - bulgeCx, y - domeCy) - domeRadiusPx // < 0 inside circle
+            val dx = x - bulgeCx
+            val dy = y - domeCy
+            val dCirc = sqrt(dx * dx + dy * dy) - domeRadiusPx // < 0 inside circle
             val hMix = max(kSmooth - abs(dLine - dCirc), 0f) / kSmooth
             return min(dLine, dCirc) - hMix * hMix * kSmooth * 0.25f
         }
 
         fun topYAt(x: Float, edgeDist: Float): Float {
-            if (!hasBulge) return yBase
+            if (!hasBulge || x < activeMinX || x > activeMaxX) return yBase
             // Bisect between safe top headroom and yBase to locate the exact smooth-union boundary
             var lo = max(0.75f, yBase - bulgeHeight - kSmooth * 0.6f)
             var hi = yBase
-            repeat(10) {
+            repeat(8) {
                 val mid = (lo + hi) * 0.5f
                 if (signedDist(x, mid) < 0f) {
                     hi = mid
@@ -624,15 +659,27 @@ private fun ConcaveBottomBarBackground(
         val L1 = shoulderWidth * 0.52f
         val L2 = shoulderWidth * 0.60f
 
-        val wingSteps = 64
-        val topPath = Path().apply {
+        val domeSteps = 32
+        topPath.reset()
+        topPath.apply {
             val startY = topYAt(0f, leftJoinX)
             moveTo(0f, startY)
 
-            if (hasBulge && leftJoinX > 0f) {
-                for (i in 1..wingSteps) {
-                    val x = (i.toFloat() / wingSteps) * leftJoinX
-                    lineTo(x, topYAt(x, leftJoinX - x))
+            if (hasBulge && leftJoinX > 0f && activeMaxX > 0f && activeMinX < leftJoinX) {
+                val segStart = activeMinX.coerceIn(0f, leftJoinX)
+                val segEnd = activeMaxX.coerceIn(0f, leftJoinX)
+                if (segStart > 0f) {
+                    lineTo(segStart, yBase)
+                }
+                val segLen = segEnd - segStart
+                if (segLen > 0f) {
+                    for (i in 1..domeSteps) {
+                        val x = segStart + (i.toFloat() / domeSteps) * segLen
+                        lineTo(x, topYAt(x, leftJoinX - x))
+                    }
+                }
+                if (segEnd < leftJoinX) {
+                    lineTo(leftJoinX, yBase)
                 }
             } else {
                 lineTo(leftJoinX, yBase)
@@ -666,12 +713,21 @@ private fun ConcaveBottomBarBackground(
                 x3 = rightJoinX, y3 = yBase
             )
 
-            if (hasBulge && rightJoinX < w) {
-                val rightLen = w - rightJoinX
-                for (i in 1..wingSteps) {
-                    val distFromJoin = (i.toFloat() / wingSteps) * rightLen
-                    val x = rightJoinX + distFromJoin
-                    lineTo(x, topYAt(x, distFromJoin))
+            if (hasBulge && rightJoinX < w && activeMaxX > rightJoinX && activeMinX < w) {
+                val segStart = activeMinX.coerceIn(rightJoinX, w)
+                val segEnd = activeMaxX.coerceIn(rightJoinX, w)
+                if (segStart > rightJoinX) {
+                    lineTo(segStart, yBase)
+                }
+                val segLen = segEnd - segStart
+                if (segLen > 0f) {
+                    for (i in 1..domeSteps) {
+                        val x = segStart + (i.toFloat() / domeSteps) * segLen
+                        lineTo(x, topYAt(x, x - rightJoinX))
+                    }
+                }
+                if (segEnd < w) {
+                    lineTo(w, yBase)
                 }
             } else {
                 lineTo(w, yBase)
@@ -679,23 +735,22 @@ private fun ConcaveBottomBarBackground(
         }
 
         // Full enclosed path for the bottom bar body fill
-        val bodyPath = Path().apply {
-            addPath(topPath)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
+        bodyPath.reset()
+        bodyPath.addPath(topPath)
+        bodyPath.lineTo(w, h)
+        bodyPath.lineTo(0f, h)
+        bodyPath.close()
 
         if (isDarkTheme) {
             drawPath(
                 path = topPath,
                 color = Color.Black.copy(alpha = 0.18f),
-                style = Stroke(width = shadowStroke1Px, cap = StrokeCap.Butt)
+                style = shadowStroke1
             )
             drawPath(
                 path = topPath,
                 color = Color.Black.copy(alpha = 0.28f),
-                style = Stroke(width = shadowStroke2Px, cap = StrokeCap.Butt)
+                style = shadowStroke2
             )
         }
 
@@ -707,7 +762,7 @@ private fun ConcaveBottomBarBackground(
         drawPath(
             path = topPath,
             color = if (isDarkTheme) borderColor else borderColor.copy(alpha = 0.35f),
-            style = Stroke(width = borderWidthPx, cap = StrokeCap.Butt)
+            style = borderStroke
         )
     }
 }
@@ -813,8 +868,34 @@ private fun WhatsAppBottomNavItem(
 }
 
 /**
+ * Holds traveling bulge animation coordinates outside Compose snapshot state
+ * so starting/interrupting transitions never causes a 1-frame snap-back or extra recomposition.
+ */
+private class BulgeAnimHolder(initialIndex: Int) {
+    var restIndex: Int = initialIndex
+    var targetIndex: Int = initialIndex
+    var fromSlot: Float = if (initialIndex >= 0) initialIndex + 0.5f else 0.5f
+    var toSlot: Float = fromSlot
+    var lastSlot: Float = fromSlot
+    var startBulgeFrac: Float = 0f
+    var lastBulgeFrac: Float = 0f
+
+    fun snapTo(index: Int) {
+        restIndex = index
+        targetIndex = index
+        val slot = if (index >= 0) index + 0.5f else 0.5f
+        fromSlot = slot
+        toSlot = slot
+        lastSlot = slot
+        startBulgeFrac = 0f
+        lastBulgeFrac = 0f
+    }
+}
+
+/**
  * Enlarged Prominent Floating Kasir Hero Button:
  * - Scales proportionally via [BottomBarMetrics] so it stays balanced across font/density settings.
+ * - Uses GPU [graphicsLayer] scaling instead of animating Dp sizes so tab changes never trigger relayout.
  * - Circular shape with PointOfSale icon and "KASIR" label.
  */
 @Composable
@@ -826,32 +907,33 @@ private fun FloatingPosHeroButton(
     modifier: Modifier = Modifier
 ) {
     val reducedMotion = rememberPrefersReducedMotion()
-    val buttonSize by animateDpAsState(
-        targetValue = if (isSelected) metrics.heroSizeSelected else metrics.heroSizeUnselected,
+    val density = LocalDensity.current
+    val selectedProgressState = animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
         animationSpec = if (reducedMotion) tween(0) else spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "heroButtonSize"
+        label = "heroSelectedProgress"
     )
 
-    val iconSize by animateDpAsState(
-        targetValue = if (isSelected) metrics.heroIconSelected else metrics.heroIconUnselected,
-        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 200),
-        label = "heroIconSize"
-    )
-
-    val elevation by animateDpAsState(
-        targetValue = if (isSelected) 10.dp else 6.dp,
-        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 200),
-        label = "heroElevation"
-    )
+    val unselectedScale = (metrics.heroSizeUnselected / metrics.heroSizeSelected).coerceIn(0.8f, 1f)
+    val iconUnselectedScale = (metrics.heroIconUnselected / metrics.heroIconSelected).coerceIn(0.8f, 1f)
+    val anchorShiftPx = with(density) { (metrics.heroSizeSelected - metrics.heroSizeUnselected).toPx() * 0.5f }
 
     Box(
         modifier = modifier
-            .size(buttonSize)
+            .size(metrics.heroSizeSelected)
+            .graphicsLayer {
+                val p = selectedProgressState.value
+                val s = unselectedScale + (1f - unselectedScale) * p
+                scaleX = s
+                scaleY = s
+                // Keep bottom edge anchored to the same baseline as unselected size shrinks
+                translationY = (1f - p) * anchorShiftPx
+            }
             .shadow(
-                elevation = elevation,
+                elevation = if (isSelected) 10.dp else 6.dp,
                 shape = CircleShape,
                 spotColor = if (isSelected) OceanBluePrimary else Color.Black.copy(alpha = 0.22f),
                 ambientColor = if (isSelected) OceanBluePrimary else Color.Black.copy(alpha = 0.12f)
@@ -878,6 +960,14 @@ private fun FloatingPosHeroButton(
     ) {
         val iconVector = if (isSelected) Icons.Filled.PointOfSale else Icons.Outlined.PointOfSale
         val contentColor = if (isSelected) Color.White else OceanBluePrimary
+        val iconModifier = Modifier
+            .size(metrics.heroIconSelected)
+            .graphicsLayer {
+                val p = selectedProgressState.value.coerceIn(0f, 1f)
+                val s = iconUnselectedScale + (1f - iconUnselectedScale) * p
+                scaleX = s
+                scaleY = s
+            }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -904,7 +994,7 @@ private fun FloatingPosHeroButton(
                         imageVector = iconVector,
                         contentDescription = "Kasir & POS",
                         tint = contentColor,
-                        modifier = Modifier.size(iconSize)
+                        modifier = iconModifier
                     )
                 }
             } else {
@@ -912,7 +1002,7 @@ private fun FloatingPosHeroButton(
                     imageVector = iconVector,
                     contentDescription = "Kasir & POS",
                     tint = contentColor,
-                    modifier = Modifier.size(iconSize)
+                    modifier = iconModifier
                 )
             }
 
